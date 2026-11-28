@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.5
+
+- **Code opgesplitst.** Alles van het speler-object (Mijn spelers, ploeg verlaten, Spelercarrières bijwerken, Spelers koppelen, het blok Spelers bij Clubbeheer) staat nu in een eigen bestand, `js/speler-object.js`, in plaats van in `views-account.js`. Geen verandering voor de gebruiker.
+- **Spelercarrières bijwerken ruimt ook op.** Rijen die er niet meer horen (een heropende of verwijderde wedstrijd, een speler die uit een wedstrijd werd gehaald op een ander toestel) worden gewist; de melding toont hoeveel.
+
+---
+
 ## v3.0.4
 
 - **Uitnodigingen per speler bekijken en intrekken.** Bij een speler (Clubbeheer → Spelers koppelen) staat onder "Uitnodigingen" de lijst van zijn links, met geldigheid, hoeveel accounts ze gebruikten, "Link" en "Intrekken". Nieuw regelblok `clubs/<club>/spelerUitnodigingen`.
