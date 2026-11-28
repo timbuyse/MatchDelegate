@@ -9,6 +9,14 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.3
+
+- **Handleiding bijgewerkt** voor het speler-object: Mijn spelers, hoe je gekoppeld wordt (clubbeheerder of uitnodigingslink per speler), een ploeg verlaten, waar de app opent, Spelers koppelen aan accounts, en wat er bij de speler bewaard wordt (privacy). Het oude stuk over "Koppel aan speler" bij Leden is vervangen.
+- **Koppelscherm met filters.** Spelers koppelen heeft een keuze per ploeg, het vinkje "Nog zonder account", een teller, en sorteert op familienaam.
+- **Geen "Volgt: (speler niet meer in de kern)" meer** in de ledenlijst: oude koppelingen per ploeg naar een speler die doorschoof worden overgeslagen.
+
+---
+
 ## v3.0.2
 
 - **Carrière van elke speler voor eigenaar en clubbeheerders.** Op de spelerspagina staat de knop "Volledige carrière — alle ploegen" nu ook voor de eigenaar en de clubbeheerders, zonder dat ze aan de speler gekoppeld zijn. De rijen worden per ploeg van de club gelezen (nieuwe leesregel bij `playerCareer/<speler>/rows/<ploeg>`).

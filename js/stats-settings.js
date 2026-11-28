@@ -1508,7 +1508,7 @@ const HANDLEIDING_PAGINAS = [
       <p>MatchDelegate is opgebouwd rond <b>clubs</b>: een club groepeert meerdere ploegen. Op <b>'Mijn ploegen'</b> staan jouw ploegen dan ook onder hun club, met achter elke ploeg welke rol je er hebt. De rollen:</p>
       <div class="hdl-rol"><b>Kijker</b><span>Een ploeg volgen en live wedstrijden bekijken</span></div>
       <div class="hdl-rol"><b>Ploegbeheerder</b><span>Beheert één ploeg: wedstrijden aanmaken en live bijhouden, spelers beheren, leden uitnodigen (ook trainer/afgevaardigde genoemd)</span></div>
-      <div class="hdl-rol"><b>Clubbeheerder</b><span>Beheert een volledige club: ploegen aanmaken en archiveren, trainers uitnodigen, spelers overzetten tussen ploegen, het clublogo instellen en de ploegen aan de voetbalbond koppelen</span></div>
+      <div class="hdl-rol"><b>Clubbeheerder</b><span>Beheert een volledige club: ploegen aanmaken en archiveren, trainers uitnodigen, spelers doorschuiven tussen ploegen, ouders aan hun kind koppelen, het clublogo instellen en de ploegen aan de voetbalbond koppelen</span></div>
       <p style="margin-top:14px">Na registratie start je als <b>kijker</b>. Je kan daarna:</p>
       <ul class="hdl-list">
         <li>Een ploeg volgen via een uitnodiging (link, QR-code of code).</li>
@@ -1555,10 +1555,18 @@ const HANDLEIDING_PAGINAS = [
     inhoud: `
       <p>Als kijker zie je het homescherm met de tegels <b>Wedstrijden</b>, <b>Ploeg</b>, <b>Tornooien</b>, <b>Statistieken</b> en <b>Agenda</b>. Rechtsboven staat de knop <b>'Kijken'</b>. Je kan niets wijzigen.</p>
       <p>Bij <b>Statistieken</b> zie je de secties die de beheerder heeft vrijgegeven; de overige statistieken en het individuele spelersdetail blijven voorbehouden aan ploegbeheerders.</p>
-      <div class="sec">Als ouder: de cijfers van je eigen kind</div>
-      <p>De ploegbeheerder kan jou <b>koppelen aan een speler</b> van de ploeg — je eigen kind dus, of meerdere kinderen. Dan verschijnt er op je homescherm een extra tegel met zijn naam. Eén tik en je staat op zijn pagina: doelpunten, assists, speelminuten, gemiddelde per wedstrijd, winst-gelijk-verlies, kaarten, keeperbeurten en de lijst van zijn wedstrijden.</p>
-      <p>Wat je daar <b>niet</b> ziet: waarom iemand afgemeld was of niet kwam opdagen, en notities bij spelers. Dat blijft voor beheerders. Je ziet ook alleen de speler(s) waaraan je gekoppeld bent, niet die van andere ouders.</p>
-      <p class="hdl-tip">Zie je die tegel niet, vraag het dan aan je ploegbeheerder: de koppeling wordt door hem gelegd, niet door jezelf.</p>
+      <div class="sec">Als ouder: de carrière van je eigen kind</div>
+      <p>Ben je <b>gekoppeld aan een speler</b> — je eigen kind dus, of meerdere kinderen — dan staat hij op het ploegkeuzescherm onder <b>'Mijn spelers'</b>, met voor elk kind een eigen kaartje. Eén tik en je ziet <b>zijn hele carrière</b>: alle ploegen en seizoenen samen, met zijn doelpunten, assists, speeltijd en winst-gelijk-verlies. Tik op een ploeg en je ziet zijn wedstrijden daar: de datum, de tegenstander, de uitslag en wat hij deed.</p>
+      <p>De carrière hoort bij de <b>speler</b> en niet bij een ploeg. Schuift je kind door naar een andere ploeg, dan neemt hij zijn wedstrijden mee en staan ze nog steeds bij elkaar. Je hoeft er niets voor te doen, en je hoeft niet bij elke ploeg waar hij speelde lid te blijven.</p>
+      <p>Ben je ook lid van de ploeg van je kind, dan staat hij daarnaast als tegel op het startscherm van die ploeg, met zijn volledige spelerspagina: doelpunten, assists, speelminuten, het gemiddelde per wedstrijd, kaarten, keeperbeurten en de lijst van zijn wedstrijden.</p>
+      <p>Wat je <b>niet</b> ziet: waarom iemand afgemeld was of niet kwam opdagen, en notities bij spelers. Dat blijft voor beheerders. Je ziet ook alleen de speler(s) waaraan je gekoppeld bent, niet die van andere ouders.</p>
+      <div class="sec">Hoe word je gekoppeld?</div>
+      <p>Op twee manieren, en beide gaan via de club:</p>
+      <ul class="hdl-list">
+        <li>Een <b>clubbeheerder</b> koppelt je aan je kind. Je hoeft er niets voor te doen, behalve dat je account al een ploeg van de club volgt.</li>
+        <li>Je krijgt een <b>uitnodigingslink voor je kind</b>. Open ze, meld je aan of registreer je, en je volgt meteen de ploeg van je kind én bent aan hem gekoppeld.</li>
+      </ul>
+      <p class="hdl-tip">Er kunnen <b>meerdere accounts</b> aan één kind hangen — twee ouders, een grootouder — en één account kan aan meerdere kinderen hangen. Zie je 'Mijn spelers' niet, vraag het dan aan de clubbeheerder: de koppeling wordt door hem gelegd, niet door jezelf.</p>
       <p>Een <b>geplande</b> wedstrijd zie je wél in de lijst — je weet dus dat er zaterdag gevoetbald wordt — maar je kan ze niet openen: daarachter zit het werk van de trainer. Zodra de wedstrijd <b>begint</b> kan je ze volgen, en een <b>afgesloten</b> wedstrijd kan je gewoon openen en nalezen.</p>
       <p>Bij een wedstrijd die bezig is staat onder de stand de <b>klok</b> van het blok dat loopt, met het balkje eronder dat aangeeft hoe ver het gevorderd is. Tik op <b>Optellen</b> om te wisselen naar <b>Aftellen</b>, dan zie je hoeveel er nog rest. Die keuze geldt enkel op jouw toestel.</p>
       <p>Van een verslag kan je <b>geen PDF</b> maken; dat kan enkel een ploegbeheerder. Bekijken in de app kan wel, en de knop <b>Delen</b> stuurt de uitslag als bericht door.</p>
@@ -1572,6 +1580,12 @@ const HANDLEIDING_PAGINAS = [
       </ul>
       <p class="hdl-tip">Een uitnodiging is <b>twee maanden geldig</b>. Werkt een link niet meer, vraag
         de ploegbeheerder dan om een nieuwe — hij maakt er in één tik een aan.</p>
+      <p>Na het volgen kom je op <b>'Mijn ploegen'</b> terecht, met de nieuwe ploeg in je lijst. Is de uitnodiging <b>voor een speler</b> (zie hierboven), dan sta je er ook meteen als 'Mijn spelers' bij.</p>
+      <div class="sec">Een ploeg verlaten</div>
+      <p>Volg je een ploeg niet meer? Ga naar <b>Instellingen → Ploegen die ik volg</b> en tik bij de ploeg op <b>'Verlaten'</b>. Ze verdwijnt uit je lijst. Later opnieuw volgen kan met een uitnodiging.</p>
+      <p class="hdl-tip">Ben je aan een speler van die ploeg gekoppeld, dan blijft zijn <b>carrière zichtbaar</b> bij 'Mijn spelers', ook als je de ploeg verlaat. Is zijn carrière nog niet apart bewaard, dan laat de app je de ploeg nog niet verlaten en zegt waarom: vraag het dan aan de clubbeheerder. Beheerders verlaten een ploeg niet op deze manier.</p>
+      <div class="sec">Waar de app opent</div>
+      <p>De app opent standaard op <b>'Mijn ploegen'</b>: je ploegen, wat er vandaag speelt en je spelers. Het <b>huisje</b> rechtsboven brengt je er op elk scherm naartoe terug. Liever rechtstreeks in je laatste ploeg? Kies dan bij <b>Instellingen → Opstarten</b> voor <b>'Direct in mijn ploeg'</b>; het huisje brengt je dan naar het startscherm van die ploeg. Die keuze geldt enkel op dit toestel.</p>
       <div class="sec">Live wedstrijd bekijken</div>
       <ol class="hdl-list">
         <li>Ga naar <b>'Wedstrijden'</b> en tik op een lopende wedstrijd.</li>
@@ -2175,7 +2189,7 @@ const HANDLEIDING_PAGINAS = [
       <p>Bij elke sectie staat voor jou als beheerder een <b>oog-icoontje</b>. Tik erop om die sectie vrij te geven aan kijkers, of ze weer privé te zetten. Standaard zijn Topschutters, Assists en Clean sheets publiek en de rest privé. Een kijker ziet onderaan de melding dat er meer statistieken bestaan voor ploegbeheerders. Het <b>individuele spelersdetail</b> blijft altijd voorbehouden aan ploegbeheerders.</p>
       <p class="hdl-tip">Die oogjes gaan over <b>dit scherm</b>: de cijfers over een heel seizoen. Wat er in één wedstrijd gebeurde, staat altijd in het verslag van die wedstrijd — ook een gele of rode kaart. Het verschil is bewust: dat iemand in de 23e minuut geel kreeg, is een feit over die wedstrijd, terwijl een ranglijst van wie er dit seizoen de meeste kaarten pakte iets is dat je mag willen afschermen.</p>
       <div class="sec">Per speler</div>
-      <p>Tik op een speler voor zijn detailpagina: doelpunten, assists, speelminuten, kaarten, keeperbeurten en zijn aanwezigheid. Vulde je bij zijn doelpunten in hoe ze vielen, dan staat er ook <b>'Hoe hij scoorde'</b>, met eronder over hoeveel van zijn doelpunten het gaat — bij een handvol doelpunten zegt zo'n lijstje nog weinig, en dat hoor je te zien. Onderaan staat <b>'Carrière — eerder bij'</b>: wedstrijden bij een vorige ploeg, voor spelers die via <b>'Speler overzetten'</b> verhuisd zijn.</p>
+      <p>Tik op een speler voor zijn detailpagina: doelpunten, assists, speelminuten, kaarten, keeperbeurten en zijn aanwezigheid. Vulde je bij zijn doelpunten in hoe ze vielen, dan staat er ook <b>'Hoe hij scoorde'</b>, met eronder over hoeveel van zijn doelpunten het gaat — bij een handvol doelpunten zegt zo'n lijstje nog weinig, en dat hoor je te zien. Onderaan staat <b>'Carrière — eerder bij'</b>: wedstrijden bij een vorige ploeg, voor spelers die via <b>'Spelers doorschuiven'</b> verhuisd zijn. Bovenaan dat blok staat de knop <b>'Volledige carrière — alle ploegen'</b>, voor wie aan de speler gekoppeld is en voor de clubbeheerder en de eigenaar: één overzicht van zijn wedstrijden over alle ploegen en seizoenen.</p>
       <div class="sec">Seizoen exporteren</div>
       <p>Onderaan staat <b>'Seizoen exporteren'</b>. Je kiest een seizoen en krijgt de cijfers van je
         ploeg als <b>Excel</b> (zes tabbladen: Overzicht, Spelers, Spelers per ploeg, Wedstrijden,
@@ -2239,10 +2253,9 @@ const HANDLEIDING_PAGINAS = [
         tot wanneer ze geldig is; daarna maak je er met <b>'Nieuwe code'</b> een verse aan. De oude werkt
         dan niet meer.</p>
       <div class="sec">Een ouder koppelen aan zijn kind</div>
-      <p>Bij <b>'Leden'</b> staat naast elk lid de knop <b>'Koppel aan speler'</b>. Je vinkt aan bij welke speler of spelers die persoon hoort — twee kinderen in dezelfde ploeg mag. Vanaf dan verschijnt op zíjn startscherm een tegel met de naam van dat kind, één tik van de persoonlijke cijfers.</p>
-      <p>Bij een <b>kijker</b> is dat meteen zijn enige toegang tot een spelerspagina: hij ziet de doelpunten, assists, speelminuten, winst-gelijk-verlies, kaarten en de wedstrijden van dat kind. Niet waarom iemand afgemeld was of niet kwam opdagen, en geen notities — dat blijft beheerdersgebied. En hij ziet alleen zijn eigen kind, niet dat van een ander.</p>
-      <p>Bij een <b>ploegbeheerder</b> verandert er niets aan wat hij mag zien: hij komt via de statistieken toch al bij elke speler. Voor hem is het een snelkoppeling — en een trainer of afgevaardigde is vaak zelf ouder. Ook jezelf koppelen kan dus.</p>
-      <p class="hdl-tip">Een kijker kan zichzelf <b>niet</b> aan een speler koppelen; dat doe jij. Onder de naam van het lid staat wie hij volgt, zodat je het in één blik ziet.</p>
+      <p>Dat doe je niet meer bij <b>'Leden'</b>: de knop 'Koppel aan speler' bestaat niet meer. Een ouder koppelen aan zijn kind gebeurt nu door de <b>clubbeheerder</b>, op clubniveau, zodat de koppeling bij de speler blijft ook als hij naar een andere ploeg doorschuift. Zie de pagina <b>'Als clubbeheerder'</b>, onder <b>'Spelers koppelen aan accounts'</b>.</p>
+      <p>Wat een gekoppeld account ziet: de <b>hele carrière</b> van zijn kind, en — als hij lid is van jouw ploeg — de tegel en de spelerspagina binnen de ploeg. Niet waarom iemand afgemeld was of niet kwam opdagen, en geen notities: dat blijft beheerdersgebied. En hij ziet alleen zijn eigen kind, niet dat van een ander.</p>
+      <p class="hdl-tip">Wil je een ouder uitnodigen die nog geen account heeft? Vraag de clubbeheerder om een <b>uitnodigingslink voor de speler</b>: wie ze opent, volgt jouw ploeg en is meteen aan het kind gekoppeld. Staat er bij een lid 'Volgt: …' onder zijn naam, dan is dat een oudere koppeling per ploeg.</p>
       <div class="sec">Leden zonder naam</div>
       <p>Onderaan de ledenlijst staat soms <b>'N zonder naam'</b>, dichtgeklapt. Daar zitten twee soorten mensen in: <b>gasten</b> die een wedstrijd volgden via een gastlink, en mensen die op een uitnodiging tikten maar de app nooit openden. Allebei hebben ze geen naam en geen e-mailadres, dus ze zijn van buitenaf niet te onderscheiden — vandaar één hoekje voor de twee.</p>
       <p>Je hoeft daar <b>niets</b> mee te doen. Ze zien wat een kijker ziet, en ze staan apart zodat je ledenlijst leesbaar blijft. Eén gastlink levert er trouwens één op <b>per toestel</b>, dus bij een ploeg waar veel ouders live meekijken loopt dat vanzelf op.</p>
@@ -2302,6 +2315,16 @@ const HANDLEIDING_PAGINAS = [
         <li>Wie <b>stopt</b>, gaat niet mee: die haal je daarna uit de spelerslijst bij <b>Ploeg</b> — en ook dat kan je daar ongedaan maken.</li>
       </ul>
       <p class="hdl-tip">Fout doorgeschoven? Meteen na de beurt staat er <b>'Ongedaan maken'</b>, dat beide spelerslijsten exact terugzet.</p>
+      <p>Na het schrijven leest de app beide lijsten terug. Staat een speler nog bij de bronploeg, of ontbreekt hij bij de doelploeg, dan krijg je een melding in plaats van 'overgezet'. Staat dezelfde persoon al in de doelploeg, dan komt er geen tweede record bij. De statistieken voegen een doorgeschoven speler samen tot één rij.</p>
+      <div class="sec">Spelers koppelen aan accounts</div>
+      <p>Een ouder (of grootouder) die de <b>carrière van een kind</b> wil volgen, koppel jij aan die speler. Dat gebeurt op clubniveau, dus niet bij een ploeg: de koppeling hangt aan de <b>speler</b> en blijft kloppen als hij doorschuift. In Clubbeheer staat onder <b>Trainers</b> het blok <b>Spelers</b>, met erin hoeveel spelers en accounts gekoppeld zijn. Tik op <b>'Spelers koppelen'</b> voor het koppelscherm.</p>
+      <ul class="hdl-list">
+        <li>Je ziet <b>alle spelers van alle ploegen</b> van de club. Zoek op naam of ploeg, kies één ploeg, of vink <b>'Nog zonder account'</b> aan om enkel wie nog niemand heeft te zien. De spelers staan gesorteerd op familienaam en bovenaan staat hoeveel je ziet.</li>
+        <li>Tik op een speler: bovenaan staan zijn <b>gekoppelde accounts</b> (met <b>'Ontkoppelen'</b>), eronder kies je er een bij. Je kan kiezen uit de mensen die een ploeg van de club volgen. <b>Meerdere accounts</b> per speler kan.</li>
+        <li>Is het account lid van de ploeg van de speler, dan werken ook de tegel en de spelerspagina binnen die ploeg meteen.</li>
+      </ul>
+      <p><b>Een ouder zonder account?</b> Tik bij de speler op <b>'Uitnodigingslink maken'</b>. Je krijgt een link, QR-code en code, twee maanden geldig. Wie ze opent, meldt zich aan of registreert zich, volgt de ploeg van het kind en is meteen aan hem gekoppeld. Meerdere mensen kunnen dezelfde link gebruiken, bijvoorbeeld twee ouders.</p>
+      <p class="hdl-tip">Wil je zelf de carrière van een speler zien, ook zonder gekoppeld te zijn? Open zijn spelerspagina via de statistieken en tik op <b>'Volledige carrière — alle ploegen'</b>. Dat kan enkel de clubbeheerder en de eigenaar.</p>
       <div class="sec">Clubronde — over alle ploegen heen</div>
       {{img2}}
       <p>Alles in de app hangt normaal aan de ploeg die je open hebt. Met <b>'Clubronde'</b> werk je over je hele club tegelijk. Je krijgt per ploeg één regel, rechtstreeks uit de databank — ook van ploegen die je op dit toestel nooit opende: hoeveel wedstrijden er zijn, hoeveel er <b>niet afgesloten</b> zijn, hoeveel er <b>zonder uitslag</b> staan en hoeveel er <b>geen wedstrijdnummer</b> van de bond hebben. Met <b>'Openen'</b> spring je meteen in die ploeg.</p>
@@ -2354,6 +2377,7 @@ const HANDLEIDING_PAGINAS = [
         <li><b>Van een speler:</b> zijn naam, en als je ze invult een rugnummer, een positie en een voorkeurszijde.</li>
         <li><b>Per wedstrijd:</b> of hij in de selectie zat, waar hij stond, hoeveel hij speelde, zijn doelpunten, assists en kaarten — en wat jij zelf intikt: de reden van afwezigheid, een notitie bij een speler, een notitie bij de wedstrijd.</li>
         <li><b>Van jou als gebruiker:</b> je naam en e-mailadres, om je aan te melden en om te tonen wie er toegang heeft tot een ploeg.</li>
+        <li><b>De carrière van een speler:</b> per afgesloten wedstrijd een regel met enkel <b>zijn eigen</b> cijfers — de datum, de tegenstander, de uitslag, zijn speeltijd, doelpunten, assists en kaarten. Geen namen van andere spelers, geen notities, geen reden van afwezigheid. Die regels staan bij de <b>speler</b> en niet bij een ploeg, zodat ze bij elkaar blijven als hij doorschuift.</li>
       </ul>
       <p>Er wordt <b>geen</b> geboortedatum, adres, telefoonnummer of medisch gegeven bewaard, en er zitten <b>geen foto's</b> in de app.</p>
       <div class="sec">Waar het staat</div>
@@ -2362,6 +2386,7 @@ const HANDLEIDING_PAGINAS = [
       <ul class="hdl-list">
         <li><b>Ploegbeheerders</b> zien alles van hun ploeg.</li>
         <li><b>Kijkers</b> zien op hun scherm enkel wat jij vrijgeeft. Bij <b>Statistieken</b> bepaal je met de <b>oogjes</b> welke onderdelen zij te zien krijgen; notities bij spelers en redenen van afwezigheid blijven altijd voor beheerders.</li>
+        <li><b>De carrière van een speler</b> zien de accounts die <b>aan hem gekoppeld</b> zijn (meestal zijn ouders), de clubbeheerder en de eigenaar. Een gekoppeld account ziet ze ook als het geen lid meer is van de ploeg waar de speler speelde. Wie een koppeling wil laten verwijderen, vraagt het aan de clubbeheerder: die ontkoppelt het account bij Clubbeheer → Spelers koppelen.</li>
       </ul>
       <p class="hdl-tip"><b>Belangrijk om te weten:</b> een kijker krijgt de wedstrijden van je ploeg wel <b>volledig op zijn toestel</b> binnen — zijn scherm toont niet alles, maar de gegevens zijn er. Geef toegang dus enkel aan mensen die je vertrouwt, en haal iemand weg bij <b>Leden</b> zodra hij er niet meer bij hoort. Wie je verwijdert, kan er ook met een oude uitnodiging niet opnieuw in.</p>
       <div class="sec">Wat je zelf kan doen</div>

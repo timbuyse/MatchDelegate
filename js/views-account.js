@@ -3341,7 +3341,6 @@ async function showMembersModal() {
     // In cloud-modus staat de kern van de actieve ploeg altijd vooraan. Opent een clubbeheerder de
     // leden van een ándere ploeg, dan is die kern hier niet en blijft het koppelen daar dicht.
     const kernLijst = (tid === activeTeamId ? (getTeamsV2()[0] || {}).players : null) || [];
-    const kernNaam = rid => (kernLijst.find(p => p.id === rid) || {}).name || '(speler niet meer in de kern)';
     // Haal ontbrekende memberInfo op via users-node (enkel voor leden zonder info)
     const missingUids = Object.keys(members).filter(u => !info[u]);
     await Promise.all(missingUids.map(async u => {
@@ -3396,8 +3395,14 @@ async function showMembersModal() {
       // al alles — maar hij krijgt zijn kind wel als tegel op zijn startscherm, één tik ver.
       // De knop staat er alleen wanneer de kern van deze ploeg hier bekend is — zie kernLijst.
       const gekoppeld = Object.keys((memberPlayers[uid] || {})).filter(k => memberPlayers[uid][k]);
-      const koppelRegel = gekoppeld.length
-        ? `<div style="font-size:12px;color:var(--txt2)">${icI(IC.shirt)} Volgt: <b>${gekoppeld.map(r => esc(kernNaam(r))).join(', ')}</b></div>` : '';
+      // ENKEL SPELERS DIE ER NOG ZIJN (v3.0.3). Een oude koppeling per ploeg naar een speler die doorschoof, wees
+      // naar een kenmerk dat niet meer in de kern staat en gaf "Volgt: (speler niet meer in de kern)" — ruis die
+      // een beheerder nergens kon opruimen. Zo'n weeskoppeling doet niets meer (de koppeling op spelerniveau
+      // heeft haar vervangen), dus ze verschijnt hier niet. Ook als de kern van een andere ploeg hier niet
+      // bekend is, staat er niets in plaats van een rij van onbekenden.
+      const gekoppeldeNamen = gekoppeld.map(r => ((kernLijst.find(p => p.id === r) || {}).name || '')).filter(Boolean);
+      const koppelRegel = gekoppeldeNamen.length
+        ? `<div style="font-size:12px;color:var(--txt2)">${icI(IC.shirt)} Volgt: <b>${gekoppeldeNamen.map(esc).join(', ')}</b></div>` : '';
       // GEEN KNOP "KOPPEL AAN SPELER" MEER OP PLOEGNIVEAU (Tim, 28-11-2026). Een account aan een speler koppelen
       // gebeurt nu op clubniveau (Clubbeheer → Spelers koppelen) en geldt voor de speler, ook als hij doorschuift;
       // binnen de ploeg volgt "mijn speler" daaruit (zie mijnSpelersHerbereken in core.js). De regel hierboven
@@ -3824,6 +3829,7 @@ function renderSpelerKoppel() {
 }
 async function loadSpelerKoppel(clubId) {
   const el = document.getElementById('spelerkoppel-content'); if (!el || !fbdb) return;
+  _skZoek = ''; _skPloeg = ''; _skZonder = false;   // elke keer dat je het scherm opent begin je zonder filters
   try {
     const g = async p => (await fbOnce(fbdb.ref(p))).val();
     const clubTeams = (await g('clubs/' + clubId + '/teams')) || {};
@@ -3851,7 +3857,8 @@ async function loadSpelerKoppel(clubId) {
         a.ploegen.push(tid);
       });
     }
-    _sk = { clubId, spelers: Object.values(spelers).sort((a, b) => a.naam.localeCompare(b.naam, 'nl')), accounts, koppelingen };
+    // Op FAMILIENAAM gesorteerd, zoals elke spelerslijst in de app (byLastNameNl); voornaam als tiebreaker.
+    _sk = { clubId, spelers: Object.values(spelers).sort((a, b) => byLastNameNl({ name: a.naam }, { name: b.naam })), accounts, koppelingen };
     tekenSpelerKoppel();
   } catch (e) {
     if (el) el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Kon de spelers en accounts niet laden. Probeer opnieuw.</p></div>`;
@@ -3861,17 +3868,40 @@ function _skAccountNaam(uid, k) {
   const a = (_sk && _sk.accounts[uid]) || {};
   return a.naam || (k && k.a) || a.email || ('Onbekend account #' + String(uid).slice(-4));
 }
+// FILTERS OP HET KOPPELSCHERM (v3.0.3). Een club heeft honderden spelers: zonder filter scrol je 24.000 px. Naast
+// het zoekveld: één ploeg kiezen, en enkel de spelers tonen die nog GEEN account hebben (wie er nog moet gebeuren).
+let _skPloeg = '', _skZonder = false;
+function skGefilterd() {
+  const q = (_skZoek || '').trim().toLowerCase();
+  return _sk.spelers.filter(s =>
+    (!q || s.naam.toLowerCase().includes(q) || s.ploegen.some(p => (p.tnaam || '').toLowerCase().includes(q)))
+    && (!_skPloeg || s.ploegen.some(p => p.tid === _skPloeg))
+    && (!_skZonder || !Object.keys(_sk.koppelingen[s.gid] || {}).length));
+}
 function tekenSpelerKoppel() {
   const el = document.getElementById('spelerkoppel-content'); if (!el || !_sk) return;
-  const q = (_skZoek || '').trim().toLowerCase();
-  const lijst = _sk.spelers.filter(s => !q || s.naam.toLowerCase().includes(q) || s.ploegen.some(p => (p.tnaam || '').toLowerCase().includes(q)));
-  el.innerHTML = `<div class="fg" style="margin-bottom:12px"><input type="text" placeholder="Zoek een speler of ploeg…" value="${esc(_skZoek)}" oninput="_skZoek=this.value;tekenSpelerKoppelLijst()"></div><div id="sk-lijst"></div>`;
+  const ploegen = new Map();
+  _sk.spelers.forEach(s => s.ploegen.forEach(p => ploegen.set(p.tid, p.tnaam)));
+  const opties = [...ploegen.entries()].sort((a, b) => ploegNaamVgl(a[1], b[1]));
+  el.innerHTML = `<div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een speler of ploeg…" value="${esc(_skZoek)}" oninput="_skZoek=this.value;tekenSpelerKoppelLijst()"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+      <select style="flex:1;min-width:140px" onchange="_skPloeg=this.value;tekenSpelerKoppelLijst()" aria-label="Ploeg">
+        <option value="">Alle ploegen</option>${opties.map(([tid, naam]) => `<option value="${esc(tid)}" ${_skPloeg === tid ? 'selected' : ''}>${esc(naam)}</option>`).join('')}
+      </select>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--txt2);cursor:pointer"><input type="checkbox" ${_skZonder ? 'checked' : ''} onchange="_skZonder=this.checked;tekenSpelerKoppelLijst()" style="width:17px;height:17px;accent-color:var(--grn)"> Nog zonder account</label>
+    </div>
+    <p id="sk-teller" style="font-size:12px;color:var(--txt2);margin:0 0 8px"></p><div id="sk-lijst"></div>`;
   tekenSpelerKoppelLijst();
 }
 function tekenSpelerKoppelLijst() {
   const el = document.getElementById('sk-lijst'); if (!el || !_sk) return;
-  const q = (_skZoek || '').trim().toLowerCase();
-  const lijst = _sk.spelers.filter(s => !q || s.naam.toLowerCase().includes(q) || s.ploegen.some(p => (p.tnaam || '').toLowerCase().includes(q)));
+  const lijst = skGefilterd();
+  // De teller: hoeveel je ziet, en hoeveel daarvan nog geen account hebben.
+  const teller = document.getElementById('sk-teller');
+  if (teller) {
+    const zonder = lijst.filter(s => !Object.keys(_sk.koppelingen[s.gid] || {}).length).length;
+    teller.textContent = `${lijst.length} ${lijst.length === 1 ? 'speler' : 'spelers'}${_skZonder ? '' : ` · ${zonder} zonder account`}`;
+  }
   if (!lijst.length) { el.innerHTML = `<p style="text-align:center;color:var(--txt2);font-size:14px">Geen spelers gevonden.</p>`; return; }
   el.innerHTML = `<div class="card">${lijst.map(s => {
     const n = Object.keys(_sk.koppelingen[s.gid] || {}).length;
