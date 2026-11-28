@@ -7143,13 +7143,28 @@ function render() {
 //
 // Ook op een lopende wedstrijd gaat het meteen (Tims keuze, 09-10-2026) — zonder de tussenvraag die
 // het pijltje daar wél stelt. De wedstrijd loopt gewoon door en staat zo weer op je scherm.
-const THUIS_ZONDER_HUISJE = ['home', 'teamselect', 'auth', 'maintenance'];
+// WAAR BRENGT HET HUISJE JE? Naar HETZELFDE scherm als waarop de app opent (Tim, 28-11-2026): kies je bij
+// Instellingen → Opstarten voor "Mijn ploegen" (de standaard), dan is dat het ploegkeuzescherm; kies je voor
+// "Direct in mijn ploeg", dan het startscherm van je ploeg. Een gast en de lokale modus hebben geen ploegkeuze:
+// die gaan naar het startscherm. Zie startSchermKeuze in core.js.
+function thuisDoel() {
+  return (cloudReady && !isGuest && currentUser && startSchermKeuze() === 'ploegen') ? 'teamselect' : 'home';
+}
+// Het startscherm van een ploeg heeft nooit een huisje: haar kopregel zit vol (zie de noot bij het kroontje) en de
+// knop "Ploeg" linksboven brengt je daar al naar de ploegkeuze.
+const THUIS_ZONDER_HUISJE = ['home', 'auth', 'maintenance'];
 function zetThuisKnop() {
-  if (THUIS_ZONDER_HUISJE.includes(view)) return;
+  const doel = thuisDoel();
+  // Op het doelscherm zelf sta je al thuis, dus daar geen huisje.
+  if (THUIS_ZONDER_HUISJE.includes(view) || view === doel) return;
   // GEEN HUISJE ALS ER GEEN THUIS IS. Wie niet aangemeld is kan de handleiding openen; een huisje
-  // zou hem daar op het aanmeldscherm zetten. En wie wel aangemeld is maar nog geen ploeg koos,
-  // heeft de ploegkeuze als bovenste scherm, niet het startscherm van een ploeg.
-  if (cloudReady && !isGuest && (!currentUser || !activeTeamId)) return;
+  // zou hem daar op het aanmeldscherm zetten. Is het thuis het startscherm van een PLOEG, dan hoort er ook
+  // een actieve ploeg te zijn; is het thuis de ploegkeuze, dan volstaat dat je aangemeld bent.
+  if (doel === 'teamselect') { if (!currentUser) return; }
+  else if (cloudReady && !isGuest && (!currentUser || !activeTeamId)) return;
+  // De ploegkeuze zelf heeft nooit een huisje, ook niet als je thuis het ploegscherm koos: daar is ze
+  // de bovenste laag.
+  if (view === 'teamselect') return;
   const hdr = document.querySelector('#app .hdr');
   if (!hdr || hdr.querySelector('.hdr-thuis')) return;
   const b = document.createElement('button');
@@ -7158,7 +7173,7 @@ function zetThuisKnop() {
   b.title = 'Naar het startscherm';
   b.setAttribute('aria-label', 'Naar het startscherm');
   b.innerHTML = IC.home;
-  b.onclick = () => go('home');
+  b.onclick = () => go(thuisDoel());
   hdr.appendChild(b);
 }
 

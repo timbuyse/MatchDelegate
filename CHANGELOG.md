@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.1
+
+- **Het huisje volgt je opstartscherm.** Het huisje rechtsboven brengt je naar hetzelfde scherm als waarop de app opent: standaard de ploegkeuze (Mijn ploegen), of het startscherm van je ploeg als je bij Instellingen → Opstarten koos voor "Direct in mijn ploeg". Ook zonder open ploeg staat het huisje er, zodat je vanaf bv. Mijn spelers terug kan.
+
+---
+
 ## v3.0.0
 
 **Het speler-object.** Een speler heeft zijn eigen carrière, los van de ploeg. Bundelt v2.40 t.e.m. v2.42:
