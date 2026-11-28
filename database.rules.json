@@ -656,6 +656,14 @@
         ".read": "auth != null && (root.child('owner').val() === auth.uid || root.child('playerLinks/' + auth.uid + '/' + $gid).exists())",
         "rows": {
           "$teamId": {
+            // LEZEN PER PLOEG DOOR DE EIGENAAR EN DE CLUBBEHEERDER (v3.0.2, Tim 28-11-2026). Zo kan een beheerder op de
+            // spelerspagina de volledige carrière van een speler openen zonder aan hem gekoppeld te zijn. Bewust op
+            // het niveau van de PLOEG en niet van de speler: de regel kan de club van een speler niet opzoeken,
+            // maar wel de club van een ploeg (teams/<id>/info/clubId). De app leest dan de rijen per ploeg van
+            // de club. De eigenaar staat vooraan: heeft een ploeg geen clubId, dan maakt de tweede tak een fout en
+            // is die tak onwaar — de eigenaar komt er dan toch door. Een ploegbeheerder die geen clubbeheerder is,
+            // leest hier niets.
+            ".read": "auth != null && (root.child('owner').val() === auth.uid || root.child('clubs/' + root.child('teams/' + $teamId + '/info/clubId').val() + '/admins/' + auth.uid).exists())",
             ".write": "auth != null && (root.child('owner').val() === auth.uid || root.child('teams/' + $teamId + '/members/' + auth.uid).val() === 'admin' || root.child('clubs/' + root.child('teams/' + $teamId + '/info/clubId').val() + '/admins/' + auth.uid).exists())"
           }
         }

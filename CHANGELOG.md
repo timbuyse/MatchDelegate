@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.2
+
+- **Carrière van elke speler voor eigenaar en clubbeheerders.** Op de spelerspagina staat de knop "Volledige carrière — alle ploegen" nu ook voor de eigenaar en de clubbeheerders, zonder dat ze aan de speler gekoppeld zijn. De rijen worden per ploeg van de club gelezen (nieuwe leesregel bij `playerCareer/<speler>/rows/<ploeg>`).
+
+---
+
 ## v3.0.1
 
 - **Het huisje volgt je opstartscherm.** Het huisje rechtsboven brengt je naar hetzelfde scherm als waarop de app opent: standaard de ploegkeuze (Mijn ploegen), of het startscherm van je ploeg als je bij Instellingen → Opstarten koos voor "Direct in mijn ploeg". Ook zonder open ploeg staat het huisje er, zodat je vanaf bv. Mijn spelers terug kan.

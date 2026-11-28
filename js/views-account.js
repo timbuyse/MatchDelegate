@@ -3595,11 +3595,20 @@ function modalMijnSpelers() {
 // van alle gekoppelde kinderen. `_mijnSpelerKeuze` is het globalId van die ene speler; zonder (de tegel bij meerdere
 // kinderen) staan ze er allemaal.
 let _mijnSpelerKeuze = null;
-function openMijnSpeler(gid) { _mijnSpelerKeuze = gid || null; go('mijnspelers'); }
+// Een EIGENAAR of CLUBBEHEERDER kan de carrière van elke speler van zijn club openen (v3.0.2), ook zonder aan hem
+// gekoppeld te zijn: dan geeft de aanroeper ook de naam mee en leest het scherm de rijen per ploeg van de club
+// (zie loadMijnSpelersView). `_mijnSpelerBeheer` onthoudt dat die speler zo geopend werd.
+let _mijnSpelerBeheer = null;
+function magCarriereVanElkeSpeler() { return !isGuest && (isOwner || Object.keys(myClubs || {}).length > 0); }
+function openMijnSpeler(gid, naam) {
+  _mijnSpelerKeuze = gid || null;
+  _mijnSpelerBeheer = (gid && naam && !(mijnSpelerLinks || {})[gid] && magCarriereVanElkeSpeler()) ? { gid, naam } : null;
+  go('mijnspelers');
+}
 function renderMijnSpelers() {
   if (isGuest) return `<div class="hdr"><button class="back" onclick="terug('home')">‹</button><h1>Mijn spelers</h1></div><div class="content"><p style="text-align:center;color:var(--txt2)">Geen toegang.</p></div>`;
   setTimeout(loadMijnSpelersView, 0);
-  const een = _mijnSpelerKeuze && mijnSpelerLinks && mijnSpelerLinks[_mijnSpelerKeuze];
+  const een = _mijnSpelerBeheer ? { n: _mijnSpelerBeheer.naam } : (_mijnSpelerKeuze && mijnSpelerLinks && mijnSpelerLinks[_mijnSpelerKeuze]);
   return `<div class="hdr"><button class="back" onclick="terug('home')">‹</button><h1>${icI(IC.idCard)} ${een ? esc(een.n || 'Speler') : 'Mijn spelers'}</h1></div>
   <div class="content" id="mijnspelers-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
 }
@@ -3634,6 +3643,27 @@ function fmtDateShortCarriere(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d 
 async function loadMijnSpelersView() {
   const el = document.getElementById('mijnspelers-content'); if (!el) return;
   if (!fbdb || !currentUser) { el.innerHTML = `<p style="text-align:center;color:var(--txt2)">Geen verbinding.</p>`; return; }
+  // BEHEERDER OP EEN SPELER DIE HIJ NIET VOLGT (v3.0.2): de rijen staan per ploeg, en de regels laten de eigenaar en
+  // de clubbeheerder ze per ploeg lezen. Dus: de ploegen van zijn club(s) opsommen en die ploegen één voor één
+  // vragen. Zonder koppeling aan de speler is er geen andere weg.
+  if (_mijnSpelerBeheer) {
+    const { gid, naam } = _mijnSpelerBeheer;
+    try {
+      let clubIds = Object.keys(myClubs || {});
+      if (isOwner && !clubIds.length) clubIds = Object.keys((await fbOnce(fbdb.ref('clubs'))).val() || {});
+      const tids = new Set();
+      for (const c of clubIds) Object.keys((await fbOnce(fbdb.ref('clubs/' + c + '/teams'))).val() || {}).forEach(t => tids.add(t));
+      const rijen = {};
+      await Promise.all([...tids].map(async tid => {
+        try { const v = (await fbOnce(fbdb.ref('playerCareer/' + gid + '/rows/' + tid))).val(); if (v) rijen[tid] = v; } catch (e) { /* geen recht of offline voor deze ploeg: overslaan */ }
+      }));
+      if (view !== 'mijnspelers') return;
+      el.innerHTML = carriereSpelerHtml(gid, { n: naam }, rijen);
+    } catch (e) {
+      el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Deze carrière is nog niet beschikbaar. Staan de nieuwe beveiligingsregels al gepubliceerd?</p></div>`;
+    }
+    return;
+  }
   try {
     mijnSpelerLinks = (await fbOnce(fbdb.ref('playerLinks/' + currentUser.uid))).val() || {};
   } catch (e) { /* de lijst van daarnet blijft gelden */ }
