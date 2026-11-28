@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.7
+
+- **Zoeken naar een speler.** Onderaan het ploegkeuzescherm staat een klein vergrootglas (enkel voor de eigenaar, clubbeheerders en ploegbeheerders). Het opent een venster waarin je op naam en/of ploeg zoekt, ook zonder accenten. De eigenaar en clubbeheerders doorzoeken alle spelers van hun club, een ploegbeheerder zijn eigen ploegen en de leesbare zusterploegen. Een tik op een speler biedt: de ploeg openen, de volledige carrière, en koppelen aan een account.
+
+---
+
 ## v3.0.6
 
 - **Wat is er nieuw als pagina.** In Instellingen onder "Over de app" staat een knop "Wat is er nieuw" met de teksten van de meldingen, nieuwste bovenaan. Je krijgt dezelfde teksten als bij de opstartmelding (een kijker enkel wat voor kijkers bedoeld is).

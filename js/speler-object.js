@@ -264,7 +264,7 @@ async function spelerRijenBijvullen() {
 // lezen, dus enkel wie al een ploeg van de club volgt is hier te kiezen. Een uitnodigingslink per speler
 // komt later (bewust uitgesteld).
 let _sk = null;   // { clubId, spelers: [{gid, naam, ploegen: [{tid, tnaam, rid}]}], accounts: {uid: {naam, email, ploegen: [tid]}}, koppelingen: {gid: {uid: {...}}} }
-let _skZoek = '';
+let _skZoek = '', _skStartZoek = '';
 function renderSpelerKoppel() {
   const clubIds = Object.keys(myClubs || {});
   const clubId = (_clubBeheerId && (isOwner || myClubs[_clubBeheerId])) ? _clubBeheerId : (clubIds[0] || null);
@@ -276,7 +276,9 @@ function renderSpelerKoppel() {
 }
 async function loadSpelerKoppel(clubId) {
   const el = document.getElementById('spelerkoppel-content'); if (!el || !fbdb) return;
-  _skZoek = ''; _skPloeg = ''; _skZonder = false;   // elke keer dat je het scherm opent begin je zonder filters
+  // Elke keer dat je het scherm opent begin je zonder filters; enkel vanaf de spelerszoeker (spelerZoekKoppelen) staat
+  // de gezochte naam al in het zoekveld.
+  _skZoek = _skStartZoek || ''; _skStartZoek = ''; _skPloeg = ''; _skZonder = false;
   try {
     const g = async p => (await fbOnce(fbdb.ref(p))).val();
     const clubTeams = (await g('clubs/' + clubId + '/teams')) || {};
@@ -508,3 +510,120 @@ function clubSpelersBlokHtml(clubId, koppelingen, uitnodigingen) {
     <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Kies een speler uit alle ploegen van de club en koppel er een of meer accounts aan, of maak een uitnodigingslink voor een ouder die nog geen account heeft. De koppeling hangt aan de speler en blijft kloppen als hij doorschuift.</p>
   </div></details>`;
 }
+// ===================== ZOEKEN NAAR EEN SPELER (v3.0.7) =====================
+// Tim, 28-11-2026 (punt 13): vanaf het ploegkeuzescherm naar een speler zoeken, over ploegen heen.
+// WIE HET KAN. De eigenaar en de clubbeheerders: alle spelers van hun club(s), want zij lezen de kern van elke ploeg.
+// Een ploegbeheerder (trainer): de spelers van de ploegen die hij beheert, plus de zusterploegen van zijn club voor
+// zover de regels hem die kern laten lezen (hetzelfde recht als bij een gastspeler bijzetten). Een ouder of kijker niet:
+// die ziet enkel zijn eigen kinderen bij Mijn spelers, en heeft geen zoekveld nodig.
+// WANNEER HET LAADT. Pas bij de eerste letters die je tikt, niet bij het openen van het scherm: bij een club met 26
+// ploegen zijn dat 26 leesbeurten. Het resultaat blijft tien minuten in het geheugen (niet in de opslag: het gaat over
+// kinderen) en gaat weg bij een andere gebruiker. Stil bij een geweigerde lezing: wat niet leesbaar is, ontbreekt.
+let _szBron = null;      // { uid, at, spelers: [{ gid, naam, norm, ploegen: [{ tid, tnaam, rid, clubId }] }] }
+let _szQuery = '', _szBezig = false, _szResultaat = [];
+const SZ_GELDIG_MS = 10 * 60 * 1000;
+function magSpelerZoeken() {
+  if (!cloudReady || isGuest || !currentUser) return false;
+  return isOwner || Object.keys(myClubs || {}).length > 0 || Object.values(userTeams || {}).some(r => r === 'admin');
+}
+async function laadSpelerZoekBron() {
+  if (_szBron && _szBron.uid === (currentUser && currentUser.uid) && (Date.now() - _szBron.at) < SZ_GELDIG_MS) return _szBron;
+  if (_szBezig) return null;
+  _szBezig = true;
+  try {
+    const leesStil = async pad => { try { return (await fbOnce(fbdb.ref(pad))).val(); } catch (e) { return undefined; } };
+    const teams = new Map();   // tid -> clubId (of '')
+    let clubIds = Object.keys(myClubs || {});
+    if (isOwner && !clubIds.length) clubIds = Object.keys((await leesStil('clubs')) || {});
+    const lees = async c => { Object.keys((await leesStil('clubs/' + c + '/teams')) || {}).forEach(t => { if (!teams.has(t) || !teams.get(t)) teams.set(t, c); }); };
+    for (const c of clubIds) await lees(c);
+    // De eigen beheerde ploegen, en de zusterploegen via hun club (die lijst mag een ploegbeheerder lezen).
+    const adminTids = Object.keys(userTeams || {}).filter(t => userTeams[t] === 'admin');
+    adminTids.forEach(t => { if (!teams.has(t)) teams.set(t, (teamClubIds || {})[t] || ''); });
+    for (const c of new Set(adminTids.map(t => (teamClubIds || {})[t]).filter(Boolean))) if (!clubIds.includes(c)) await lees(c);
+    const perGid = new Map();
+    await Promise.all([...teams.keys()].map(async tid => {
+      if (await leesStil('teams/' + tid + '/info/archived')) return;   // een gearchiveerde ploeg telt niet mee
+      const v = await leesStil('teams/' + tid + '/roster');
+      const kern = (Array.isArray(v) ? v : Object.values(v || {}))[0];
+      if (!kern) return;
+      const tnaam = kern.name || tid;
+      (kern.players || []).forEach(p => {
+        if (!p || !(p.name || p.firstName)) return;
+        const naam = (p.name || ((p.firstName || '') + ' ' + (p.lastName || '')).trim());
+        const sleutel = p.globalId || ('id:' + tid + ':' + p.id);
+        const s = perGid.get(sleutel) || { gid: p.globalId || null, naam, norm: naamNorm(naam), ploegen: [] };
+        s.ploegen.push({ tid, tnaam, rid: p.id, clubId: teams.get(tid) || '' });
+        perGid.set(sleutel, s);
+      });
+    }));
+    _szBron = { uid: currentUser && currentUser.uid, at: Date.now(), spelers: [...perGid.values()] };
+    return _szBron;
+  } finally { _szBezig = false; }
+}
+function spelerZoekFilter(q) {
+  if (!_szBron) return [];
+  const delen = naamNorm(q).split(' ').filter(Boolean);
+  if (!delen.length) return [];
+  return _szBron.spelers
+    .filter(s => delen.every(d => s.norm.includes(d) || s.ploegen.some(p => naamNorm(p.tnaam).includes(d))))
+    .sort((a, b) => byLastNameNl({ name: a.naam }, { name: b.naam }));
+}
+function spelerZoekRijenHtml() {
+  const q = (_szQuery || '').trim();
+  if (q.length < 2) return '';
+  if (!_szBron) return `<p style="font-size:13px;color:var(--txt2);margin:8px 2px">Spelers laden…</p>`;
+  _szResultaat = spelerZoekFilter(q);
+  if (!_szResultaat.length) return `<p style="font-size:13px;color:var(--txt2);margin:8px 2px">Geen speler gevonden voor “${esc(q)}”.</p>`;
+  const toon = _szResultaat.slice(0, 30);
+  return `<div class="card" style="padding:2px 14px;margin-top:8px">${toon.map((s, i) => `<div class="stat-row" style="cursor:pointer;padding:9px 0" data-link="1" onclick="spelerZoekOpen(${i})"><span style="flex:1;min-width:0">${esc(s.naam)}<small style="display:block;color:var(--txt2)">${esc(s.ploegen.map(p => p.tnaam).join(' · '))}</small></span></div>`).join('')}</div>
+    <p style="font-size:12px;color:var(--txt2);margin:6px 2px 0">${_szResultaat.length > toon.length ? `De eerste ${toon.length} van ${_szResultaat.length} — tik meer letters.` : `${_szResultaat.length} ${_szResultaat.length === 1 ? 'speler' : 'spelers'}`}</p>`;
+}
+// Het ingangetje: enkel een klein, bleek vergrootglas onderaan het ploegkeuzescherm (Tim: "te opzichtig" was een
+// zoekveld bovenaan). Het zoeken gebeurt in een venster; het veld en de uitslag worden apart bijgewerkt
+// (spelerZoek), niet door het hele venster te hertekenen: dan verliest het veld zijn focus bij elke letter.
+function spelerZoekKnopHtml() {
+  if (!magSpelerZoeken()) return '';
+  return `<div style="display:flex;justify-content:center;margin:26px 0 6px"><button type="button" onclick="spelerZoekVenster()" title="Zoek een speler" aria-label="Zoek een speler" style="width:42px;height:42px;border-radius:50%;border:1px solid var(--bdr);background:transparent;color:var(--txt2);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.8">${icI(IC.search)}</button></div>`;
+}
+function spelerZoekVenster() {
+  openModal(`<h3>${icI(IC.search)} Zoek een speler</h3>
+    <div class="fg" style="margin:0 0 6px"><input id="sz-veld" type="search" inputmode="search" autocomplete="off" placeholder="Naam of ploeg…" value="${esc(_szQuery)}" oninput="spelerZoek(this.value)" aria-label="Zoek een speler"></div>
+    <div id="sz-uitslag" style="max-height:52vh;overflow-y:auto">${spelerZoekRijenHtml()}</div>
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Sluiten</button>`);
+  setTimeout(() => { const v = document.getElementById('sz-veld'); if (v) { v.focus(); } }, 50);
+  if ((_szQuery || '').trim().length >= 2) spelerZoek(_szQuery);   // terug uit een speler: de uitslag staat er meteen weer
+}
+async function spelerZoek(waarde) {
+  _szQuery = waarde || '';
+  const vul = () => { const el = document.getElementById('sz-uitslag'); if (el) el.innerHTML = spelerZoekRijenHtml(); };
+  vul();
+  if ((_szQuery || '').trim().length < 2) return;
+  if (!_szBron || (Date.now() - _szBron.at) >= SZ_GELDIG_MS || _szBron.uid !== (currentUser && currentUser.uid)) {
+    try { await laadSpelerZoekBron(); } catch (e) { /* geen verbinding: dan blijft het bij "Spelers laden…" */ }
+    vul();
+  }
+}
+// Een speler uit de uitslag: wat kan je ermee? Elke actie staat er enkel als jij ze mag.
+function spelerZoekOpen(i) {
+  const s = _szResultaat[i]; if (!s) return;
+  const knoppen = [];
+  s.ploegen.forEach(p => {
+    const kanOpenen = !!userTeams[p.tid] || isOwner || (p.clubId && myClubs && myClubs[p.clubId]);
+    if (kanOpenen) knoppen.push(`<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();spelerZoekOpenPloeg('${jsq(p.tid)}','${jsq(p.clubId || '')}')">${icI(IC.players)} Open ${esc(p.tnaam)}</button>`);
+  });
+  if (s.gid && magCarriereVanElkeSpeler()) knoppen.push(`<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();openMijnSpeler('${jsq(s.gid)}','${jsq(s.naam)}')">${icI(IC.idCard)} Volledige carrière — alle ploegen</button>`);
+  const clubId = (s.ploegen.find(p => p.clubId) || {}).clubId;
+  if (s.gid && clubId && (isOwner || (myClubs && myClubs[clubId]))) knoppen.push(`<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();spelerZoekKoppelen('${jsq(clubId)}','${jsq(s.naam)}')">${icI(IC.link)} Koppelen aan een account</button>`);
+  openModal(`<h3>${icI(IC.idCard)} ${esc(s.naam)}</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin:-6px 0 6px">${esc(s.ploegen.map(p => p.tnaam).join(' · '))}</p>
+    ${knoppen.join('') || '<p style="text-align:center;color:var(--txt2);font-size:14px">Voor deze speler is hier niets te openen.</p>'}
+    <button class="btn btn-gray" style="margin-top:12px" onclick="spelerZoekVenster()">Terug naar zoeken</button>`);
+}
+async function spelerZoekOpenPloeg(tid, clubId) {
+  if (userTeams[tid]) { await selectTeam(tid); return; }
+  // Een ploeg die je enkel via je clubrol beheert: dezelfde weg als "Openen" bij Clubbeheer.
+  if (clubId) _clubBeheerId = clubId;
+  await openTeamFromClub(tid);
+}
+function spelerZoekKoppelen(clubId, naam) { _clubBeheerId = clubId; _skStartZoek = naam; go('spelerkoppel'); }

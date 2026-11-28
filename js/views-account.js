@@ -5460,6 +5460,9 @@ function renderTeamSelect() {
               pijltje — data-link zet het chevron er al achter. */ ''}
         <div class="card" style="padding:2px 14px">${links.map(([gid, l]) => `<div class="stat-row" style="cursor:pointer;padding:9px 0;font-size:15px" data-link="1" onclick="openMijnSpeler('${jsq(gid)}')"><span style="flex:1;min-width:0">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span><span style="color:var(--txt2);font-size:12px">carrière</span></div>`).join('')}</div>`;
       })()}
+      ${/* ZOEKEN NAAR EEN SPELER (v3.0.7): enkel een klein vergrootglas onderaan, voor wie ergens beheert (zie
+            magSpelerZoeken in speler-object.js). Het zoeken zelf gebeurt in een venster, zodat dit scherm rustig blijft. */ ''}
+      ${typeof spelerZoekKnopHtml === 'function' ? spelerZoekKnopHtml() : ''}
       ${/* Voor de eigenaar staat de ingang nu als kroontje bovenaan (zie de kopregel hierboven), dus
            hier blijft enkel het geval waarin er nog géén eigenaar is: dat is de claim, en die heeft
            zijn uitleg nodig. `showAppBeheer` is `!ownerUid || isOwner` — de eigenaar valt er hier dus
