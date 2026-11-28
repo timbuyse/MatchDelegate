@@ -1289,6 +1289,17 @@ function renderSettings(isFirst) {
     <div class="card">
       <div><b style="font-size:15px">${icI(IC.moon)} Donkere modus</b><div style="font-size:12px;color:var(--txt2);margin-bottom:9px">Rustiger scherm, handig 's avonds. Met <b>Automatisch</b> volgt de app de instelling van je toestel${darkPref()==='auto'?` — nu ${systemDark()?'donker':'licht'}`:''}.</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${[['0','Uit'],['1','Aan'],['auto','Automatisch']].map(([v,l]) => `<span class="start-chip ${darkPref()===v?'on':''}" onclick="setDarkPref('${v}')">${l}</span>`).join('')}</div></div>
+      ${(() => {
+        // OPSTARTEN, BIJ WEERGAVE (v3.0.4): hoe de app er uitziet en waar ze opent hoort bij elkaar, en het stond
+        // eerder onder Account. Zelfde chips als de donkere modus. Per toestel. Standaard "Mijn ploegen";
+        // "Mijn laatste ploeg" opent rechtstreeks in de ploeg waar je het laatst was (en dan brengt het huisje je
+        // ook naar die ploeg, zie thuisDoel).
+        if (!cloudReady || isGuest || !currentUser) return '';
+        const k = startSchermKeuze();
+        return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bdr)"><b style="font-size:15px">${icI(IC.home)} Opstarten</b>
+          <div style="font-size:12px;color:var(--txt2);margin-bottom:9px">Waar opent de app op dit toestel? Het huisje brengt je daar ook naartoe.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">${[['ploegen', 'Mijn ploegen'], ['ploeg', 'Mijn laatste ploeg']].map(([v, l]) => `<span class="start-chip ${k === v ? 'on' : ''}" onclick="setStartScherm('${v}')">${l}</span>`).join('')}</div></div>`;
+      })()}
     </div>
     ${('Notification' in window) ? `<div class="sec">Meldingen</div>
     <div class="card">
@@ -1321,15 +1332,6 @@ function renderSettings(isFirst) {
       <button class="btn btn-gray" style="margin-top:8px" onclick="cloudLogout()">Afmelden</button>
       ${isGuest ? '' : `<button class="btn btn-red" style="margin-top:8px" onclick="confirmDeleteAccount()">Account verwijderen</button>`}
     </div>` : ''}
-    ${(() => {
-      // OPSTARTEN (Tim, 28-11-2026): waar de app opent. Per toestel; zonder keuze blijft alles zoals voordien.
-      if (!cloudReady || isGuest || !currentUser) return '';
-      const k = startSchermKeuze();
-      return `<div class="sec">Opstarten</div><div class="card">
-        <p style="font-size:12px;color:var(--txt2);margin:0 0 8px">Waar opent de app op dit toestel?</p>
-        <div class="seg" style="width:100%"><button style="flex:1;${k === 'ploeg' ? 'background:var(--grn);color:#fff' : ''}" onclick="setStartScherm('ploeg')">Direct in mijn ploeg</button><button style="flex:1;${k === 'ploegen' ? 'background:var(--grn);color:#fff' : ''}" onclick="setStartScherm('ploegen')">Mijn ploegen</button></div>
-      </div>`;
-    })()}
     ${(() => {
       // MIJN PLOEGEN, MET EEN WEG ERUIT (v2.40.0). Enkel de ploegen die je als KIJKER volgt: een beheerder
       // verlaat een ploeg niet zo. Zie confirmPloegVerlaten in views-account.js.
@@ -1585,7 +1587,7 @@ const HANDLEIDING_PAGINAS = [
       <p>Volg je een ploeg niet meer? Ga naar <b>Instellingen → Ploegen die ik volg</b> en tik bij de ploeg op <b>'Verlaten'</b>. Ze verdwijnt uit je lijst. Later opnieuw volgen kan met een uitnodiging.</p>
       <p class="hdl-tip">Ben je aan een speler van die ploeg gekoppeld, dan blijft zijn <b>carrière zichtbaar</b> bij 'Mijn spelers', ook als je de ploeg verlaat. Is zijn carrière nog niet apart bewaard, dan laat de app je de ploeg nog niet verlaten en zegt waarom: vraag het dan aan de clubbeheerder. Beheerders verlaten een ploeg niet op deze manier.</p>
       <div class="sec">Waar de app opent</div>
-      <p>De app opent standaard op <b>'Mijn ploegen'</b>: je ploegen, wat er vandaag speelt en je spelers. Het <b>huisje</b> rechtsboven brengt je er op elk scherm naartoe terug. Liever rechtstreeks in je laatste ploeg? Kies dan bij <b>Instellingen → Opstarten</b> voor <b>'Direct in mijn ploeg'</b>; het huisje brengt je dan naar het startscherm van die ploeg. Die keuze geldt enkel op dit toestel.</p>
+      <p>De app opent standaard op <b>'Mijn ploegen'</b>: je ploegen, wat er vandaag speelt en je spelers. Het <b>huisje</b> rechtsboven brengt je er op elk scherm naartoe terug. Liever rechtstreeks in je laatste ploeg? Kies dan bij <b>Instellingen → Opstarten</b> voor <b>'Mijn laatste ploeg'</b>; het huisje brengt je dan naar het startscherm van die ploeg. Die keuze geldt enkel op dit toestel.</p>
       <div class="sec">Live wedstrijd bekijken</div>
       <ol class="hdl-list">
         <li>Ga naar <b>'Wedstrijden'</b> en tik op een lopende wedstrijd.</li>
@@ -2324,6 +2326,7 @@ const HANDLEIDING_PAGINAS = [
         <li>Is het account lid van de ploeg van de speler, dan werken ook de tegel en de spelerspagina binnen die ploeg meteen.</li>
       </ul>
       <p><b>Een ouder zonder account?</b> Tik bij de speler op <b>'Uitnodigingslink maken'</b>. Je krijgt een link, QR-code en code, twee maanden geldig. Wie ze opent, meldt zich aan of registreert zich, volgt de ploeg van het kind en is meteen aan hem gekoppeld. Meerdere mensen kunnen dezelfde link gebruiken, bijvoorbeeld twee ouders.</p>
+      <p>Bij de speler staan onder <b>'Uitnodigingen'</b> alle links die je maakte: tot wanneer ze gelden, hoeveel accounts ze al gebruikten, en de knoppen <b>'Link'</b> (opnieuw tonen of delen) en <b>'Intrekken'</b>. Trek je een link in, dan kan wie ze nog niet gebruikte er niet meer mee binnen; wie er al mee binnenkwam, blijft gekoppeld tot jij hem bovenaan ontkoppelt.</p>
       <p class="hdl-tip">Wil je zelf de carrière van een speler zien, ook zonder gekoppeld te zijn? Open zijn spelerspagina via de statistieken en tik op <b>'Volledige carrière — alle ploegen'</b>. Dat kan enkel de clubbeheerder en de eigenaar.</p>
       <div class="sec">Clubronde — over alle ploegen heen</div>
       {{img2}}

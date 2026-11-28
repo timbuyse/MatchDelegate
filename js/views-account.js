@@ -22,14 +22,19 @@ function renderBeheer() {
       ${/* Eén ingang voor de drie gebruikersschermen; wisselen doe je met de tabbalk daarbinnen. */''}
       <button class="btn btn-dark" style="margin-top:8px" onclick="go('allusers')">${icI(IC.chart)} Gebruikers &amp; gebruik</button>
       ${cloudReady ? `<button class="btn btn-dark" style="margin-top:8px" onclick="_tgvFrom='beheer';go('teruggevonden')">${icI(IC.history)} Prullenmand</button>` : ''}
-      ${cloudReady ? `<button class="btn btn-dark" style="margin-top:8px" id="btn-speler-vullen" onclick="spelerRijenBijvullen()">${icI(IC.chart)} Speler-object vullen</button>
-      <p style="font-size:12px;color:var(--txt2);margin:6px 0 0">Eenmalig, na het publiceren van de nieuwe regels: bewaart de carrière van elke speler en de koppelingen op spelerniveau.</p>` : ''}
     </div>
     <div class="sec">${icI(IC.wrench)} Onderhoud</div>
     <div class="card">
       <p style="font-size:13px;color:var(--txt2);margin:0 0 10px">Staat dit aan, dan ziet iedereen een melding en kan er niets gewijzigd worden.</p>
       <button class="btn" style="background:${maintenanceActive?'#b91c1c':'#1e3a2f'};color:${maintenanceActive?'#fef2f2':'#86efac'};border:1.5px solid ${maintenanceActive?'#ef4444':'#2f9e57'}" onclick="toggleMaintenance()">${maintenanceActive?`${icI(IC.wrench)} Onderhoud UIT-zetten`:`${icI(IC.wrench)} Onderhoud AAN-zetten`}</button>
-    </div>` : (ownerUid ? `
+    </div>
+    ${/* SPELERCARRIÈRES BIJWERKEN (v3.0.4; heette "Speler-object vullen"). Een zeldzame onderhoudstaak, dus niet
+          tussen de dagelijkse knoppen bovenaan maar onderaan, naast het onderhoud. Zie spelerRijenBijvullen. */ ''}
+    ${cloudReady ? `<div class="sec">${icI(IC.chart)} Gegevens</div>
+    <div class="card">
+      <p style="font-size:13px;color:var(--txt2);margin:0 0 10px">Zet de afgesloten wedstrijden en de koppelingen opnieuw door naar de carrière van elke speler. Nodig na het publiceren van nieuwe regels, of als ergens een overzicht onvolledig lijkt. Veilig om opnieuw te doen.</p>
+      <button class="btn btn-pale" id="btn-speler-vullen" onclick="spelerRijenBijvullen()">${icI(IC.chart)} Spelercarrières bijwerken</button>
+    </div>` : ''}` : (ownerUid ? `
     <div class="card"><p style="color:var(--txt2);font-size:14px;margin:0">Dit scherm is enkel voor de maker van de app.</p></div>` : '');
 
   return `<div class="hdr"><button class="back" onclick="terug(_beheerFrom||'teamselect')">‹</button><h1>${icI(IC.shield)} App-beheer</h1></div>
@@ -102,9 +107,9 @@ async function loadClubBeheerView() {
       try { const v = (await fbOnce(fbdb.ref('clubs/' + clubId + '/' + pad))).val(); return (v === null || v === undefined) ? leeg : v; }
       catch (e) { return leeg; }
     };
-    const [clubNaamRuw, clubAdmins, clubTeams, clubTrainers, clubSpelerKoppelingen] = await Promise.all([
+    const [clubNaamRuw, clubAdmins, clubTeams, clubTrainers, clubSpelerKoppelingen, clubSpelerUitnodigingen] = await Promise.all([
       leesClub('info/name', ''), leesClub('admins', {}), leesClub('teams', {}), leesClub('trainers', {}),
-      leesClub('spelerKoppelingen', {}),
+      leesClub('spelerKoppelingen', {}), leesClub('spelerUitnodigingen', {}),
     ]);
     const clubName = clubNaamRuw || 'Mijn club';
     const teamIds = Object.keys(clubTeams);
@@ -245,7 +250,7 @@ async function loadClubBeheerView() {
       ${/* SPELERS (28-11-2026). Het zusterblok van Trainers: een account aan een speler hangen, op clubniveau en
             dus onafhankelijk van de ploeg waarin de speler staat. Een club heeft honderden spelers, dus geen lijst
             hier maar een samenvatting, en het koppelen zelf op een eigen scherm (renderSpelerKoppel). */ ''}
-      ${clubSpelersBlokHtml(clubId, clubSpelerKoppelingen)}
+      ${clubSpelersBlokHtml(clubId, clubSpelerKoppelingen, clubSpelerUitnodigingen)}
       <details class="stat-acc" style="margin-top:12px"${_clubBeheerOpen.has('extra') ? ' open' : ''} ontoggle="clubBeheerVouw('extra', this.open)"><summary>Extra</summary>
       <div style="margin-top:8px">
       ${isOwner ? `<button class="btn btn-pale" style="margin-bottom:8px" onclick="renameClub('${clubId}','${jsq(clubName)}')">${icI(IC.edit)} Club hernoemen</button>` : ''}
@@ -3678,12 +3683,22 @@ async function loadMijnSpelersView() {
   if (!gids.length) { el.innerHTML = `<div class="card"><p style="margin:0;font-size:14px;color:var(--txt2)">Er is nog geen speler aan jouw account gekoppeld. Een beheerder doet dat bij de leden van de ploeg.</p></div>`; return; }
   let html = '';
   for (const gid of gids) {
-    let rijen = null;
-    try { rijen = (await fbOnce(fbdb.ref('playerCareer/' + gid + '/rows'))).val() || {}; } catch (e) { rijen = null; }
+    let rijen = null, uitCache = 0;
+    const cacheSleutel = 'voetbal_carriere_' + gid;
+    try {
+      rijen = (await fbOnce(fbdb.ref('playerCareer/' + gid + '/rows'))).val() || {};
+      // Het laatst geziene overzicht van dit kind op dit toestel bewaren (v3.0.4), voor wie later zonder
+      // verbinding kijkt. Wordt bij afmelden gewist (zie clearLocalDeviceData).
+      try { localStorage.setItem(cacheSleutel, JSON.stringify({ at: Date.now(), rijen })); } catch (e) { /* vol of geblokkeerd: dan geen kopie */ }
+    } catch (e) {
+      rijen = null;
+      try { const c = JSON.parse(localStorage.getItem(cacheSleutel) || 'null'); if (c && c.rijen) { rijen = c.rijen; uitCache = c.at || 1; } } catch (e2) {}
+    }
     if (view !== 'mijnspelers') return;   // intussen weggeklikt
     html += rijen === null
-      ? `<div class="sec">${icI(IC.idCard)} ${esc((mijnSpelerLinks[gid] || {}).n || 'Speler')}</div><div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Deze carrière is nog niet beschikbaar. De nieuwe beveiligingsregels moeten eerst gepubliceerd worden.</p></div>`
-      : carriereSpelerHtml(gid, mijnSpelerLinks[gid], rijen);
+      ? `<div class="sec">${icI(IC.idCard)} ${esc((mijnSpelerLinks[gid] || {}).n || 'Speler')}</div><div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Deze carrière is nog niet beschikbaar. Controleer je verbinding en probeer opnieuw.</p></div>`
+      : (uitCache ? `<div class="viewer-banner" style="margin:0 0 10px;text-align:left">${icI(IC.warn)} Geen verbinding: dit is het overzicht van ${esc(new Date(uitCache).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }))}.</div>` : '')
+        + carriereSpelerHtml(gid, mijnSpelerLinks[gid], rijen);
   }
   el.innerHTML = html;
 }
@@ -3799,7 +3814,7 @@ async function spelerRijenBijvullen() {
     }
     showToast(fouten ? `Klaar met ${fouten} fouten (${rijen} rijen, ${links} koppelingen). Staan de nieuwe regels live?` : `Klaar: ${rijen} wedstrijdrijen en ${links} koppelingen.`, fouten ? 'err' : 'ok');
   } catch (e) { showToast('Vullen mislukt: ' + (e && e.message ? e.message : 'onbekende fout') + '. Staan de nieuwe regels live?', 'err'); }
-  if (knop) { knop.disabled = false; knop.innerHTML = icI(IC.chart) + ' Speler-object vullen'; }
+  if (knop) { knop.disabled = false; knop.innerHTML = icI(IC.chart) + ' Spelercarrières bijwerken'; }
 }
 // ===================== SPELERS KOPPELEN OP CLUBNIVEAU (v2.41.0) =====================
 // Tim, 28-11-2026: een account aan een speler koppelen hoort op het hoogste niveau te gebeuren, niet binnen
@@ -3834,6 +3849,7 @@ async function loadSpelerKoppel(clubId) {
     const g = async p => (await fbOnce(fbdb.ref(p))).val();
     const clubTeams = (await g('clubs/' + clubId + '/teams')) || {};
     const koppelingen = (await g('clubs/' + clubId + '/spelerKoppelingen')) || {};
+    const uitnodigingen = (await g('clubs/' + clubId + '/spelerUitnodigingen').catch(() => null)) || {};
     const spelers = {}, accounts = {};
     for (const tid of Object.keys(clubTeams)) {
       const [info, rv, members, mi] = await Promise.all([
@@ -3858,7 +3874,7 @@ async function loadSpelerKoppel(clubId) {
       });
     }
     // Op FAMILIENAAM gesorteerd, zoals elke spelerslijst in de app (byLastNameNl); voornaam als tiebreaker.
-    _sk = { clubId, spelers: Object.values(spelers).sort((a, b) => byLastNameNl({ name: a.naam }, { name: b.naam })), accounts, koppelingen };
+    _sk = { clubId, spelers: Object.values(spelers).sort((a, b) => byLastNameNl({ name: a.naam }, { name: b.naam })), accounts, koppelingen, uitnodigingen };
     tekenSpelerKoppel();
   } catch (e) {
     if (el) el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Kon de spelers en accounts niet laden. Probeer opnieuw.</p></div>`;
@@ -3920,6 +3936,7 @@ function skOpenSpeler(gid) {
     <div class="sec">Account toevoegen</div>
     <div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek op naam of e-mail…" oninput="_skAccountZoek=this.value;skToonAccounts('${jsq(gid)}')"></div>
     <div id="sk-accounts" style="max-height:34vh;overflow-y:auto"></div>
+    ${skUitnodigingenHtml(gid)}
     <div class="sec">Nog geen account bij de club?</div>
     <p style="font-size:12px;color:var(--txt2);margin:0 0 8px">Maak een uitnodigingslink voor ${esc(s.naam)}. Wie de link opent, volgt ${esc(s.ploegen[0].tnaam)} en is meteen aan ${esc(s.naam)} gekoppeld. Ook voor wie al een account heeft.</p>
     <button class="btn btn-orgpale" onclick="skUitnodiging('${jsq(gid)}')">${icI(IC.link)} Uitnodigingslink maken</button>
@@ -3972,12 +3989,24 @@ async function skUitnodiging(gid) {
   const s = _sk.spelers.find(x => x.gid === gid); if (!s) return;
   const ploeg = s.ploegen[0];
   const token = genInviteToken();
+  const nu = Date.now();
   try {
-    await fbdb.ref('invites/' + token).set({ teamId: ploeg.tid, createdBy: currentUser.uid, createdAt: Date.now(), gid, p: s.naam });
+    await fbdb.ref('invites/' + token).set({ teamId: ploeg.tid, createdBy: currentUser.uid, createdAt: nu, gid, p: s.naam });
   } catch (e) { showToast('De uitnodiging maken lukt nog niet. Staan de nieuwe regels live?', 'err'); return; }
+  // De lijst voor de beheerder (clubs/<club>/spelerUitnodigingen): zonder die lijst zie je later niet meer welke
+  // links er lopen en kan je ze niet intrekken. Faalt dit, dan werkt de link wel, maar staat ze niet in de lijst.
+  const rec = { g: gid, p: s.naam, t: ploeg.tid, at: nu };
+  try { await fbdb.ref('clubs/' + _sk.clubId + '/spelerUitnodigingen/' + token).set(rec); (_sk.uitnodigingen = _sk.uitnodigingen || {})[token] = rec; }
+  catch (e) { showToast('De link werkt, maar staat nog niet in je lijst met uitnodigingen. Staan de nieuwe regels live?', 'err'); }
+  skToonLink(gid, token, nu);
+}
+// De link van een uitnodiging (opnieuw) tonen: QR, code en delen. Dient voor een net gemaakte én voor een lopende.
+function skToonLink(gid, token, aangemaakt) {
+  const s = _sk && _sk.spelers.find(x => x.gid === gid); if (!s) return;
+  const ploeg = s.ploegen[0];
   const url = 'https://timbuyse.github.io/MatchDelegate/?join=' + token;
   const tekst = 'Volg ' + s.naam + ' via MatchDelegate (' + ploeg.tnaam + '). Open de link of gebruik code ' + token + '.';
-  const tot = new Date(Date.now() + INVITE_GELDIG_MS).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+  const tot = new Date((aangemaakt || Date.now()) + INVITE_GELDIG_MS).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
   const qr = qrSvg(url);
   openModal(`<h3>${icI(IC.link)} Uitnodiging — ${esc(s.naam)}</h3>
     <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">${qr ? 'Scan de QR-code of deel de link.' : 'Deel de link of de code hieronder.'} Wie ze opent volgt <b>${esc(ploeg.tnaam)}</b> en wordt aan <b>${esc(s.naam)}</b> gekoppeld.</p>
@@ -3986,6 +4015,33 @@ async function skUitnodiging(gid) {
     <p style="text-align:center;font-size:12px;color:var(--txt2);margin:0 0 10px">Geldig tot <b>${esc(tot)}</b>.</p>
     <button class="btn btn-green" onclick="(navigator.share ? navigator.share({title:'MatchDelegate',url:'${url}',text:'${tekst.replace(/'/g, "\\'")}'}) : navigator.clipboard.writeText('${url}').then(()=>showToast('Link gekopieerd!','ok')))">${icI(IC.share)} Delen / Link kopiëren</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="skOpenSpeler('${jsq(gid)}')">Terug</button>`);
+}
+// De lopende en verlopen uitnodigingen van één speler, in het venster van die speler. Per uitnodiging: tot wanneer
+// ze geldt, hoeveel mensen ze al gebruikten (de koppelingen die haar code dragen), de link opnieuw tonen, en
+// INTREKKEN — dat verwijdert de uitnodiging, zodat wie de link nog niet gebruikte er niet meer mee binnenkomt.
+// Wie er al mee binnenkwam blijft gekoppeld; ontkoppelen doe je bovenaan bij de accounts.
+function skUitnodigingenHtml(gid) {
+  const lijst = Object.entries((_sk && _sk.uitnodigingen) || {}).filter(([, r]) => r && r.g === gid).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  if (!lijst.length) return '';
+  const koppelingen = Object.values((_sk.koppelingen && _sk.koppelingen[gid]) || {});
+  return `<div class="sec">Uitnodigingen</div>` + lijst.map(([code, r]) => {
+    const verlopen = (Date.now() - (r.at || 0)) > INVITE_GELDIG_MS;
+    const tot = new Date((r.at || 0) + INVITE_GELDIG_MS).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' });
+    const n = koppelingen.filter(k => k && k.i === code).length;
+    return `<div class="stat-row" style="flex-wrap:wrap;gap:6px;${verlopen ? 'opacity:.6' : ''}"><span style="flex:1;min-width:120px"><b style="letter-spacing:1px">${esc(code)}</b><small style="display:block;color:var(--txt2)">${verlopen ? 'verlopen op' : 'geldig tot'} ${esc(tot)}${n ? ` · ${n} ${n === 1 ? 'account' : 'accounts'} gekoppeld` : ' · nog niet gebruikt'}</small></span>
+      ${verlopen ? '' : `<button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="skToonLink('${jsq(gid)}','${jsq(code)}',${r.at || 0})">Link</button>`}
+      <button class="btn btn-gray btn-sm" style="width:auto;margin:0;color:var(--rd)" onclick="skIntrekken('${jsq(gid)}','${jsq(code)}')">Intrekken</button></div>`;
+  }).join('');
+}
+function skIntrekken(gid, code) {
+  showConfirm('Deze uitnodiging intrekken? Wie de link nog niet gebruikte, kan er niet meer mee binnen. Wie er al mee binnenkwam, blijft gekoppeld.', async () => {
+    try { await fbdb.ref('invites/' + code).remove(); }
+    catch (e) { showToast('Intrekken mislukt, probeer opnieuw.', 'err'); return; }
+    try { await fbdb.ref('clubs/' + _sk.clubId + '/spelerUitnodigingen/' + code).remove(); } catch (e) {}
+    if (_sk.uitnodigingen) delete _sk.uitnodigingen[code];
+    showToast('Uitnodiging ingetrokken.', 'ok');
+    skOpenSpeler(gid);
+  }, 'Intrekken', 'btn-red');
 }
 async function skOntkoppel(gid, uid) {
   if (!_sk || !fbdb) return;
@@ -4334,19 +4390,19 @@ function clubTrainersBlokHtml(clubId, perPloeg, links) {
 // SPELERS, naast TRAINERS (Tim, 28-11-2026: "kan je niet twee keer iets gelijkaardigs doen?"). Zelfde inklapbare
 // blok met een samenvatting in de kop, maar zonder de lijst: een club heeft honderden spelers. Het koppelen zelf
 // gebeurt op een eigen scherm (renderSpelerKoppel). De tellers komen uit het overzicht op clubniveau
-// (clubs/<club>/spelerKoppelingen: <globalId> -> { <uid> -> … }), dat de knop "Speler-object vullen" aanvult.
-function clubSpelersBlokHtml(clubId, koppelingen) {
+// (clubs/<club>/spelerKoppelingen: <globalId> -> { <uid> -> … }), dat de knop "Spelercarrières bijwerken" aanvult.
+function clubSpelersBlokHtml(clubId, koppelingen, uitnodigingen) {
+  const lopend = Object.values(uitnodigingen || {}).filter(r => r && (Date.now() - (r.at || 0)) <= INVITE_GELDIG_MS).length;
   const perSpeler = Object.values(koppelingen || {}).filter(o => o && typeof o === 'object');
   const spelers = perSpeler.filter(o => Object.keys(o).length).length;
-  const accounts = new Set();
-  perSpeler.forEach(o => Object.keys(o).forEach(u => accounts.add(u)));
+  const koppelingenTotaal = perSpeler.reduce((n, o) => n + Object.keys(o).length, 0);
   const kopTekst = spelers
-    ? `(${spelers} ${spelers === 1 ? 'speler' : 'spelers'} · ${accounts.size} ${accounts.size === 1 ? 'account' : 'accounts'} gekoppeld)`
+    ? `(${spelers} ${spelers === 1 ? 'speler' : 'spelers'} · ${koppelingenTotaal} ${koppelingenTotaal === 1 ? 'koppeling' : 'koppelingen'})`
     : '(nog geen)';
   return `<details class="stat-acc" style="margin-top:12px"${_clubBeheerOpen.has('spelers') ? ' open' : ''} ontoggle="clubBeheerVouw('spelers', this.open)"><summary>Spelers <span style="font-weight:400;text-transform:none;color:var(--txt2)">${kopTekst}</span></summary><div class="card" style="margin-top:8px">
     <p style="color:var(--txt2);font-size:14px;margin:0 0 4px">${spelers
-      ? `${spelers} ${spelers === 1 ? 'speler heeft' : 'spelers hebben'} een gekoppeld account (${accounts.size} ${accounts.size === 1 ? 'account' : 'accounts'}). Een gekoppeld account ziet de carrière van zijn kind bij Mijn spelers.`
-      : 'Nog geen enkele speler is aan een account gekoppeld.'}</p>
+      ? `${spelers} ${spelers === 1 ? 'speler heeft' : 'spelers hebben'} een gekoppeld account (${koppelingenTotaal} ${koppelingenTotaal === 1 ? 'koppeling' : 'koppelingen'} in totaal). Een gekoppeld account ziet de carrière van zijn kind bij Mijn spelers.`
+      : 'Nog geen enkele speler is aan een account gekoppeld.'}${lopend ? ` Er ${lopend === 1 ? 'loopt' : 'lopen'} <b>${lopend}</b> ${lopend === 1 ? 'uitnodigingslink' : 'uitnodigingslinks'} voor spelers; je ziet en trekt ze in bij de speler zelf.` : ''}</p>
     <button class="btn btn-pale" style="margin-top:10px" onclick="_clubBeheerId='${jsq(clubId)}';go('spelerkoppel')">${icI(IC.idCard)} Spelers koppelen</button>
     <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Kies een speler uit alle ploegen van de club en koppel er een of meer accounts aan, of maak een uitnodigingslink voor een ouder die nog geen account heeft. De koppeling hangt aan de speler en blijft kloppen als hij doorschuift.</p>
   </div></details>`;
@@ -5751,7 +5807,7 @@ function renderTeamSelect() {
           ${handle}
           <span class="ts-team-tekst">
             <span class="ts-name" id="tsname-${id}">${esc(name)}</span>
-            <span class="ts-role ${role}">${role === 'admin' ? `${icI(IC.edit)} Ploegbeheerder` : `${icI(IC.eye)} Kijker`}</span>
+            <span class="ts-role ${role}">${role === 'admin' ? `${icI(IC.edit)} Ploegbeheerder` : `${icI(IC.eye)} Kijker`}${role !== 'admin' && !isGuest ? `<span style="font-weight:400;color:var(--txt2);margin-left:6px;padding:4px 6px;text-decoration:underline" onclick="event.stopPropagation();confirmPloegVerlaten('${id}')">Verlaten</span>` : ''}</span>
           </span>
           <span class="ts-pijl">›</span>
         </div>`;
@@ -7205,7 +7261,7 @@ function render() {
 // het pijltje daar wél stelt. De wedstrijd loopt gewoon door en staat zo weer op je scherm.
 // WAAR BRENGT HET HUISJE JE? Naar HETZELFDE scherm als waarop de app opent (Tim, 28-11-2026): kies je bij
 // Instellingen → Opstarten voor "Mijn ploegen" (de standaard), dan is dat het ploegkeuzescherm; kies je voor
-// "Direct in mijn ploeg", dan het startscherm van je ploeg. Een gast en de lokale modus hebben geen ploegkeuze:
+// "Mijn laatste ploeg", dan het startscherm van je ploeg. Een gast en de lokale modus hebben geen ploegkeuze:
 // die gaan naar het startscherm. Zie startSchermKeuze in core.js.
 function thuisDoel() {
   return (cloudReady && !isGuest && currentUser && startSchermKeuze() === 'ploegen') ? 'teamselect' : 'home';

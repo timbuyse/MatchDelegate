@@ -440,6 +440,22 @@
         // dekt het lezen al, dus enkel het schrijven staat hier. Een gewone ploegbeheerder of kijker leest en
         // schrijft hier niets. Net als playerLinks een GORDIJN, geen slot: wat een kijker mag zien, bepaalt
         // playerLinks (regels bij playerCareer), niet deze lijst.
+        // DE UITNODIGINGEN PER SPELER, ALS LIJST VOOR DE BEHEERDER (v3.0.4). De uitnodiging zelf staat in
+        // invites/<code> (leesbaar met de code, niet op te sommen). Daardoor kon een beheerder niet zien welke
+        // links er liepen en ze niet intrekken. Deze tak is de lijst ervan op clubniveau:
+        //   spelerUitnodigingen/<code> = { g: globalId, p: spelernaam, t: ploegId, at: tijdstip }
+        // Lezen: dankzij de .read op $clubId de eigenaar en de clubbeheerder van deze club. Schrijven: dezelfde twee.
+        "spelerUitnodigingen": {
+          ".write": "auth != null && (root.child('owner').val() === auth.uid || root.child('clubs/' + $clubId + '/admins/' + auth.uid).exists())",
+          "$code": {
+            "g": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "p": { ".validate": "newData.isString() && newData.val().length <= 80" },
+            "t": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$veld": { ".validate": false }
+          }
+        },
+
         "spelerKoppelingen": {
           ".write": "auth != null && (root.child('owner').val() === auth.uid || root.child('clubs/' + $clubId + '/admins/' + auth.uid).exists())",
           "$gid": {

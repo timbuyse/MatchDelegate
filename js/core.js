@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.3'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.4'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -2367,6 +2367,11 @@ async function clearLocalDeviceData(uid) {
   try {
     Object.keys(localStorage).filter(k => k.indexOf('voetbal_roster_') === 0).forEach(k => localStorage.removeItem(k));
   } catch (e) {}
+  // En de bewaarde carrières van gekoppelde spelers (Mijn spelers, v3.0.4): gegevens over een kind, bij de
+  // vorige gebruiker horen ze niet op dit toestel te blijven staan.
+  try {
+    Object.keys(localStorage).filter(k => k.indexOf('voetbal_carriere_') === 0).forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
   rosterTeamId = null; rosterLoaded = false;
   teamClubIds = {}; teamClubLogos = {};
   if (uid) localStorage.removeItem('voetbal_userTeams_' + uid);
@@ -4167,7 +4172,16 @@ let mijnSpelerLinks = {};
 async function laadMijnSpelerLinks(user) {
   mijnSpelerLinks = {};
   if (!user || !fbdb) return;
-  try { mijnSpelerLinks = (await fbOnce(fbdb.ref('playerLinks/' + user.uid))).val() || {}; } catch (e) { mijnSpelerLinks = {}; }
+  // Lukt het lezen niet (geen verbinding), dan de laatst bewaarde lijst van DIT account op dit toestel (v3.0.4),
+  // zodat de kaartjes onder Mijn spelers er ook offline staan. Een verouderde lijst geeft nooit toegang: de
+  // cijfers zelf komen alleen uit de cloud, of uit wat een eerder bezoek hier bewaarde.
+  const cacheSleutel = 'voetbal_carriere_links_' + user.uid;
+  try {
+    mijnSpelerLinks = (await fbOnce(fbdb.ref('playerLinks/' + user.uid))).val() || {};
+    try { localStorage.setItem(cacheSleutel, JSON.stringify(mijnSpelerLinks)); } catch (e) {}
+  } catch (e) {
+    try { mijnSpelerLinks = JSON.parse(localStorage.getItem(cacheSleutel) || '{}') || {}; } catch (e2) { mijnSpelerLinks = {}; }
+  }
   // Enkel hertekenen als er echt iets is om te tonen (anders flitst het startscherm voor niets).
   const afgeleidVeranderd = mijnSpelersHerbereken();   // de speler(s) in de actieve ploeg volgen uit deze koppeling
   if ((Object.keys(mijnSpelerLinks).length || afgeleidVeranderd) && (view === 'home' || view === 'teamselect' || view === 'stats' || view === 'playerDetail')) render();

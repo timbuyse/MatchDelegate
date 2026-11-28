@@ -9,6 +9,15 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.4
+
+- **Uitnodigingen per speler bekijken en intrekken.** Bij een speler (Clubbeheer → Spelers koppelen) staat onder "Uitnodigingen" de lijst van zijn links, met geldigheid, hoeveel accounts ze gebruikten, "Link" en "Intrekken". Nieuw regelblok `clubs/<club>/spelerUitnodigingen`.
+- **Verlaten bij de ploeg.** Op "Mijn ploegen" staat bij een ploeg die je als kijker volgt een kleine "Verlaten"-link.
+- **Woorden en plaatsing.** "Speler-object vullen" heet "Spelercarrières bijwerken" en staat onderaan App-beheer. Opstarten staat bij Weergave, met de keuzes "Mijn ploegen" en "Mijn laatste ploeg". De teller bij Spelers in Clubbeheer toont koppelingen.
+- **Mijn spelers offline.** Het laatst geziene overzicht per kind blijft op het toestel bewaard en wordt getoond zonder verbinding; bij afmelden wordt het gewist.
+
+---
+
 ## v3.0.3
 
 - **Handleiding bijgewerkt** voor het speler-object: Mijn spelers, hoe je gekoppeld wordt (clubbeheerder of uitnodigingslink per speler), een ploeg verlaten, waar de app opent, Spelers koppelen aan accounts, en wat er bij de speler bewaard wordt (privacy). Het oude stuk over "Koppel aan speler" bij Leden is vervangen.
