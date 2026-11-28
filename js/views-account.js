@@ -7986,7 +7986,79 @@ async function loadAgenda() {
       <option value="all" ${homeFilter === 'all' ? 'selected' : ''}>Alle ploegen</option>
       ${teams.map(t => `<option value="${esc(t)}" ${homeFilter === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
     </select></div>` : '';
-  el.innerHTML = filterBar + renderKalender(list, trns);
+  _agendaLijst = list;   // wat er nu op het scherm staat, voor "Zet in mijn agenda"
+  const aantalKomend = agendaKomende(list).length;
+  const agendaKnop = aantalKomend ? `<div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="agendaExport()" title="Download de geplande wedstrijden als agenda-bestand">${icI(IC.calendar)} Zet in mijn agenda (${aantalKomend})</button></div>` : '';
+  el.innerHTML = filterBar + agendaKnop + renderKalender(list, trns);
+}
+// ===================== ZET IN MIJN AGENDA (v3.0.8) =====================
+// Tim, 28-11-2026: de geplande wedstrijden in de agenda van je telefoon. Een .ics-bestand dat de app zelf maakt, zonder
+// server: je tikt, het toestel opent zijn agenda ("alle gebeurtenissen toevoegen"). EERLIJK OVER WAT HET IS: een
+// EENMALIGE KOPIE. Een wedstrijd die later verschuift, verandert niet vanzelf in je agenda; daarvoor zou een
+// abonnementslink nodig zijn, en die vraagt een server die de app niet heeft. Wie ze opnieuw downloadt, krijgt de
+// nieuwe stand, en de wedstrijden hebben een vast id zodat de agenda ze bijwerkt in plaats van te dubbelen.
+// De tijd staat als "zwevende" lokale tijd (zonder zone): de agenda toont hem op het uur dat erin staat, ook als je
+// toestel in een andere tijdzone staat. Zonder uur wordt het een hele dag.
+let _agendaLijst = [];
+function agendaKomende(list) {
+  const vandaag = new Date(); vandaag.setHours(0, 0, 0, 0);
+  const sleutel = vandaag.getFullYear() * 10000 + (vandaag.getMonth() + 1) * 100 + vandaag.getDate();
+  return (list || []).filter(m => m && m.status === 'planned' && !matchCancelled(m) && !m.tournamentId && /^\d{4}-\d{2}-\d{2}$/.test(m.date || '')
+    && parseInt(m.date.replace(/-/g, ''), 10) >= sleutel)
+    .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+}
+function icsTekst(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+// Een regel mag niet langer dan 75 bytes zijn; langere worden gevouwen (volgende regel begint met een spatie).
+function icsVouw(regel) {
+  const enc = new TextEncoder(); const uit = []; let huidig = '', bytes = 0;
+  for (const ch of regel) {
+    const b = enc.encode(ch).length;
+    if (bytes + b > (uit.length ? 74 : 75)) { uit.push(huidig); huidig = ch; bytes = b; } else { huidig += ch; bytes += b; }
+  }
+  uit.push(huidig);
+  return uit.map((r, i) => (i ? ' ' : '') + r).join('\r\n');
+}
+function maakIcs(wedstrijden, kalenderNaam) {
+  const p2 = n => String(n).padStart(2, '0');
+  const stamp = (() => { const d = new Date(); return `${d.getUTCFullYear()}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}T${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}Z`; })();
+  const lokaal = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  const regels = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MatchDelegate//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsTekst(kalenderNaam || 'MatchDelegate')];
+  for (const m of wedstrijden) {
+    const eigen = tName(m) + (m.subteam ? ` (${m.subteam})` : ''), tegen = m.opponent || '';
+    const samenvatting = (isAway(m) ? `${tegen} - ${eigen}` : `${eigen} - ${tegen}`).trim();
+    const [j, mnd, dag] = m.date.split('-').map(Number);
+    const n = (m.numQuarters !== undefined && m.numQuarters !== null) ? Number(m.numQuarters) : ((PERIOD_TYPES[m.periodKey] || {}).count || 4);
+    const duur = Math.max(45, (n || 4) * (Number(m.quarterDuration) || 15));
+    regels.push('BEGIN:VEVENT', 'UID:' + icsTekst(m.id) + '@matchdelegate', 'DTSTAMP:' + stamp);
+    const uur = /^(\d{1,2}):(\d{2})$/.exec(m.time || '');
+    if (uur) {
+      const start = new Date(j, mnd - 1, dag, parseInt(uur[1], 10), parseInt(uur[2], 10));
+      regels.push('DTSTART:' + lokaal(start), 'DTEND:' + lokaal(new Date(start.getTime() + duur * 60000)));
+    } else {
+      const volgende = new Date(j, mnd - 1, dag + 1);
+      regels.push(`DTSTART;VALUE=DATE:${j}${p2(mnd)}${p2(dag)}`, `DTEND;VALUE=DATE:${volgende.getFullYear()}${p2(volgende.getMonth() + 1)}${p2(volgende.getDate())}`);
+    }
+    regels.push('SUMMARY:' + icsTekst(samenvatting));
+    const plaats = [m.venue, isAway(m) ? m.location : ''].filter(Boolean).join(' · ');
+    if (plaats) regels.push('LOCATION:' + icsTekst(plaats));
+    const omschrijving = [isAway(m) ? 'Uit' : 'Thuis', m.competition, m.matchday ? 'Speeldag ' + m.matchday : '', m.jersey ? 'Truitjes: ' + m.jersey : ''].filter(Boolean).join(' · ');
+    if (omschrijving) regels.push('DESCRIPTION:' + icsTekst(omschrijving));
+    regels.push('END:VEVENT');
+  }
+  regels.push('END:VCALENDAR');
+  return regels.map(icsVouw).join('\r\n') + '\r\n';
+}
+function agendaExport() {
+  const komend = agendaKomende(_agendaLijst);
+  if (!komend.length) { showToast('Er zijn geen geplande wedstrijden om toe te voegen.', 'err'); return; }
+  const naam = (cloudReady ? teamNames[activeTeamId] : '') || tName(komend[0]) || 'wedstrijden';
+  const tekst = maakIcs(komend, naam + ' — wedstrijden');
+  const bestand = 'wedstrijden-' + String(naam).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.ics';
+  const blob = new Blob([tekst], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = bestand; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  showToast(`${komend.length} ${komend.length === 1 ? 'wedstrijd' : 'wedstrijden'} klaar voor je agenda. Het is een kopie van nu.`, 'ok');
 }
 
 // ===================== MEERDERE WEDSTRIJDEN TEGELIJK AANPASSEN =====================

@@ -584,7 +584,7 @@ function spelerZoekRijenHtml() {
 // (spelerZoek), niet door het hele venster te hertekenen: dan verliest het veld zijn focus bij elke letter.
 function spelerZoekKnopHtml() {
   if (!magSpelerZoeken()) return '';
-  return `<div style="display:flex;justify-content:center;margin:26px 0 6px"><button type="button" onclick="spelerZoekVenster()" title="Zoek een speler" aria-label="Zoek een speler" style="width:42px;height:42px;border-radius:50%;border:1px solid var(--bdr);background:transparent;color:var(--txt2);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.8">${icI(IC.search)}</button></div>`;
+  return `<div style="display:flex;justify-content:flex-start;margin:26px 0 6px"><button type="button" onclick="spelerZoekVenster()" title="Zoek een speler" aria-label="Zoek een speler" style="width:42px;height:42px;border-radius:50%;border:1px solid var(--bdr);background:transparent;color:var(--txt2);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.8">${icI(IC.search)}</button></div>`;
 }
 function spelerZoekVenster() {
   openModal(`<h3>${icI(IC.search)} Zoek een speler</h3>

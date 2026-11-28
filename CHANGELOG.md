@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.8
+
+- **Zet in mijn agenda.** In de Agenda staat een knop "Zet in mijn agenda (N)" die de geplande wedstrijden (vandaag en later, geen tornooien, geen afgelaste) als agenda-bestand (.ics) geeft. Het is een eenmalige kopie: opnieuw downloaden werkt de wedstrijden bij in plaats van te dubbelen.
+- **Vergrootglas links.** Het zoekknopje onderaan het ploegkeuzescherm staat links.
+
+---
+
 ## v3.0.7
 
 - **Zoeken naar een speler.** Onderaan het ploegkeuzescherm staat een klein vergrootglas (enkel voor de eigenaar, clubbeheerders en ploegbeheerders). Het opent een venster waarin je op naam en/of ploeg zoekt, ook zonder accenten. De eigenaar en clubbeheerders doorzoeken alle spelers van hun club, een ploegbeheerder zijn eigen ploegen en de leesbare zusterploegen. Een tik op een speler biedt: de ploeg openen, de volledige carrière, en koppelen aan een account.
