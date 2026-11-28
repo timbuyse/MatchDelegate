@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.6
+
+- **Wat is er nieuw als pagina.** In Instellingen onder "Over de app" staat een knop "Wat is er nieuw" met de teksten van de meldingen, nieuwste bovenaan. Je krijgt dezelfde teksten als bij de opstartmelding (een kijker enkel wat voor kijkers bedoeld is).
+- **Ongedaan maken bij verwijderen.** Na het verwijderen van een wedstrijd verschijnt onderaan een melding met "Ongedaan maken" (de wedstrijd komt terug uit de prullenmand, met haar notities). Hetzelfde na het opslaan van een ploeg waaruit je spelers haalde: ze komen terug met hun eigen kenmerk.
+
+---
+
 ## v3.0.5
 
 - **Code opgesplitst.** Alles van het speler-object (Mijn spelers, ploeg verlaten, Spelercarrières bijwerken, Spelers koppelen, het blok Spelers bij Clubbeheer) staat nu in een eigen bestand, `js/speler-object.js`, in plaats van in `views-account.js`. Geen verandering voor de gebruiker.

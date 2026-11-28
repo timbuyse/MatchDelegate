@@ -953,8 +953,15 @@ async function ploegWegschrijven(clean, hernoemd) {
   const oudeTr = idx >= 0 ? teamTrainerNames(arr[idx]) : [], nieuweTr = teamTrainerNames(clean);
   const verdwenen = idx >= 0 ? oudeTr.filter(n => !nieuweTr.some(x => naamNorm(x) === naamNorm(n))) : [];
   const erbij = idx >= 0 ? nieuweTr.filter(n => !oudeTr.some(x => naamNorm(x) === naamNorm(n))) : [];
+  // WIE IS ER WEGGEHAALD? Vergelijken vóór het vervangen (v3.0.6): na het opslaan is het stapeltje van dit scherm
+  // weg, en een speler die je per ongeluk wegtikte was dan enkel nog uit de back-up terug te halen.
+  const weggehaald = idx >= 0 ? (arr[idx].players || []).filter(p => p && p.id && !clean.players.some(n => n.id === p.id)).map(p => jclone(p)) : [];
   if (idx >= 0) arr[idx] = clean; else arr.push(clean);
   saveTeamsV2(arr); editingTeam = null; teamDelUndo = []; go(cloudReady ? 'home' : 'teams');
+  if (weggehaald.length) {
+    const eerste = (weggehaald[0].name || (pFirstName(weggehaald[0]) + ' ' + pLastName(weggehaald[0])).trim() || 'Speler');
+    showToastActie(weggehaald.length === 1 ? `${eerste} verwijderd` : `${weggehaald.length} spelers verwijderd`, 'Ongedaan maken', () => spelersTerugzetten(clean.id, weggehaald));
+  }
   if (hernoemd.length) {
     const n = await hernoemSpelerInGegevens(hernoemd);
     if (n) showToast(`Naam aangepast in ${n} wedstrijd${n === 1 ? '' : 'en'}.`, 'ok');
@@ -970,6 +977,20 @@ async function ploegWegschrijven(clean, hernoemd) {
     // alle wedstrijden, ook de geplande.
     try { await trainerWisselVragen(verdwenen, erbij, ploegNamenTr); } catch (e) {}
   }
+}
+// Net weggehaalde spelers terugzetten (v3.0.6). Dezelfde records met hetzelfde id en globalId, dus hun wedstrijden en
+// koppelingen kloppen weer. saveTeamsV2 geeft ze een verse updatedAt, en die is nieuwer dan de grafsteen van de
+// verwijdering — daardoor wint de samenvoeging (applyCloudTeams) en blijven ze op elk toestel terug.
+function spelersTerugzetten(teamId, spelers) {
+  const arr = getTeamsV2(); const t = arr.find(x => x.id === teamId);
+  if (!t) { showToast('De ploeg is niet meer te vinden.', 'err'); return; }
+  const aanwezig = new Set((t.players || []).map(p => p.id));
+  const terug = (spelers || []).filter(p => p && p.id && !aanwezig.has(p.id));
+  if (!terug.length) { showToast('Ze staan al terug in de ploeg.', 'ok'); return; }
+  t.players = (t.players || []).concat(terug);
+  saveTeamsV2(arr);
+  showToast(terug.length === 1 ? 'Speler teruggezet.' : `${terug.length} spelers teruggezet.`, 'ok');
+  render();
 }
 function deleteTeamConfirm() {
   openModal(`<h3>Ploeg verwijderen?</h3><p style="text-align:center;color:var(--txt2);margin-bottom:16px">"${esc(editingTeam.name)}" en alle spelers worden verwijderd. Bestaande wedstrijden blijven behouden.</p>

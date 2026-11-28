@@ -1132,8 +1132,11 @@ function confirmDelete() {
   // en Annuleren daar stil niets deden (audit 23-08-2026). Ook een eigen melding in plaats van een
   // stille weigering, want een knop die niets zegt laat je drie keer tikken.
   if (!canManage()) { showToast(offlineWithKnownCloudTeam() ? 'Geen verbinding — verwijderen kan pas weer met verbinding.' : 'Enkel een ploegbeheerder kan een wedstrijd verwijderen.', 'err'); return; }
+  // Met een cloudverbinding bewaart de app eerst een kopie (zie deleteCurrentMatch) en kan je ze meteen terugzetten
+  // via de melding, of later via de prullenmand. Zonder, geen kopie en dus ook geen weg terug.
+  const terugzetbaar = cloudReady && fbdb && activeTeamId && isAdmin;
   openModal(`<h3>Wedstrijd verwijderen?</h3>
-    <p style="text-align:center;color:var(--txt2);margin-bottom:16px">Dit kan niet ongedaan gemaakt worden.</p>
+    <p style="text-align:center;color:var(--txt2);margin-bottom:16px">${terugzetbaar ? 'Je kan ze daarna nog terugzetten: meteen via de melding onderaan, of later via de prullenmand.' : 'Dit kan niet ongedaan gemaakt worden.'}</p>
     <button class="btn btn-red" onclick="deleteCurrentMatch()">${icI(IC.trash)} Ja, verwijderen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
 }
@@ -1175,7 +1178,26 @@ async function deleteCurrentMatch() {
       return;
     }
   }
+  const kopieGemaakt = !!(cloudReady && fbdb && activeTeamId && isAdmin);
+  const tid = activeTeamId, mid = m.id, opp = m.opponent || 'Wedstrijd';
   await dbDel(m.id); match = null; closeModal(); go('home');
+  // Meteen terugdraaien kan: de kopie staat in de prullenmand (v3.0.6).
+  if (kopieGemaakt) showToastActie(`"${opp}" verwijderd`, 'Ongedaan maken', () => wedstrijdTerugzetten(tid, mid));
+}
+// Een net verwijderde wedstrijd terugzetten vanuit haar kopie in de prullenmand, zonder omweg langs dat scherm.
+// Zelfde stappen als tgvHerstelWedstrijd (stats-settings.js): eerst de kopie weg, dan de wedstrijd terugschrijven;
+// lokaal niets schrijven, de listener brengt ze binnen.
+async function wedstrijdTerugzetten(tid, mid) {
+  if (!fbdb || !tid || !mid) return;
+  try {
+    const entry = (await fbOnce(fbdb.ref('deletedMatches/' + tid + '/' + mid))).val();
+    if (!entry || !entry.match) { showToast('De kopie van deze wedstrijd is niet meer te vinden. Kijk in de prullenmand.', 'err'); return; }
+    const m = Object.assign({}, entry.match); delete m.fromCloud;
+    await fbdb.ref('deletedMatches/' + tid + '/' + mid).remove();
+    await fbdb.ref('teams/' + tid + '/matches/' + m.id).set(m);
+    if (entry.notes) { try { await fbdb.ref('teamNotes/' + tid + '/' + m.id).set(entry.notes); } catch (e) {} }
+    showToast('Wedstrijd teruggezet.', 'ok');
+  } catch (e) { showToast('Terugzetten mislukt. Kijk in de prullenmand.', 'err'); }
 }
 
 // ===================== PDF EXPORT =====================
@@ -2787,6 +2809,7 @@ views.clubsadmin = renderClubsAdmin;
 views.allusers = renderAllUsers;
 views.online = renderOnline;
 views.gebruik = renderGebruik;
+views.nieuws = renderNieuws;
 views.mijnspelers = renderMijnSpelers;
 views.spelerkoppel = renderSpelerKoppel;
 views.teams = renderTeamsList;

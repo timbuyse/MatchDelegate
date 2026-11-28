@@ -1346,7 +1346,8 @@ function renderSettings(isFirst) {
     <div class="sec">Over de app</div>
     <div class="card">
       <div class="stat-row"><span style="color:var(--txt2)">Versie</span><span style="font-weight:700">${APP_VERSION}</span></div>
-      <button class="btn btn-pale" style="margin-top:10px" onclick="go('handleiding')">${icI(IC.clipboard)} Handleiding</button>
+      ${isGuest ? '' : `<button class="btn btn-pale" style="margin-top:10px" onclick="go('nieuws')">${icI(IC.medal)} Wat is er nieuw</button>`}
+      <button class="btn btn-pale" style="margin-top:${isGuest ? '10' : '8'}px" onclick="go('handleiding')">${icI(IC.clipboard)} Handleiding</button>
       <button class="btn btn-pale" style="margin-top:8px" onclick="reportProblem()">${icI(IC.mail)} Probleem melden</button>
       <button class="btn btn-pale" style="margin-top:8px" onclick="showPrivacyModal()">${icI(IC.shieldLock)} Privacyverklaring</button>
     </div>
@@ -1365,6 +1366,38 @@ function renderSettings(isFirst) {
   </div>`;
 }
 
+// ===================== WAT IS ER NIEUW — ALS PAGINA (v3.0.6) =====================
+// De melding bij de opstart verschijnt maximaal drie keer en dan nooit meer. Wie ze weggeklikt heeft, kan ze hier
+// teruglezen, samen met die van eerdere versies. Dezelfde teksten als de melding (RELEASE_NOTES in core.js), dus
+// ze lopen nooit uit de pas. Wie de melding niet krijgt (een kijker bij een tekst voor beheerders) ziet die tekst
+// hier ook niet; een tekst met een eigen kijkersversie toont die versie.
+function nieuwsKaarten() {
+  const beheerder = nieuwsBeheerder();
+  return Object.keys(RELEASE_NOTES)
+    .map(k => ({ k, basis: RELEASE_NOTES[k] }))
+    .filter(x => beheerder || x.basis.ookKijkers || x.basis.kijkers)
+    .sort((a, b) => {
+      // Een sleutel is "MAJOR.MINOR", of enkel "MAJOR" ("1"): dan telt de minor als 0, anders landt "1" tussen 2.24 en 1.72.
+      const delen = k => { const d = k.split('.'); return [parseInt(d[0], 10) || 0, parseInt(d[1], 10) || 0]; };
+      const [am, an] = delen(a.k), [bm, bn] = delen(b.k);
+      return bm - am || bn - an;
+    })
+    .map(x => ({ k: x.k, nt: (x.basis.kijkers && !beheerder) ? Object.assign({}, x.basis, x.basis.kijkers) : x.basis }));
+}
+function renderNieuws() {
+  const kaarten = nieuwsKaarten();
+  return `<div class="hdr"><button class="back" onclick="terug('settings')">‹</button><h1>${icI(IC.medal)} Wat is er nieuw</h1></div>
+  <div class="content">
+    ${kaarten.length ? kaarten.map(({ k, nt }) => `<div class="card" style="margin-bottom:14px">
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px"><b style="font-size:16px;flex:1">${esc(nt.titel || 'Nieuw')}</b><span style="font-size:12px;color:var(--txt2)">versie ${esc(k)}</span></div>
+      <div style="font-weight:800;font-size:14px;margin-bottom:4px">${esc(nt.kop || '')}</div>
+      <p style="font-size:14px;color:var(--txt2);margin:0 0 8px">${esc(nt.intro || '')}</p>
+      ${(nt.punten || []).length ? `<div class="sec" style="margin-top:6px">${esc(nt.kopPunten || 'Ook nieuw')}</div>
+        <ul style="margin:0;padding-left:20px;font-size:14px;color:var(--txt2);line-height:1.6">${nt.punten.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+    </div>`).join('') : `<p style="text-align:center;color:var(--txt2)">Nog niets om te tonen.</p>`}
+    <p style="font-size:12px;color:var(--txt2);text-align:center">Je huidige versie: ${esc(APP_VERSION)}</p>
+  </div>`;
+}
 // Bevestigingsmail opnieuw versturen. Knop wordt meteen uitgeschakeld: Firebase knijpt herhaalde
 // aanvragen af, en twee tikken zou enkel een tweede mail-die-niet-komt opleveren.
 async function resendVerification(btn) {

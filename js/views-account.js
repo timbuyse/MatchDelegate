@@ -6544,6 +6544,19 @@ function openModal(html) {
   el.classList.remove('hidden');
   if (scroll) { const nieuwe = el.querySelector('.modal'); if (nieuwe) nieuwe.scrollTop = scroll; }
 }
+// EEN MELDING MET EEN KNOP (v3.0.6): "Wedstrijd verwijderd — Ongedaan maken". Zelfde plaats en uiterlijk als
+// showToast, maar blijft langer staan (8 s) omdat je moet kunnen reageren, en verdwijnt zodra je erop tikt.
+// `fn` mag async zijn; een fout daarin moet de app niet breken, dus de aanroeper meldt zelf wat er misging.
+function showToastActie(msg, label, fn, ms) {
+  let t = document.getElementById('_toastActie');
+  if (!t) { t = document.createElement('div'); t.id = '_toastActie'; document.body.appendChild(t); }
+  t.className = 'toast toast-actie';
+  t.innerHTML = `<span>${esc(msg)}</span><button type="button">${esc(label)}</button>`;
+  const verberg = () => { t.classList.add('toast-hide'); };
+  t.querySelector('button').onclick = () => { verberg(); try { const r = fn && fn(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+  clearTimeout(t._to);
+  t._to = setTimeout(verberg, ms || 8000);
+}
 function closeModal() {
   document.getElementById('modal').classList.add('hidden');
   document.getElementById('modal').innerHTML = '';
