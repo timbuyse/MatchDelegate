@@ -2326,9 +2326,9 @@ const HANDLEIDING_PAGINAS = [
       <div class="sec">Ploegen beheren</div>
       <ul class="hdl-list">
         <li><b>'Nieuwe ploeg in deze club'</b> — maak een ploeg aan binnen je club. Vink aan of je zelf het dagelijks beheer doet (dan verschijnt de ploeg ook in 'Mijn ploegen'). Dit is de enige plek waar een ploeg gemaakt wordt.</li>
-        <li><b>'Openen'</b> bij een ploeg — ga naar het ploegscherm van die ploeg, met haar wedstrijden, spelers en leden. Daar zit ook de <b>naam van de ploeg</b>: tik op <b>'Beheer'</b> en dan op <b>'Naam wijzigen'</b>. Alleen jij kan dat — een ploegbeheerder ziet die knop niet.</li>
-        <li><b>'Archiveren'</b> — zet een ploeg weg zonder ze te verwijderen; ze verdwijnt uit de actieve lijsten maar behoudt alle gegevens en kan hersteld worden. Dit is wat je wil bij een ploeg die niet meer speelt.</li>
-        <li><b>'Verwijderen'</b> — definitief wissen. Deze knop staat grijs: enkel de maker van de app kan dat. Vraag het aan hem als het echt moet.</li>
+        <li><b>Tik een ploeg aan</b> — ga naar het ploegscherm van die ploeg, met haar wedstrijden, spelers en leden. Daar zit ook de <b>naam van de ploeg</b>: tik op <b>'Beheer'</b> en dan op <b>'Naam wijzigen'</b>. Alleen jij kan dat — een ploegbeheerder ziet die knop niet.</li>
+        <li>Achter het menu <b>'⋯'</b> bij elke ploeg staan de zeldzamere handelingen. <b>'Archiveren'</b> — zet een ploeg weg zonder ze te verwijderen; ze verdwijnt uit de actieve lijsten maar behoudt alle gegevens en kan hersteld worden. Dit is wat je wil bij een ploeg die niet meer speelt.</li>
+        <li>Ook in dat menu: <b>'Verwijderen'</b> — definitief wissen. Deze knop staat grijs: enkel de maker van de app kan dat. Vraag het aan hem als het echt moet.</li>
       </ul>
       <p class="hdl-tip">Aanmaken, archiveren en verwijderen van een hele ploeg staan alle drie hier, in Clubbeheer — niet op het ploegscherm zelf. Zo kan niemand tijdens het dagelijkse werk per ongeluk een ploeg wissen. Om dezelfde reden is ook de <b>ploegnaam</b> van jou en niet van de ploegbeheerder.</p>
       <div class="sec">De ploegen aan de voetbalbond koppelen</div>
@@ -2937,7 +2937,7 @@ function renderHerstel() {
       return `<div class="card" style="margin-bottom:10px;border-left:3px solid var(--org)">
         <b style="font-size:15px">${esc(g.naam)}</b>
         <div style="font-size:13px;color:var(--txt2);margin:2px 0 8px">${info}</div>
-        <p style="font-size:13px;color:var(--org2);margin:0 0 10px">Deze ploeg zit niet bij jouw ploegen. Haar spelers kunnen niet terug.</p>
+        <p style="font-size:13px;color:var(--org2);margin:0 0 10px">Deze ploeg zit niet bij mijn ploegen. Haar spelers kunnen niet terug.</p>
         <div class="fg" style="margin-bottom:0"><label>Wedstrijden toewijzen aan</label>
           <select onchange="herstelZet(${i},'naarNaam',this.value)">
             <option value="" ${g.naarNaam===''?'selected':''}>Overslaan</option>

@@ -219,28 +219,18 @@ async function loadClubBeheerView() {
       </details>
       <details class="stat-acc" style="margin-top:12px"${_clubBeheerOpen.has('ploegen') ? ' open' : ''} ontoggle="clubBeheerVouw('ploegen', this.open)"><summary>${esc(clubName)} <span style="font-weight:400;text-transform:none;color:var(--txt2)">(${rows.length} ${rows.length === 1 ? 'ploeg' : 'ploegen'})</span></summary>
       <div class="card" style="margin-top:8px">
-        ${rows.length ? rows.map(t =>`<div style="padding:8px 0;border-bottom:1px solid var(--bdr)">
-          <div style="font-weight:600">${esc(t.name)}${userTeams[t.id] ? ' <span style="font-weight:400;color:var(--grn);font-size:12px">· in Mijn ploegen</span>' : ''}</div>
-          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-            <button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="openTeamFromClub('${t.id}')">Openen</button>
-            <button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="toggleClubTeamMembership('${t.id}')">${userTeams[t.id] ? 'Uit mijn ploegen' : 'Bij mijn ploegen'}</button>
-            <button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="archiveTeam('${t.id}','${jsq(t.name)}')">${icI(IC.archive)} Archiveren</button>
-            ${/* Stond tot v1.82.0 enkel op het eigenaarsscherm, terwijl je hier al met die ploeg bezig
-                  bent. Enkel de eigenaar: aanstellen gebeurt op e-mailadres en dat leest de
-                  gebruikersindex, die enkel hij mag lezen. */''}
-            ${isOwner ? `<button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="showAppointTeamAdmin('${t.id}','${jsq(t.name)}')">${icI(IC.shield)} Ploegbeheerder</button>` : ''}
-            ${/* Verwijderen staat hier naast archiveren, want dat hoort samen: allebei "deze ploeg
-                  moet weg". Voor een clubbeheerder is het grijs — de databankregels laten enkel de
-                  maker van de app een ploeg hard verwijderen; hij archiveert (alles blijft bewaard).
-                  Een grijze knop mét uitleg bij het aantikken, geen dode knop: anders blijf je zoeken
-                  waarom er niets gebeurt. */ ''}
-            ${isOwner
-              ? `<button class="btn btn-red btn-sm" style="width:auto;margin:0" onclick="ownerDeleteTeam('${t.id}','${jsq(t.name)}')">${icI(IC.trash)} Verwijderen</button>`
-              : `<button class="btn btn-sm" style="width:auto;margin:0;background:#f1f1f1;color:var(--txt2);opacity:.7;cursor:not-allowed" onclick="showToast('Definitief verwijderen kan enkel de maker van de app. Gebruik Archiveren: de ploeg verdwijnt uit de lijsten en alle gegevens blijven bewaard.','err')">${icI(IC.trash)} Verwijderen</button>`}
-          </div>
+        ${/* COMPACTE RIJEN (v3.0.9, Tim: "doe eerst 1"). Elke ploeg had vijf knoppen onder haar naam: bij 26 ploegen
+              was dit blok 3400 px hoog en stonden er 130 knoppen. Nu één regel per ploeg: de naam, "Openen" (wat je
+              dagelijks doet) en een menu "⋯" met de zeldzame dingen — in of uit Mijn ploegen, archiveren, een
+              ploegbeheerder aanstellen, verwijderen. Zie clubPloegMenu. */ ''}
+        ${/* De HELE RIJ opent de ploeg (v3.0.9, Tim: "doe de rij zelf aantikbaar"); het ⋯-menu houdt zijn eigen tik
+              (stopPropagation) en het pijltje zegt dat de rij aanklikbaar is — zie ook de ploegen op 'Mijn ploegen'. */ ''}
+        ${rows.length ? rows.map(t =>`<div style="display:flex;align-items:center;gap:8px;padding:2px 0 2px 2px;border-bottom:1px solid var(--bdr);cursor:pointer;min-height:38px" onclick="openTeamFromClub('${t.id}')">
+          <div style="flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)}${userTeams[t.id] ? ` <span title="Staat in Mijn ploegen" style="font-weight:400;color:var(--grn);font-size:12px">${icI(IC.check)}</span>` : ''}</div>
+          <button class="btn btn-gray btn-sm" style="width:auto;margin:0;padding:3px 12px;min-height:0;line-height:1.2" onclick="event.stopPropagation();clubPloegMenu('${t.id}','${jsq(t.name)}')" title="Meer" aria-label="Meer voor ${esc(t.name)}">⋯</button><span aria-hidden="true" style="color:var(--txt2);font-size:18px;line-height:1;opacity:.55;margin-right:2px">›</span>
         </div>`).join('') : '<p style="color:var(--txt2);font-size:14px;margin:0">Nog geen ploegen in deze club.</p>'}
       </div>
-      <p style="font-size:12px;color:var(--txt2);margin-top:10px">Tik "Openen" bij een ploeg om er trainers of afgevaardigden bij te zetten. Dat doe je op het ploegscherm zelf, bij "Mensen met toegang".</p>
+      <p style="font-size:12px;color:var(--txt2);margin-top:10px">Tik een ploeg aan om er trainers of afgevaardigden bij te zetten. Dat doe je op het ploegscherm zelf, bij "Mensen met toegang".</p>
       </details>
       ${/* TRAINERS (21-11-2026). Wie als trainer aan een account gekoppeld is, met zijn cijfers één tik
             ver. De naam is de tekst van de koppeling zelf: een clubbeheerder mag de gebruikersnodes
@@ -281,6 +271,26 @@ async function loadClubBeheerView() {
     el.innerHTML = '<div class="card"><p style="color:var(--org2);font-size:14px;margin:0">Kon de club niet laden. Probeer opnieuw.</p></div>';
   }
 }
+// HET MENU "⋯" BIJ EEN PLOEG IN CLUBBEHEER (v3.0.9). Alles wat je met een ploeg doet buiten haar openen. Dezelfde
+// handelingen als vroeger de losse knoppen, met dezelfde voorwaarden:
+//   · in of uit Mijn ploegen (jezelf als beheerder bij die ploeg zetten of weghalen);
+//   · archiveren (de ploeg verdwijnt uit de lijsten, alles blijft bewaard);
+//   · een ploegbeheerder aanstellen — enkel de eigenaar: dat gaat op e-mailadres en dat leest de gebruikersindex,
+//     die enkel hij mag lezen;
+//   · verwijderen — enkel de eigenaar. Voor een clubbeheerder staat de knop er grijs, mét uitleg bij het aantikken,
+//     want de databankregels laten enkel de maker van de app een ploeg hard verwijderen. Een dode knop zonder
+//     uitleg laat je zoeken waarom er niets gebeurt.
+function clubPloegMenu(tid, naam) {
+  const inMijn = !!userTeams[tid];
+  openModal(`<h3>${icI(IC.players)} ${esc(naam)}</h3>
+    <button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();toggleClubTeamMembership('${tid}')">${inMijn ? 'Uit mijn ploegen halen' : 'Bij mijn ploegen zetten'}</button>
+    <button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();archiveTeam('${tid}','${jsq(naam)}')">${icI(IC.archive)} Archiveren</button>
+    ${isOwner ? `<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();showAppointTeamAdmin('${tid}','${jsq(naam)}')">${icI(IC.shield)} Ploegbeheerder aanstellen</button>` : ''}
+    ${isOwner
+      ? `<button class="btn btn-red" style="margin-top:8px" onclick="closeModal();ownerDeleteTeam('${tid}','${jsq(naam)}')">${icI(IC.trash)} Verwijderen</button>`
+      : `<button class="btn" style="margin-top:8px;background:#f1f1f1;color:var(--txt2);opacity:.7;cursor:not-allowed" onclick="showToast('Definitief verwijderen kan enkel de maker van de app. Gebruik Archiveren: de ploeg verdwijnt uit de lijsten en alle gegevens blijven bewaard.','err')">${icI(IC.trash)} Verwijderen</button>`}
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Sluiten</button>`);
+}
 async function openTeamFromClub(tid) {
   // Clubbeheerder klikt een clubploeg open. Sinds v1.1.0 landt hij op het ploegscherm zelf (met de
   // wedstrijden, de tegels en de volgende match) in plaats van meteen in een beheerscherm — de
@@ -316,13 +326,13 @@ async function toggleClubTeamMembership(tid) {
       await fbdb.ref('users/' + uid + '/teams/' + tid).remove();
       try { await fbdb.ref('memberInfo/' + tid + '/' + uid).remove(); } catch (e) {}
       delete userTeams[tid];
-      showToast('Uit jouw ploegen gehaald.', 'ok');
+      showToast('Uit mijn ploegen gehaald.', 'ok');
     } else {
       await fbdb.ref('teams/' + tid + '/members/' + uid).set('admin');
       await fbdb.ref('users/' + uid + '/teams/' + tid).set('admin');
       writeMemberInfo(tid, 'admin');
       userTeams[tid] = 'admin';
-      showToast('Toegevoegd aan jouw ploegen.', 'ok');
+      showToast('Toegevoegd aan mijn ploegen.', 'ok');
     }
     // Offline-cache bijwerken, anders toont een offline-herstart een net verwijderd/toegevoegd
     // lidmaatschap verkeerd tot de volgende online load.
@@ -4996,7 +5006,7 @@ function speeldagHtml() {
   // dat is het enige verschil dat nog nodig is, en het zegt genoeg.
   // Volg je ploegen zonder club, dan klopt "jouw club" niet; dan heet het naar je ploegen, net als de
   // lege melding op het scherm erachter.
-  const kaartNaam = clubbreed ? 'Vandaag in jouw club' : 'Vandaag bij jouw ploegen';
+  const kaartNaam = clubbreed ? 'Vandaag in mijn club' : 'Vandaag bij mijn ploegen';
   const kader = (live, binnen) => `<div class="sd-kader">
       <div class="sd-kop"><div class="sd-titel${live ? ' sd-live' : ''}">${kaartNaam}</div></div>${binnen}</div>`;
   const stil = t => `<div style="font-size:12px;color:var(--txt2);padding:1px 2px">${t}</div>`;

@@ -94,7 +94,7 @@ async function loadMijnSpelersView() {
   const alle = Object.keys(mijnSpelerLinks || {});
   // Eén gekozen speler: enkel die. Is hij (nog) niet in je lijst, dan val je terug op iedereen.
   const gids = (_mijnSpelerKeuze && alle.includes(_mijnSpelerKeuze)) ? [_mijnSpelerKeuze] : alle;
-  if (!gids.length) { el.innerHTML = `<div class="card"><p style="margin:0;font-size:14px;color:var(--txt2)">Er is nog geen speler aan jouw account gekoppeld. Een beheerder doet dat bij de leden van de ploeg.</p></div>`; return; }
+  if (!gids.length) { el.innerHTML = `<div class="card"><p style="margin:0;font-size:14px;color:var(--txt2)">Er is nog geen speler aan jouw account gekoppeld. Vraag de clubbeheerder om je aan je kind te koppelen, of om een uitnodigingslink voor hem.</p></div>`; return; }
   let html = '';
   for (const gid of gids) {
     let rijen = null, uitCache = 0;

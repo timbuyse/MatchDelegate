@@ -9,6 +9,14 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.9
+
+- **Clubbeheer opgeruimd.** Elke ploeg is nu één regel: de hele rij is aantikbaar (opent de ploeg) en rechts staat een "⋯"-menu met in/uit Mijn ploegen, Archiveren, Ploegbeheerder aanstellen en Verwijderen (dezelfde voorwaarden als vroeger). Het blok met de ploegen is van 3400 naar ongeveer 1100 px gegaan.
+- **"Jouw" wordt "mijn".** "Vandaag in mijn club" / "Vandaag bij mijn ploegen" en de meldingen bij in/uit Mijn ploegen.
+- **Tekst bij Mijn spelers** zonder koppeling verwijst nu naar de clubbeheerder.
+
+---
+
 ## v3.0.8
 
 - **Zet in mijn agenda.** In de Agenda staat een knop "Zet in mijn agenda (N)" die de geplande wedstrijden (vandaag en later, geen tornooien, geen afgelaste) als agenda-bestand (.ics) geeft. Het is een eenmalige kopie: opnieuw downloaden werkt de wedstrijden bij in plaats van te dubbelen.
