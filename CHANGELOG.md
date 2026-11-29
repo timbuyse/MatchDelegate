@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.30
+
+- De knop op de ledenlijst waarmee een **ploegbeheerder** een kind aan een account voorstelt, heet weer **"Kind koppelen"** (en het venster ook), net als bij een clubbeheerder of de eigenaar. Het gedrag blijft: bij een ploegbeheerder is het een voorstel dat de clubbeheerder goedkeurt, en dat staat in het venster. De handleiding is aangepast.
+
 ## v3.0.29
 
 - Op de ledenlijst staat bij een **clubbeheerder of de eigenaar** nu "Kind koppelen" bij elk account: je kiest een kind uit de ploeg en het wordt **meteen** gekoppeld, zonder voorstel en zonder goedkeuring (ook een tweede kind kan). Een gewone ploegbeheerder houdt "Kind voorstellen", voor een account dat nog geen kind volgt.

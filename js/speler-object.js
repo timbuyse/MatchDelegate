@@ -648,7 +648,7 @@ async function modalKindVoorstellen(uid) {
   const lijst = kern.filter(p => p && p.globalId).slice().sort(byLastNameNl);
   let naam = '';
   try { const mi = (await fbOnce(fbdb.ref('memberInfo/' + activeTeamId + '/' + uid))).val() || {}; naam = mi.name || mi.email || ''; } catch (e) {}
-  openModal(`<h3>${icI(IC.shirt)} Kind voorstellen</h3>
+  openModal(`<h3>${icI(IC.shirt)} Kind koppelen</h3>
     <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">Welk kind van deze ploeg hoort bij <b>${esc(naam || 'dit account')}</b>? Je stuurt een <b>voorstel</b>: de clubbeheerder keurt het goed voor het echt gekoppeld is.</p>
     <div style="max-height:46vh;overflow-y:auto">${lijst.length ? lijst.map(p => `<div class="stat-row" style="cursor:pointer" onclick="kindVoorstellen('${jsq(uid)}','${jsq(p.id)}')"><span style="flex:1">${esc(p.name || '')}</span><span style="color:var(--grn2);font-weight:700">+</span></div>`).join('') : '<p style="color:var(--txt2);font-size:13px">Geen spelers in de kern van deze ploeg.</p>'}</div>
     <button class="btn btn-gray" style="margin-top:12px" onclick="showMembersModal()">Annuleren</button>`);

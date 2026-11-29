@@ -3441,7 +3441,7 @@ async function showMembersModal() {
       const koppelBtn = (!vz && !naamloos && kernLijst.length && activeClubId)
         ? (magTrainersKoppelen()
           ? `<button class="btn btn-pale btn-sm" onclick="modalKindKoppelen('${jsq(uid)}')">${icI(IC.shirt)} Kind koppelen</button>`
-          : (!gekoppeldeNamen.length ? `<button class="btn btn-pale btn-sm" onclick="modalKindVoorstellen('${jsq(uid)}')">${icI(IC.shirt)} Kind voorstellen</button>` : ''))
+          : (!gekoppeldeNamen.length ? `<button class="btn btn-pale btn-sm" onclick="modalKindVoorstellen('${jsq(uid)}')">${icI(IC.shirt)} Kind koppelen</button>` : ''))
         : '';
       // ALS TRAINER HERKEND (Tim, 21-11-2026). Enkel bij een ploegbeheerder — de trainer is dezelfde
       // persoon — en enkel voor wie koppelen mag (eigenaar, clubbeheerder). Een trainersnaam hangt aan
