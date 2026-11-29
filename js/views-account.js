@@ -5090,8 +5090,9 @@ function speeldagHtml() {
   // dezelfde stijl, onder de clubnaam). De kop is een gewone sectiekop; een lopende wedstrijd geeft er een rood bolletje bij.
   const kader = (live, binnen) => `<div class="sec" style="margin-top:14px;margin-bottom:8px">${live ? '<span class="kl-dot"></span>' : ''}${kaartNaam}</div>${binnen}`;
   const stil = t => `<div style="font-size:12px;color:var(--txt2);padding:0 16px 8px">${t}</div>`;
-  const kaartje = (naam, sub, live) => `<div class="ts-team-row kl${live ? ' kl-live' : ''}" onclick="speeldagOpenScherm()">
-      <span class="ts-team-tekst"><span class="ts-name">${live ? '<span class="kl-dot"></span>' : icI(IC.calendar) + ' '}${naam}</span>${sub ? `<span class="ts-role viewer">${sub}</span>` : ''}</span>
+  // Randkleur: rood als er iets bezig is, oranje als er geplande wedstrijden bij staan, anders turkoois (zie index.html).
+  const kaartje = (naam, sub, live, gepland) => `<div class="ts-team-row kl${live ? ' kl-live' : (gepland ? ' kl-gepland' : '')}" onclick="speeldagOpenScherm()">
+      <span class="ts-team-tekst"><span class="ts-name">${live ? '<span class="kl-dot"></span>' : ''}${naam}</span>${sub ? `<span class="ts-role viewer">${sub}</span>` : ''}</span>
       <span class="ts-pijl">›</span></div>`;
   // DE DOORKLIKREGEL STAAT ER ALTIJD (Tim, 12-10-2026: "kunnen we dat scherm vandaag standaard
   // toegankelijk maken? Als het leeg is omdat er die dag geen wedstrijden zijn of zijn geweest, dan is
@@ -5099,7 +5100,7 @@ function speeldagHtml() {
   // enige weg naar dat scherm — je kon er dus net niet bij wanneer je wou nakijken of er iets was.
   // Ook vóór het eerste ophalen staat de regel er al, zodat de ingang niet onder je vinger inspringt.
   const STIL_TEKST = 'Bekijk uitslagen per dag';
-  const doorRegel = tekst => kaartje(tekst, tekst === STIL_TEKST ? '' : 'Alles van vandaag bekijken');
+  const doorRegel = (tekst, gepland) => kaartje(tekst, tekst === STIL_TEKST ? '' : 'Alles van vandaag bekijken', false, gepland);
   const alles = doorRegel(speeldagDoorTekst());
   if (!st) return kader(false, alles);
   // ALLES WAT GEEN NIEUWS IS, ZWIJGT VOOR WIE GEEN CLUB BEHEERT. Een kijker die wacht en een kijker bij
@@ -5133,7 +5134,7 @@ function speeldagHtml() {
   const nBezig = g.bezig.length;
   const bezigKaart = nBezig ? kaartje(`Nu bezig · ${nBezig} ${nBezig === 1 ? 'wedstrijd' : 'wedstrijden'}`, 'Bekijk de stand', true) : '';
   const tekst = speeldagDoorTekst(true);
-  const rest = (nBezig && tekst === STIL_TEKST) ? '' : doorRegel(tekst);
+  const rest = (nBezig && tekst === STIL_TEKST) ? '' : doorRegel(tekst, g.komt.length > 0);
   return kader(nBezig > 0, bezigKaart + rest);
 }
 function speeldagTeken() {
@@ -5424,8 +5425,7 @@ function renderTeamSelect() {
     return `<div class="ts-team-row kl" data-team-id="${id}" onclick="selectTeam('${id}')">
           ${handle}
           <span class="ts-team-tekst">
-            ${/* Het icoontje staat BUITEN het span met het id: de naam wordt later ververst met textContent, en dat zou het icoon wissen. */ ''}
-            <span class="ts-name">${icI(IC.players)} <span id="tsname-${id}">${esc(name)}</span></span>
+            <span class="ts-name" id="tsname-${id}">${esc(name)}</span>
             <span class="ts-role ${role}">${role === 'admin' ? `${icI(IC.edit)} Ploegbeheerder` : `${icI(IC.eye)} Kijker`}${role !== 'admin' && !isGuest ? `<span style="font-weight:400;color:var(--txt2);margin-left:6px;padding:4px 6px;text-decoration:underline" onclick="event.stopPropagation();confirmPloegVerlaten('${id}')">Verlaten</span>` : ''}</span>
           </span>
           <span class="ts-pijl">›</span>
@@ -5552,7 +5552,7 @@ function renderTeamSelect() {
         if (isGuest || !links.length) return '';
         return `<div class="sec" style="margin-top:14px;margin-bottom:8px">Mijn spelers</div>
         ${/* Dezelfde compacte kaart als Vandaag en Mijn ploegen (Tim, 29-11-2026), per kind één. */ ''}
-        ${links.map(([gid, l]) => `<div class="ts-team-row kl" onclick="openMijnSpeler('${jsq(gid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span><span class="ts-role viewer">Carrière bekijken</span></span><span class="ts-pijl">›</span></div>`).join('')}`;
+        ${links.map(([gid, l]) => `<div class="ts-team-row kl kl-spelers" onclick="openMijnSpeler('${jsq(gid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span><span class="ts-role viewer">Carrière bekijken</span></span><span class="ts-pijl">›</span></div>`).join('')}`;
         })();
         if (bovenKop) return kader(bovenKop + speeldag + ploegKop + teamRows + spelers) + losse;
         return speeldag + ploegKop + teamRows + spelers + losse;

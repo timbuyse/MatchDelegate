@@ -909,13 +909,23 @@
     .ts-team-row.kl{padding:9px 12px;border-radius:12px;margin:0 14px 8px;gap:10px;border-left-width:4px;border-left-color:var(--tel)}
     /* Een KADER per club (Tim, 29-11-2026): clubbalk, Vandaag, Mijn ploegen en Mijn spelers van één club samen, zodat een tweede
        club er duidelijk apart onder staat. Enkel een dunne rand en een heel lichte tint, zodat de kaartjes erin blijven opvallen. */
-    .ts-club-kader{border:1px solid var(--bdr);border-radius:16px;padding:2px 12px 6px;margin:0 0 16px;background:rgba(127,127,127,.05)}
+    .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 16px;background:rgba(127,127,127,.07)}
     .ts-club-kader .ts-clubbalk{margin-top:8px}
+    /* Meer ruimte tussen de delen (Tim, 29-11-2026): 26 px boven Vandaag, Mijn ploegen en Mijn spelers. De kop "Mijn ploegen" is een
+       rij met de knop erbij (inline marge), vandaar de attribuutkiezer. */
+    .ts-club-kader #speeldag-blok .sec,.ts-club-kader>.sec{margin-top:26px!important}
+    .ts-club-kader>div[style*="margin:14px 0 8px"]{margin-top:26px!important}
     .ts-club-kader>div[style*="margin:14px 0 6px"]{margin-top:8px!important}
     .ts-team-row.kl .ts-name{font-size:13.5px}
     .ts-team-row.kl .ts-role{font-size:10.5px;margin-top:1px}
     .ts-team-row.kl .ts-pijl{font-size:18px}
-    .ts-team-row.kl.kl-live{border-left-color:#ef4444}
+    /* Een randkleur per deel, uit het palet van de app (Tim, 29-11-2026): Vandaag turkoois (zoals een gespeelde wedstrijd), oranje zodra er
+       geplande wedstrijden bij staan (zoals een geplande wedstrijd) en rood als er iets bezig is; Mijn ploegen groen; Mijn spelers geel.
+       De achtergrond blijft overal lichtgroen. */
+    .ts-team-row.kl[data-team-id]{border-left-color:var(--grn)}
+    .ts-team-row.kl.kl-spelers{border-left-color:var(--yl)}
+    .ts-team-row.kl.kl-gepland{border-left-color:var(--orn)}
+    .ts-team-row.kl.kl-live{border-left-color:var(--rd)}
     .kl-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-right:6px;vertical-align:.1em}
     .ts-drag-handle{display:flex;align-items:center;color:var(--txt2);cursor:grab;touch-action:none;margin:-8px -4px -8px -10px;padding:8px 4px}
     .ts-team-row.dragging{opacity:.5}

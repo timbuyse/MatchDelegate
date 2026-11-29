@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.34
+
+- Ploegkeuzescherm: **meer ruimte tussen de delen** (Vandaag in mijn club, Mijn ploegen, Mijn spelers) en het **lijntje rond het clubkader is weg**; alleen een lichte tint blijft.
+- Elk deel heeft zijn **eigen randkleur, uit het palet van de app**: Vandaag turkoois (oranje zodra er geplande wedstrijden bij staan, rood als er iets bezig is), Mijn ploegen groen, Mijn spelers geel. Het icoontje staat enkel nog bij Mijn spelers.
+
 ## v3.0.33
 
 - Het **ploegkeuzescherm** is opnieuw opgebouwd: bovenaan de **clubnaam** (iets groter, met een groter logo), daaronder **Vandaag in mijn club**, **Mijn ploegen** en **Mijn spelers**, elk met compacte kaartjes in dezelfde stijl en met een icoontje (kalender, spelers, speler). Titels staan op 12 px, de kaartnaam op 13,5 px.
