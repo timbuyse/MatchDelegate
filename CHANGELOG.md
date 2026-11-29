@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.11
+
+- Een kijker ziet op het live-scherm wie de wedstrijd bijhoudt ("Wordt bijgehouden door …").
+- Op het speeldagkaartje staat bij rust nu welke rust: "rust na kwart 2".
+- Nieuw scherm **Meekijken**: tik je op een wedstrijd van een zusterploeg van je club waar je zelf niet bij hoort, dan zie je de stand, de klok, het deel of de rust, de doelpunten met naam en minuut, en wie bijhoudt. Geen opstelling, wissels of notities, en je wisselt niet van ploeg. Geen nieuwe databankregels nodig.
+
 ## v3.0.10
 
 - Nieuwe handleidingpagina **Als ouder**: de carrière van je kind, hoe je gekoppeld wordt en wedstrijden in je agenda. "Als kijker" verwijst er nu naar.

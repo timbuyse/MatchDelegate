@@ -4894,9 +4894,12 @@ async function speeldagOpen(id, tid) {
   // Zeg wáárom er niets gebeurt: een tik die stil niets doet, leest als een defect. Sinds v2.6.0 staan
   // hier ook ploegen waar je niet bij hoort, en dat is veruit de gewoonste reden.
   if (!speeldagMagOpenen(rij)) {
-    showToast((userTeams || {})[rij.tid]
-      ? 'Deze wedstrijd is niet beschikbaar.'
-      : 'Deze wedstrijd is van een andere ploeg van je club. Je ziet de stand, maar openen kan enkel wie bij die ploeg hoort.', 'err');
+    // EEN ZUSTERPLOEG OPENT IN EEN BEPERKTE WEERGAVE (Tim, 29-11-2026, optie A): stand, klok, deel of
+    // rust, doelpuntenmakers en wie bijhoudt — geen opstelling, wissels of notities, en zonder van
+    // ploeg te wisselen. Een ploeg waar je wél lid van bent maar die de wedstrijd verborgen houdt voor
+    // kijkers, blijft gewoon dicht: dat is een keuze van de beheerder, geen kwestie van lidmaatschap.
+    if (!(userTeams || {})[rij.tid]) { kijkWedstrijdOpen(rij); return; }
+    showToast('Deze wedstrijd is niet beschikbaar.', 'err');
     return;
   }
   const m = rij.m;
@@ -4911,6 +4914,119 @@ async function speeldagOpen(id, tid) {
     return;
   }
   go(doel, id);
+}
+// ===================== BEPERKTE KIJKWEERGAVE (v3.0.11) =====================
+// Een wedstrijd van een zusterploeg waar je zelf geen lid van bent. De gegevens komen uit de rij van het
+// speeldagscherm (die las de hele wedstrijd al in, de regels van de databank laten dat toe voor elk lid
+// van de club) en worden hier alleen ANDERS GETOOND: kop, stand, klok, deel of rust, doelpunten met
+// naam en minuut, en wie bijhoudt. Bewust niet: opstelling, wissels, kaarten, notities.
+//
+// GEEN `match`-GLOBAL GEBRUIKEN. De wedstrijd hoort bij een ándere ploeg dan de actieve; zou ze in
+// `match` staan, dan lezen de handlers van het wedstrijdscherm ze als de hare. Dit scherm bewaart ze in
+// een eigen variabele en heeft geen enkele knop die iets opslaat.
+let _kijk = null;          // { tid, m, mislukt }
+let _kijkVers = null;      // setTimeout-id van het herlezen
+let _kijkKlok = null;      // setInterval-id van de klok
+function kijkWedstrijdOpen(rij) {
+  _kijk = { tid: rij.tid, m: rij.m, mislukt: false };
+  go('kijkwedstrijd');
+}
+function kijkStop() {
+  if (_kijkVers) { clearTimeout(_kijkVers); _kijkVers = null; }
+  if (_kijkKlok) { clearInterval(_kijkKlok); _kijkKlok = null; }
+}
+// Herlezen: één wedstrijd, enkel lezen. Lukt het niet (offline, regel dicht), dan blijft de laatste stand
+// staan met een melding — nooit een leeg scherm.
+async function kijkVerversen() {
+  if (view !== 'kijkwedstrijd' || !_kijk) { kijkStop(); return; }
+  try {
+    const snap = await fbOnce(fbdb.ref('teams/' + _kijk.tid + '/matches/' + _kijk.m.id), 6000);
+    const ruw = snap.val();
+    if (ruw && typeof ruw === 'object') {
+      const m = cloudWedstrijdVeilig(ruw);
+      if (!m.id) m.id = _kijk.m.id;
+      _kijk.m = m; _kijk.mislukt = false;
+    } else _kijk.mislukt = true;
+  } catch (e) { _kijk.mislukt = true; }
+  if (view === 'kijkwedstrijd') render();
+  kijkPlan();
+}
+function kijkPlan() {
+  if (_kijkVers) clearTimeout(_kijkVers);
+  _kijkVers = null;
+  if (view !== 'kijkwedstrijd' || !_kijk) return;
+  // Loopt de wedstrijd, dan elke 15 s; is ze afgelopen of gepland, dan volstaat een minuut.
+  _kijkVers = setTimeout(kijkVerversen, _kijk.m.status === 'live' ? 15000 : 60000);
+}
+function kijkKlokTik() {
+  if (view !== 'kijkwedstrijd' || !_kijk) { kijkStop(); return; }
+  const el = document.getElementById('kijk-klok');
+  if (el && _kijk.m.quarters) el.textContent = timerText(_kijk.m);
+}
+function kijkDoelpuntenHtml(m) {
+  const doel = (m.events || []).filter(e => e.type === 'goal_us' || e.type === 'penalty_us' && e.scored
+    || e.type === 'own_goal_them' || e.type === 'goal_them' || e.type === 'own_goal');
+  if (!doel.length) return '<p style="color:var(--txt2);font-size:13px;margin:0">Nog geen doelpunten.</p>';
+  const rij = e => {
+    const min = (e.gameTimeMs != null) ? eventMinSummaryText(e, m) : '–';
+    const wie = e.type === 'goal_us' ? (e.playerId ? pName(m, e.playerId) : '?')
+      : e.type === 'penalty_us' ? (e.playerId ? pName(m, e.playerId) : '?') + ' (pen.)'
+      : e.type === 'own_goal_them' ? 'Owngoal tegenstander'
+      : e.type === 'own_goal' ? 'Owngoal ' + (e.playerId ? pName(m, e.playerId) : '?')
+      : esc(m.opponent || 'Tegenstander');
+    const eigen = e.type === 'goal_us' || e.type === 'penalty_us' || e.type === 'own_goal_them';
+    return `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--bdr,#e5e7eb)">
+      <span style="min-width:44px;font-weight:700;color:var(--txt2)">${esc(min)}</span>
+      <span style="flex:1;font-weight:${eigen ? 700 : 500}">${icI(IC.ball)} ${e.type === 'goal_them' ? wie : esc(wie)}</span>
+    </div>`;
+  };
+  return doel.slice().sort((a, b) => (a.gameTimeMs || 0) - (b.gameTimeMs || 0)).map(rij).join('');
+}
+function renderKijkWedstrijd() {
+  const m = _kijk && _kijk.m;
+  if (!m) return `<div class="hdr"><button class="back" onclick="terug('livespeeldag')">‹</button><h1>Wedstrijd</h1></div>
+    <div class="content"><div class="card"><p style="margin:0">Deze wedstrijd is niet meer te vinden. Ga terug naar het overzicht.</p></div></div>`;
+  const klaar = m.status === 'done', live = m.status === 'live', geannuleerd = matchCancelled(m);
+  const q = (m.quarters || [])[(m.quarters || []).length - 1];
+  const tussen = m.quarterStatus === 'between';
+  const toestand = geannuleerd ? 'Geannuleerd'
+    : klaar ? `${icI(IC.done)} Afgelopen`
+    : live ? (tussen ? `${icI(IC.timer)} Rust na ${pSingLow(m)} ${(m.quarters || []).length}`
+        : (m.quarters && m.quarters.length ? `${pSing(m)} ${m.quarters.length} van ${m.numQuarters}` : 'Nog niet gestart'))
+    : `Gepland${m.time ? ' · ' + esc(m.time) : ''}`;
+  const heeftStand = live || klaar;
+  const loopt = live && q && q.startTime && !q.pausedAt && !q.endTime;
+  const gepauzeerd = live && q && q.pausedAt;
+  const klokHtml = (live && !tussen && q && q.startTime)
+    ? `<div class="timer-card"><div class="timer-time" id="kijk-klok">${timerText(m)}</div>${gepauzeerd ? '<div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--org);margin-top:2px">PAUZE</div>' : ''}</div>` : '';
+  const thuis = isAway(m) ? m.opponent : tName(m), uit = isAway(m) ? tName(m) : m.opponent;
+  const naamAf = (_kijk.mislukt)
+    ? `<p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Verversen lukt even niet — dit is de laatste stand die binnenkwam.</p>` : '';
+  const pen = (typeof toonShootout === 'function' && toonShootout(m)) ? `<div class="sb-info">pen. ${esc(shootoutTxt(m))}</div>` : '';
+  return `<div class="hdr"><button class="back" onclick="terug('livespeeldag')">‹</button><h1>${icI(IC.eye)} Meekijken</h1></div>
+    <div class="content">
+      <div class="scoreboard" style="margin-bottom:12px">
+        <div class="sb-teams"><span>${esc(thuis)}</span><span>${esc(uit)}</span></div>
+        <div class="sb-score">${heeftStand ? scoreHtml(m, 'us') : `<span style="opacity:.5">${SCORE_GEEN}</span>`}</div>
+        <div class="sb-info">${toestand}</div>
+        ${pen}
+        ${bijhouderRegelHtml(m)}
+      </div>
+      ${klokHtml}
+      <div class="card" style="padding:12px">
+        <div class="sec" style="margin-top:0">${icI(IC.ball)} Doelpunten</div>
+        ${heeftStand ? kijkDoelpuntenHtml(m) : '<p style="color:var(--txt2);font-size:13px;margin:0">De wedstrijd is nog niet begonnen.</p>'}
+      </div>
+      <p style="color:var(--txt2);font-size:12px;margin:10px 4px 0">Je kijkt mee met een ploeg van je club waar je zelf niet bij hoort. Opstelling, wissels en notities zie je enkel als lid van die ploeg.${m.date ? ' · ' + esc(matchWhen(m)) : ''}</p>
+      ${naamAf}
+    </div>`;
+}
+// Geregistreerd bij de andere schermen (views.kijkwedstrijd in detail-pdf.js): `views` bestaat pas
+// verderop. Timers worden bij elke tekenbeurt (her)opgezet en ruimen zichzelf op zodra je het scherm verlaat.
+function viewKijkWedstrijd() {
+  if (!_kijkKlok) _kijkKlok = setInterval(kijkKlokTik, 1000);
+  if (!_kijkVers) kijkPlan();
+  return renderKijkWedstrijd();
 }
 // Eén kaartje: ploeg, tegenstander, en de toestand met de stand. Twee per rij op allebei de plekken —
 // in het kadertje op 'Mijn ploegen' en op het speeldagscherm (Tim, 03-10-2026: "zet ze enkel in het
@@ -4936,7 +5052,10 @@ function speeldagKaartHtml(rij) {
   // Onderaan links: wat er aan de hand is. Bij een lopende wedstrijd ook wélk blok loopt — op een
   // tornooidag is dat net wat je wil weten, en het past hier omdat de stand er maar vier tekens bij is.
   // Staat de klok stil tussen twee blokken, dan is "rust" het antwoord op diezelfde vraag.
-  const blok = (m.quarterStatus === 'between') ? 'rust'
+  // BIJ RUST OOK WELKE RUST (Tim, 29-11-2026): "rust na deel 1". Staat de klok stil tussen twee blokken,
+  // dan is het blok dat net afliep het laatste in `quarters`, dus de lengte telt het juiste deel.
+  const blok = (m.quarterStatus === 'between')
+    ? ((m.quarters && m.quarters.length) ? `rust na ${pSingLow(m)} ${m.quarters.length}` : 'rust')
     : (m.quarters && m.quarters.length) ? `${pSingLow(m)} ${m.quarters.length}` : 'bezig';
   // UIT OF THUIS STAAT ER OOK BIJ EEN LOPENDE WEDSTRIJD (Tim, 12-10-2026: "nu is het niet duidelijk
   // of de ploeg aan het verliezen is of niet"). De stand rechts staat altijd vanuit het VELD gezien —

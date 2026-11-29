@@ -49,6 +49,16 @@ function timerKaartHtml(m, dots, gepauzeerd) {
     </div>
   </div>`;
 }
+// WIE HOUDT DEZE WEDSTRIJD BIJ (Tim, 29-11-2026). Een kijker ziet de naam van wie de lopende wedstrijd
+// bijhoudt. Er is geen aparte "bijhouder" in de data: `updatedByNaam` is wie de wedstrijd als laatste
+// opsloeg (zie dbSave in core.js), en bij een lopende wedstrijd is dat precies degene die ermee bezig is.
+// Past een tweede beheerder iets aan, dan wisselt de naam mee — dat is hier de juiste lezing.
+// Geen naam (oudere opslag), dan niets: geen "onbekend". Enkel zolang de wedstrijd loopt: bij een
+// afgelopen wedstrijd is "bijgehouden door" geen nieuws meer en staat "laatst bewerkt" al op het verslag.
+function bijhouderRegelHtml(m) {
+  if (!m || m.status !== 'live' || !m.updatedByNaam) return '';
+  return `<div class="sb-info" style="margin-top:2px">${icI(IC.eye)} Wordt bijgehouden door <b>${esc(m.updatedByNaam)}</b></div>`;
+}
 function renderLive() {
   // Met een uitweg (audit 25-08-2026): dit was een scherm zonder hoofding, zonder tabbalk en zonder
   // terugknop. Kan gebeuren wanneer een medebeheerder de wedstrijd verwijdert terwijl jij erin staat.
@@ -119,6 +129,7 @@ function renderLive() {
         <div class="sb-teams"><span>${esc(isAway(match)?match.opponent:tName(match))}</span><span>${esc(isAway(match)?tName(match):match.opponent)}</span></div>
         <div class="sb-score">${scoreHtml(match,'us')}</div>
         <div class="sb-info">${statusLine}</div>
+        ${bijhouderRegelHtml(match)}
       </div>${kijkerKlok}`
     : `<div class="sb-mini">
         <button class="sb-terug" onclick="setTab('wedstrijd')" aria-label="Terug naar de wedstrijd">‹ Wedstrijd</button>

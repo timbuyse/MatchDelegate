@@ -2812,6 +2812,7 @@ views.gebruik = renderGebruik;
 views.nieuws = renderNieuws;
 views.mijnspelers = renderMijnSpelers;
 views.spelerkoppel = renderSpelerKoppel;
+views.kijkwedstrijd = viewKijkWedstrijd;
 views.teams = renderTeamsList;
 views.teamEdit = renderTeamEdit;
 views.tournaments = renderTournamentList;
