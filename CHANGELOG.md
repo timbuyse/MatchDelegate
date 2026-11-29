@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.13
+
+- Het scherm **Meekijken** (wedstrijd van een zusterploeg) toont geen doelpunten en geen spelersnamen meer. Wel: stand, lopende klok, deel of rust, wie bijhoudt, en een kaartje met wanneer, begonnen om, waar en soort.
+- Het clubbeheerscherm opent met alle uitklappers dicht, ook de ploegenlijst.
+
 ## v3.0.12
 
 - Carrièreoverzicht van een speler: de ploegkaarten per seizoen hebben een pijltje en de regel "Tik om de N wedstrijden te zien"; de eerste kaart staat open.

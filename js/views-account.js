@@ -60,14 +60,15 @@ let clubLogoCache = {};
 // Waar je vandaan kwam, zodat de terugknop je terugbrengt in plaats van je altijd op Mijn ploegen te
 // zetten (zelfde patroon als _settingsFrom en _tgvFrom — zie de projectnotities).
 let _clubBeheerFrom = 'teamselect';
-// STANDAARD DICHT, BEHALVE DE PLOEGEN (Tim, 21-11-2026: "die schermen met ploegen en trainers zijn lang,
-// laat die standaard inklappen", en later: "de ploegenlijst mag je standaard uitklappen"). Clubbeheerders,
-// Trainers en Extra staan dicht; de ploegenlijst is waar je het vaakst heen gaat en staat open.
+// ALLES STANDAARD DICHT (Tim, 21-11-2026: "die schermen met ploegen en trainers zijn lang, laat die standaard
+// inklappen"; daarna mocht de ploegenlijst open staan, maar op 29-11-2026: "klap in het clubbeheerscherm alle
+// zaken standaard in, dus ook de ploegenlijst"). Clubbeheerders, Ploegen, Trainers, Spelers en Extra staan
+// dicht bij het openen van het scherm.
 // Dezelfde uitklapopmaak als op de statistiekenpagina (.stat-acc). De set zegt wat OPEN staat en
 // onthoudt je keuze zolang de app openstaat: na ontkoppelen of bewaren tekent het scherm opnieuw en
 // moet een blok dan niet terugspringen naar zijn beginstand terwijl je ermee bezig bent. Klap je de
 // ploegen dicht, dan blijven ze dicht.
-const _clubBeheerOpen = new Set(['ploegen']);
+const _clubBeheerOpen = new Set();
 function clubBeheerVouw(sleutel, open) { if (open) _clubBeheerOpen.add(sleutel); else _clubBeheerOpen.delete(sleutel); }
 function naarClubbeheer(cid, vanaf) { _clubBeheerId = cid || null; _clubBeheerFrom = vanaf || 'teamselect'; go('clubbeheer'); }
 function renderClubBeheer() {
@@ -4918,8 +4919,10 @@ async function speeldagOpen(id, tid) {
 // ===================== BEPERKTE KIJKWEERGAVE (v3.0.11) =====================
 // Een wedstrijd van een zusterploeg waar je zelf geen lid van bent. De gegevens komen uit de rij van het
 // speeldagscherm (die las de hele wedstrijd al in, de regels van de databank laten dat toe voor elk lid
-// van de club) en worden hier alleen ANDERS GETOOND: kop, stand, klok, deel of rust, doelpunten met
-// naam en minuut, en wie bijhoudt. Bewust niet: opstelling, wissels, kaarten, notities.
+// van de club) en worden hier alleen ANDERS GETOOND: kop, stand, klok, deel of rust, wie bijhoudt en de
+// basisinfo (waar, wanneer, hoe lang). Bewust niet: doelpunten en spelersnamen (Tim, 29-11-2026: "die
+// doelpunten moeten niet zichtbaar zijn, dus ook geen namen van de spelers"), opstelling, wissels,
+// kaarten, notities.
 //
 // GEEN `match`-GLOBAL GEBRUIKEN. De wedstrijd hoort bij een ándere ploeg dan de actieve; zou ze in
 // `match` staan, dan lezen de handlers van het wedstrijdscherm ze als de hare. Dit scherm bewaart ze in
@@ -4963,24 +4966,18 @@ function kijkKlokTik() {
   const el = document.getElementById('kijk-klok');
   if (el && _kijk.m.quarters) el.textContent = timerText(_kijk.m);
 }
-function kijkDoelpuntenHtml(m) {
-  const doel = (m.events || []).filter(e => e.type === 'goal_us' || e.type === 'penalty_us' && e.scored
-    || e.type === 'own_goal_them' || e.type === 'goal_them' || e.type === 'own_goal');
-  if (!doel.length) return '<p style="color:var(--txt2);font-size:13px;margin:0">Nog geen doelpunten.</p>';
-  const rij = e => {
-    const min = (e.gameTimeMs != null) ? eventMinSummaryText(e, m) : '–';
-    const wie = e.type === 'goal_us' ? (e.playerId ? pName(m, e.playerId) : '?')
-      : e.type === 'penalty_us' ? (e.playerId ? pName(m, e.playerId) : '?') + ' (pen.)'
-      : e.type === 'own_goal_them' ? 'Owngoal tegenstander'
-      : e.type === 'own_goal' ? 'Owngoal ' + (e.playerId ? pName(m, e.playerId) : '?')
-      : esc(m.opponent || 'Tegenstander');
-    const eigen = e.type === 'goal_us' || e.type === 'penalty_us' || e.type === 'own_goal_them';
-    return `<div style="display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--bdr,#e5e7eb)">
-      <span style="min-width:44px;font-weight:700;color:var(--txt2)">${esc(min)}</span>
-      <span style="flex:1;font-weight:${eigen ? 700 : 500}">${icI(IC.ball)} ${e.type === 'goal_them' ? wie : esc(wie)}</span>
-    </div>`;
-  };
-  return doel.slice().sort((a, b) => (a.gameTimeMs || 0) - (b.gameTimeMs || 0)).map(rij).join('');
+// De basisinfo, zonder iets over spelers: wanneer, hoe laat echt begonnen, waar, soort en duur.
+function kijkInfoHtml(m) {
+  const rijen = [];
+  if (m.date) rijen.push(['Wanneer', matchWhen(m)]);
+  const eerste = (m.quarters || []).find(q => q && q.startTime);
+  if (eerste) rijen.push(['Begonnen om', new Date(eerste.startTime).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })]);
+  rijen.push(['Waar', isAway(m) ? 'Uit · ' + m.location : 'Thuis']);
+  const duur = (m.numQuarters && m.quarterDuration) ? `${m.numQuarters} × ${m.quarterDuration} min` : '';
+  const soort = [m.matchType, duur].filter(Boolean).join(' · ');
+  if (soort) rijen.push(['Soort', soort]);
+  return `<div class="card" style="padding:4px 12px">${rijen.map(([k, v], i) =>
+    `<div style="display:flex;gap:10px;padding:9px 0;${i ? 'border-top:1px solid var(--bdr);' : ''}font-size:14px"><span style="width:96px;color:var(--txt2)">${esc(k)}</span><span style="flex:1;font-weight:600">${esc(v)}</span></div>`).join('')}</div>`;
 }
 function renderKijkWedstrijd() {
   const m = _kijk && _kijk.m;
@@ -5013,11 +5010,8 @@ function renderKijkWedstrijd() {
         ${bijhouderRegelHtml(m)}
       </div>
       ${klokHtml}
-      <div class="card" style="padding:12px">
-        <div class="sec" style="margin-top:0">${icI(IC.ball)} Doelpunten</div>
-        ${heeftStand ? kijkDoelpuntenHtml(m) : '<p style="color:var(--txt2);font-size:13px;margin:0">De wedstrijd is nog niet begonnen.</p>'}
-      </div>
-      <p style="color:var(--txt2);font-size:12px;margin:10px 4px 0">Je kijkt mee met een ploeg van je club waar je zelf niet bij hoort. Opstelling, wissels en notities zie je enkel als lid van die ploeg.${m.date ? ' · ' + esc(matchWhen(m)) : ''}</p>
+      ${kijkInfoHtml(m)}
+      <p style="color:var(--txt2);font-size:12px;margin:10px 4px 0">Je kijkt mee met een ploeg van je club waar je zelf niet bij hoort. Doelpunten, spelers, opstelling en notities zie je enkel als lid van die ploeg.</p>
       ${naamAf}
     </div>`;
 }
