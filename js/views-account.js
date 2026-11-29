@@ -2753,8 +2753,12 @@ function renderPlayerTransferForm() {
         <button class="btn btn-gray btn-sm" style="width:auto;margin:0" onclick="ptAlle(false)">Niemand</button>
       </div>
       ${sortedByName(players.map(p => ({ ...p, name: playerLabel(p) }))).map(p => `
-        <div class="ts-team-row" style="cursor:pointer;gap:10px" onclick="ptToggle('${p.id}')">
-          <div class="bulk-vink" style="${s.gekozen.has(p.id) ? 'background:var(--grn);border-color:var(--grn)' : ''}">${s.gekozen.has(p.id) ? icI(IC.done) : ''}</div>
+        ${/* EIGEN RIJSTIJL, NIET .ts-team-row (Tim, 29-11-2026: "op een donker scherm niet zichtbaar, lichte
+             tekst op licht kaartje"). .ts-team-row is de ploegkaart: lichtgroen, ook in donkere modus, en
+             enkel de ploegnaam krijgt daar een donkere tekstkleur. Een gewone spelersnaam erin werd dus
+             lichte tekst op een licht vlak. .pt-rij volgt het thema (zie index.html). */ ''}
+        <div class="pt-rij${s.gekozen.has(p.id) ? ' aan' : ''}" onclick="ptToggle('${p.id}')">
+          <div class="bulk-vink" style="margin-right:0;${s.gekozen.has(p.id) ? 'background:var(--grn);border-color:var(--grn)' : ''}">${s.gekozen.has(p.id) ? icI(IC.done) : ''}</div>
           <span style="flex:1;font-size:15px">${esc(playerLabel(p))}</span>
           ${p.number ? `<span style="font-size:13px;color:var(--txt2)">${esc(p.number)}</span>` : ''}
         </div>`).join('')}`

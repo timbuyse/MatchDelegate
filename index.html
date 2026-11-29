@@ -157,6 +157,11 @@
     .carr-acc>summary::-webkit-details-marker{display:none}
     .carr-acc>summary::after{content:'▾';color:var(--txt2);font-size:16px;transition:transform .15s}
     .carr-acc:not([open])>summary::after{transform:rotate(-90deg)}
+    .pt-rij{display:flex;align-items:center;gap:10px;padding:10px 8px;margin:0 -8px;border-bottom:1px solid var(--bdr);border-radius:8px;cursor:pointer;color:var(--txt)}
+    .pt-rij:last-child{border-bottom:0}
+    .pt-rij.aan{background:var(--grnp)}
+    .pt-rij.aan{color:#171717}
+    body.dark .pt-rij.aan{background:#12291c;color:var(--txt)}
     .carr-rij{display:grid;grid-template-columns:minmax(0,1fr) 40px 30px 30px;gap:4px;align-items:center}
     .carr-wie{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .carr-stand{font-weight:800;text-align:right;white-space:nowrap}

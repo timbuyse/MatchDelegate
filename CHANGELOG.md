@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.15
+
+- Spelers doorschuiven: de spelersrijen zijn nu ook leesbaar op een donker scherm (eigen rijstijl die met het thema meegaat; de aangevinkte speler krijgt een zachte groene achtergrond). Voorheen stond er lichte tekst op een licht kaartje.
+
 ## v3.0.14
 
 - De carrièretegel van een gekoppeld kind staat op het startscherm van een ploeg nog enkel bij de ploeg waar het kind in de kern zit. De terugvaltegel op elke andere ploeg is weg; de carrière van een kind dat verhuisde bereik je via "Mijn spelers" op het ploegkeuzescherm.
