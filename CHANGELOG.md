@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.10
+
+- Nieuwe handleidingpagina **Als ouder**: de carrière van je kind, hoe je gekoppeld wordt en wedstrijden in je agenda. "Als kijker" verwijst er nu naar.
+- De handleiding staat in een eigen bestand (`js/handleiding.js`); `stats-settings.js` is daardoor veel korter. Geen verandering voor de gebruiker.
+
 ## v3.0.9
 
 - **Clubbeheer opgeruimd.** Elke ploeg is nu één regel: de hele rij is aantikbaar (opent de ploeg) en rechts staat een "⋯"-menu met in/uit Mijn ploegen, Archiveren, Ploegbeheerder aanstellen en Verwijderen (dezelfde voorwaarden als vroeger). Het blok met de ploegen is van 3400 naar ongeveer 1100 px gegaan.
