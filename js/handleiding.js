@@ -667,10 +667,11 @@ const HANDLEIDING_PAGINAS = [
       <p>Staan er een <b>wissel</b> en een <b>positiewissel</b> op dezelfde minuut, dan maakt hun volgorde uit: de app bouwt de opstelling in die volgorde opnieuw op. Standaard is dat de volgorde waarin je ze intikte. Klopt die niet, dan staat er bij de tweede een <b>pijltje omhoog</b> om ze een plaats naar voren te zetten.</p>
       <p class="hdl-tip">Het pijltje staat er alleen waar het iets verandert. Bij een doelpunt of een kaart op dezelfde minuut doet de volgorde niets, dus daar zie je het niet. En een positiewissel kan nooit vóór de wissel staan die die speler net binnenbracht — hij stond er dan nog niet, en de app houdt dat tegen.</p>
       <p style="margin-top:10px">Bij de wedstrijdinfo staat <b>'Bijgehouden door'</b>: de naam van wie de wedstrijd langs de lijn volgde. Die wordt vastgelegd bij de aftrap en staat ook op de PDF. Bij een wedstrijd die je achteraf invulde staat er niets — daar hield niemand ze bij.</p>
-      <p style="margin-top:10px">Vlak onder de eindscore staan <b>'Bewerken'</b> en <b>'Strafschoppen'</b>, met daaronder <b>'Delen'</b>, <b>'PDF'</b> en <b>'Export'</b>. Helemaal onderaan staat <b>'Wedstrijd verwijderen'</b>: dat haalt ze uit de lijst, maar ze blijft bewaard in de <b>Prullenmand</b> op het ploegscherm, dus een misklik is recht te zetten. Achter <b>'Bewerken'</b> zit alles wat je nog kan aanpassen:</p>
+      <p style="margin-top:10px">Vlak onder de eindscore staan naast elkaar <b>'Bewerken'</b> en <b>'PDF en delen'</b>. Achter die tweede knop zitten het bericht met de uitslag, de <b>PDF</b> en de <b>export</b> (Excel/CSV of JSON). Helemaal onderaan staat <b>'Wedstrijd verwijderen'</b>: dat haalt ze uit de lijst, maar ze blijft bewaard in de <b>Prullenmand</b> op het ploegscherm, dus een misklik is recht te zetten. Achter <b>'Bewerken'</b> zit alles wat je nog kan aanpassen:</p>
       <ul class="hdl-list">
         <li><b>'Info bewerken'</b> — tegenstander, datum, uur, scheidsrechter …</li>
         <li><b>'Uitslag aanpassen'</b> — enkel bij een wedstrijd die je niet live gevolgd hebt.</li>
+        <li><b>'Strafschoppen'</b> — een gelijkspel beslissen met een reeks, of de reeks alsnog ingeven. Bij het afsluiten van een gelijkspel vraagt de app er ook al naar.</li>
         <li><b>'Event toevoegen'</b> — voeg achteraf nog een event toe.</li>
         <li><b>'Wedstrijdinfo ophalen'</b> — vul een wedstrijd aan met wat er op de wedstrijdpagina staat.</li>
         <li><b>'Selectie aanpassen'</b> — haal spelers uit de selectie die uiteindelijk niets deden. Een speler die niet geselecteerd was, zet je er ook achteraf op <b>niet beschikbaar</b> met een reden.</li>
@@ -687,7 +688,7 @@ const HANDLEIDING_PAGINAS = [
         meer aan verandert. Handig wanneer je een verslag nog vaak opent om iets op te zoeken.</p>
       <p class="hdl-tip">Het is geen slot op de gegevens maar een rem voor jezelf: <b>dezelfde tik zet
         het weer open</b>. Wat je ziet blijft volledig — je notities, de spelernotities en de hele
-        tijdlijn staan er gewoon — en <b>Delen</b>, <b>PDF</b> en <b>Export</b> blijven werken. Voor een
+        tijdlijn staan er gewoon — en <b>PDF en delen</b> blijft werken. Voor een
         kijker verandert er niets: die kon toch al niets wijzigen. Vergrendelen kan pas zodra de
         wedstrijd afgesloten is.</p>
       <div class="sec">Een opstelling achteraf aanpassen</div>
@@ -708,6 +709,7 @@ const HANDLEIDING_PAGINAS = [
       <p><b>Waar vind je die pagina?</b> Op <b>voetbalvlaanderen.be</b> klik je door naar je <b>club</b>, dan naar de juiste <b>ploeg</b>, en dan naar de <b>wedstrijd</b> zelf. Je zit goed wanneer je de uitslag ziet met daaronder de opstellingen van beide ploegen. Het adres van zo'n pagina eindigt op een wedstrijdnummer, zoiets als <b>voetbalvlaanderen.be/wedstrijd/7630157</b>.</p>
       <p>Dat adres plak je in de app. Op een telefoon tik je bovenaan in de adresbalk van je browser en kies je <b>kopiëren</b>; de deelknop van je browser werkt net zo goed. Opkuisen hoeft niet — staat er nog tekst rond de link, dan haalt de app het nummer er zelf uit. En ken je het wedstrijdnummer, dan mag je dat ook gewoon intikken.</p>
       <p>Je krijgt eerst te zien wat de app begrepen heeft, met per stuk een vinkje en per naam een keuzelijst om hem aan de juiste speler van je kern te hangen. Pas als je op <b>'Overnemen'</b> tikt, wordt er iets bewaard.</p>
+      <p>Staat er bij een gegeven al iets anders dan op de pagina, zoals de <b>trainer</b>, de <b>scheidsrechter</b> of het <b>adres</b>, dan staat het vinkje <b>standaard aan</b>: het blad wint, en je ziet er bij staan wat er nu staat. Wil je het eigen gegeven houden, vink het dan uit. Enkel <b>datum</b>, <b>uur</b> en <b>soort</b> blijven standaard staan zoals je ze zelf hebt ingegeven.</p>
       <p><b>Dit is er voor de bovenbouw.</b> Daar wordt een wedstrijdblad ingevuld. Bij de jongste reeksen worden er geen uitslagen, rangschikkingen of opstellingen bijgehouden, dus valt er niets op te halen — die vul je gewoon zelf in met <b>'Uitslag zelf ingeven'</b>.</p>
       <p><b>En pas zodra het blad verwerkt is.</b> De opstellingen en de uitslag verschijnen op die pagina wanneer de bond het officiële wedstrijdblad verwerkt heeft, niet meteen na het laatste fluitsignaal. Kom je er te vroeg, dan zegt de app dat er nog geen spelers op de pagina staan; probeer het dan een paar dagen later opnieuw.</p>
       <p class="hdl-tip">Wat je zelf al ingaf, blijft staan tenzij je het vinkje uitdrukkelijk aanzet. Spelers worden alleen <b>toegevoegd</b>, nooit weggehaald. De opstelling per deel, de wissels en de speelminuten staan niet op die pagina en blijven handwerk. Lukt het ophalen niet — de pagina is van de voetbalbond, niet van deze app — dan verandert er niets en vul je gewoon in zoals altijd.</p>
@@ -734,8 +736,9 @@ const HANDLEIDING_PAGINAS = [
       <p class="hdl-tip">Een kopje verschijnt alleen wanneer er ook echt iets staat. Schreef je enkel iets bij kwart 3, dan zie je dus alleen <b>Kwart 3</b> — geen rij lege vakjes.</p>
       <div class="sec">PDF & delen</div>
       <ul class="hdl-list">
-        <li>Tik op <b>'PDF'</b> voor een officieel wedstrijdverslag. De namen zijn selecteerbare tekst, dus je kan in de PDF zoeken.</li>
-        <li>Tik op <b>'Delen'</b> om te delen via je toestel.</li>
+        <li>Tik op <b>'PDF en delen'</b> en kies <b>'Verslag als PDF'</b> voor een officieel wedstrijdverslag. De namen zijn selecteerbare tekst, dus je kan in de PDF zoeken.</li>
+        <li>Kies <b>'Uitslag als bericht'</b> om te delen via je toestel (een kijker heeft enkel de knop <b>'Delen'</b>).</li>
+        <li>Kies <b>'Gegevens exporteren'</b> voor een Excel/CSV- of JSON-bestand.</li>
         <li>Tik op <b>'Deel score'</b> voor de stand.</li>
       </ul>
     `

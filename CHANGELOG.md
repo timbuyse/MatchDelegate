@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.26
+
+- Verslag: "Bewerken" en "PDF en delen" staan naast elkaar in één rij. Achter "PDF en delen" zitten het bericht met de uitslag, de PDF en de export (Excel/CSV of JSON); een kijker heeft enkel "Delen". De handleiding is aangepast.
+- Verslag: de knop "Penalty's" is verhuisd naar het Bewerken-menu (item "Strafschoppen"); na een gelijkspel vraagt de app er bij het afsluiten ook al naar.
+- Wedstrijdinfo ophalen (wedstrijdblad inlezen): staat er al iets anders dan op het blad, zoals de trainer, de scheidsrechter, het adres of het terrein, dan staat het vinkje om dat te vervangen nu standaard aan (en ziet je wat er nu staat). Datum, uur en soort blijven standaard staan zoals je ze zelf ingaf. De bulkweg ("Bij de bond nakijken", meerdere wedstrijden tegelijk) blijft enkel aanvullen.
+
 ## v3.0.25
 
 - Lay-out: de bleke knoppen (Bewerken, Selectie, Uitslag, Filter, ⋯, Kalender importeren en de rest) zijn neutraal: lichtgrijs in de lichte en navy in de donkere modus, gelijk aan de grijze knop. Alleen de hoofdactie van een scherm is groen. Het bruin en de wisselende groen- en blauwtinten van de bleke knoppen zijn weg; de gestippelde knop voor een bestand kiezen is ook neutraal.

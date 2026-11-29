@@ -185,10 +185,15 @@ function renderDetail() {
          evenveel gelijke kolommen als er knoppen zijn; bij een afgesloten wedstrijd zijn dat er drie
          boven én onder, en vallen ze samen. `min-width:0` is nodig omdat een rasterkolom anders niet
          onder de breedte van zijn inhoud krimpt en de rij tóch te breed wordt. */ ''}
-    ${vast ? '' : (() => {
-      const af = match.status === 'done' && !geenUitslag(match);
+    ${(() => {
       const stijl = 'margin:0;font-size:13px;padding:9px 4px;gap:5px;min-width:0';
-      const knoppen = [`<button class="btn btn-pale btn-sm" style="${stijl}" onclick="modalDetailEditMenu()">${icI(IC.edit)} Bewerken</button>`];
+      // BEWERKEN EN "PDF EN DELEN" NAAST ELKAAR, IN ÉÉN RIJ (Tim, 29-11-2026). Bewerken (enkel zolang het verslag niet
+      // vast is) links; rechts de knop voor Delen, PDF en Export, enkel bij een wedstrijd mét uitslag. Een kijker heeft
+      // enkel "Delen" (geen PDF, geen export), die rechtstreeks het bericht deelt.
+      const knoppen = [];
+      if (!vast) knoppen.push(`<button class="btn btn-pale btn-sm" style="${stijl}" onclick="modalDetailEditMenu()">${icI(IC.edit)} Bewerken</button>`);
+      if (!geenUitslag(match)) knoppen.push(`<button class="btn btn-green btn-sm" style="${stijl}" onclick="${ro ? 'shareReport()' : 'modalDelenExport()'}">${icI(IC.share)} ${ro ? 'Delen' : 'PDF en delen'}</button>`);
+      if (!knoppen.length) return '';
       // "Heropenen" STAAT NU IN HET BEWERKEN-MENU (Tim, 13-09-2026). Het is een bewerking zoals de
       // rest, en hier nam het een derde van een rij in beslag voor iets dat je zelden doet.
       // "Penalty's" en niet "Strafschoppen" (Tim, 30-08-2026). Zodra de drie knoppen even breed zijn
@@ -198,7 +203,8 @@ function renderDetail() {
       // lettertype. "Penalty's" heeft 91 px nodig en staat er ruim in. De SECTIE en het venster heten
       // nog wél "Strafschoppen(reeks)": daar is plaats zat, en dat is de term die de app verder
       // overal gebruikt.
-      if (af && !heeftShootout(match)) knoppen.push(`<button class="btn btn-pale btn-sm" style="${stijl}" onclick="shootoutVanuitVerslag()">${icI(IC.penalty)} Penalty's</button>`);
+      // "PENALTY'S" STAAT NU IN HET BEWERKEN-MENU (Tim, 29-11-2026): na een gelijkspel vraagt de app er bij het
+      // afsluiten al naar, dus een eigen knop op het verslag is overbodig. Zie modalDetailEditMenu.
       return `<div class="no-print" style="display:grid;grid-template-columns:repeat(${knoppen.length},1fr);gap:6px;margin-bottom:8px">${knoppen.join('')}</div>`;
     })()}
     ${/* "Export" (ruwe JSON/CSV) is enkel voor wie de wedstrijd beheert (audit 25-08-2026). Die rij
@@ -223,16 +229,9 @@ function renderDetail() {
            knop over — en dan is een raster van twee kolommen met een gat ernaast lelijker dan gewoon
            de volle breedte. */ ''}
       <button class="btn btn-green btn-sm" style="width:100%" onclick="modalQuickResult()">${icI(IC.bolt)} Alsnog een uitslag ingeven</button>
-    </div>`) : `<div style="display:grid;grid-template-columns:${ro ? '1fr' : '1fr 1fr 1fr'};gap:6px" class="no-print">
-      ${/* KLEINER DAN DE RIJ ERBOVEN (Tim, 30-08-2026). Drie gevulde knoppen op volle breedte wogen
-           zwaarder dan de handelingen erboven, terwijl doorsturen niets aan de wedstrijd verandert.
-           De iconen krimpen mee: die staan op 1em (zie .ic-i in index.html). */ ''}
-      ${/* Zelfde min-width:0 als in de rij hierboven, en dezelfde zijdelingse padding, zodat de twee
-           rasters op exact dezelfde plaatsen scheiden. */ ''}
-      <button class="btn btn-green btn-sm" style="min-height:32px;font-size:13px;padding:6px 4px;gap:5px;min-width:0" onclick="shareReport()">${icI(IC.share)} Delen</button>
-      ${ro ? '' : `<button class="btn btn-org btn-sm" style="min-height:32px;font-size:13px;padding:6px 4px;gap:5px;min-width:0" onclick="exportPDF()">${icI(IC.fileText)} PDF</button>`}
-      ${ro ? '' : `<button class="btn btn-pale btn-sm" style="min-height:32px;font-size:13px;padding:6px 4px;gap:5px;min-width:0" onclick="exportMatchModal()">${icI(IC.download)} Export</button>`}
-    </div>`}
+    </div>`) : ''}
+    ${/* Delen, PDF en Export zitten sinds 29-11-2026 achter één knop ("PDF en delen", modalDelenExport) in de rij
+         hierboven, naast Bewerken; een kijker heeft daar enkel "Delen". */ ''}
     ${vsec('info', 'Wedstrijdinfo', `<div class="card">
       ${infoRijen.map(([k,v])=>`<div class="stat-row"><span style="color:var(--txt2);min-width:120px">${k}</span><span style="font-weight:600">${esc(v)}</span></div>`).join('') || '<p style="color:var(--txt2);font-size:14px">Geen extra info ingevuld.</p>'}
       <div class="stat-row"><span style="color:var(--txt2);min-width:120px">${icI(IC.motm)} Man v/d match</span><span style="font-weight:600">${match.motmId?esc(pName(match,match.motmId)):'—'}</span>${vast?'':`<button class="btn btn-pale btn-sm no-print" style="margin-left:auto;width:auto" onclick="modalMotm()">Kiezen</button>`}</div>
@@ -558,6 +557,17 @@ function cloneMatchBtnHtml(m) {
 // modalEditMatchMenu voor een geplande wedstrijd, en met dezelfde menuItemHtml. De volgorde volgt
 // dezelfde gedachte: eerst wat er gebeurd is (uitslag, gebeurtenissen), dan de gegevens van de
 // wedstrijd, dan wie meespeelde, dan waar ze stonden, en helemaal onderaan het klonen.
+// PDF EN DELEN (Tim, 29-11-2026): de drie manieren om een verslag mee te nemen achter één knop. Elk item
+// leidt naar de functie die er al voor bestond (shareReport, exportPDF, exportMatchModal); dit venster is enkel
+// de wegwijzer. De rolcontroles zitten in die functies zelf; een kijker komt hier niet (zijn knop deelt rechtstreeks).
+function modalDelenExport() {
+  if (!match) return;
+  openModal(`<h3>${icI(IC.share)} PDF en delen</h3>
+    ${menuItemHtml(IC.share, 'Uitslag als bericht', 'Tekst met stand, doelpunten en kaarten, om door te sturen.', 'shareReport()')}
+    ${menuItemHtml(IC.fileText, 'Verslag als PDF', 'Het volledige verslag als document.', 'exportPDF()')}
+    ${canLive() ? menuItemHtml(IC.download, 'Gegevens exporteren', 'Excel/CSV of JSON, om te bewaren of te importeren.', 'exportMatchModal()') : ''}
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Sluiten</button>`);
+}
 function modalDetailEditMenu() {
   const m = match; if (!m || !magWijzigen(m)) return;   // gordel én bretellen, net als de andere vensters
   const heeftFormatie = (FORMATIONS[m.matchType] || []).length > 0;
@@ -579,6 +589,10 @@ function modalDetailEditMenu() {
     ${menuItemHtml(IC.clipboard, 'Info bewerken', 'Tegenstander, datum, uur, scheidsrechter en de rest van de wedstrijdgegevens.', 'modalEditMatchInfo()')}
     ${(!m.tournamentId && !geenUitslag(m) && (getGameTimeMs(m) === 0 || m.klokVanBlad))
       ? menuItemHtml(IC.bolt, 'Uitslag aanpassen', 'De score en de doelpuntenmakers van deze wedstrijd rechtzetten.', 'modalQuickResult()') : ''}
+    ${/* STRAFSCHOPPEN (Tim, 29-11-2026): verhuisd van een eigen knop op het verslag naar dit menu. Zelfde voorwaarde
+         als die knop: een afgesloten wedstrijd mét uitslag en nog zonder reeks. */ ''}
+    ${(m.status === 'done' && !geenUitslag(m) && !heeftShootout(m))
+      ? menuItemHtml(IC.penalty, 'Strafschoppen', 'Een gelijkspel beslissen met een strafschoppenreeks, of de reeks alsnog ingeven.', 'shootoutVanuitVerslag()') : ''}
     ${menuItemHtml(IC.log, 'Event toevoegen', 'Een doelpunt, kaart of andere gebeurtenis die je tijdens de wedstrijd gemist hebt.', 'modalAddPostEvent()')}
     ${/* Dezelfde ingang als bij een geplande wedstrijd (zie modalEditMatchMenu en import-vv.js).
          Juist hier hoort ze thuis: een wedstrijd die niemand volgde, wordt achteraf afgesloten en

@@ -441,7 +441,8 @@ function vvMagSelectie(m) { return !m.tournamentId; }
 // De wedstrijdgegevens die te vullen zijn, elk met wat er nu staat en wat de pagina zegt. Enkel
 // rijen waar de pagina iets zegt dat verschilt van wat er staat.
 // `oud` leeg → het vinkje staat standaard AAN (aanvullen is waarvoor je hier bent).
-// `oud` ingevuld → standaard UIT: wat je zelf ingaf, overschrijven we niet uit onszelf.
+// `oud` ingevuld → sinds 29-11-2026 ook AAN (trainer, scheidsrechter, adres, terrein, ...), behalve datum, uur en
+// soort, en behalve in de bulkweg: zie vvZetStandaardVinkjes.
 // Het adres zoals het op de wedstrijd komt: de naam van het complex vooraan, maar enkel als het adres
 // zelf er niet al mee begint. Zie de uitleg bij de Adres-rij hieronder.
 function vvAdres(lz) {
@@ -777,12 +778,21 @@ function vvZetKant(kant) {
   vvRender();
 }
 
-// De vinkjes zoals ze bij het openen staan. Leeg veld → aanvullen (aan). Ingevuld veld → laten staan
-// (uit), want dat heeft iemand zelf ingegeven.
+// De vinkjes zoals ze bij het openen staan. Leeg veld → aanvullen (aan). Ingevuld veld → sinds 29-11-2026 OOK
+// AAN (Tim: "als een wedstrijdblad wordt ingelezen, wordt niet standaard aangeduid dat iets dat er al staat —
+// trainer, scheidsrechter, adres — aangepast wordt"). Vroeger stond het uit omdat iemand het zelf kon hebben
+// ingegeven. De lijst bevat enkel velden waar de pagina IETS ANDERS zegt dan wat er staat, en het vinkje blijft
+// per veld uit te zetten; in de lijst staat wat er nu staat, zodat je ziet wat vervangen wordt.
+// UITZONDERINGEN: (1) datum, uur en soort blijven bij een ingevuld veld UIT: wat jij zelf plande of koos (een
+// verplaatste wedstrijd!) mag het blad niet stil terugzetten; (2) de bulkweg ("zeker"-wedstrijden die zonder
+// nakijken mee gaan, zie _vvZonderToezicht) houdt het oude gedrag: daar ziet niemand per wedstrijd wat er
+// verdwijnt, dus daar wordt enkel aangevuld.
+let _vvZonderToezicht = false;
+const VV_BEHOUD_INGEVULD = new Set(['date', 'time', 'competition']);
 function vvZetStandaardVinkjes() {
   const m = match, lz = vvSt.lezing;
   vvSt.aan = {};
-  vvInfoRijen(m, lz).forEach(r => { vvSt.aan['i_' + r.key] = !r.oud; });
+  vvInfoRijen(m, lz).forEach(r => { vvSt.aan['i_' + r.key] = !r.oud || (!_vvZonderToezicht && !VV_BEHOUD_INGEVULD.has(r.key)); });
   vvSt.aan.selectie = vvMagSelectie(m) && (lz.onzeSpelers || []).length > 0;
   vvSt.aan.uitslag = vvMagUitslag(m) && lz.gespeeld && lz.scoreOns != null && lz.scoreZij != null;
   // EEN VINKJE PER KAART (v2.14.0). Aan wat er nog niet in staat, uit wat er al in staat of wat we
@@ -886,7 +896,7 @@ function vvVoorstelHtml() {
   const infoRijen = vvInfoRijen(m, lz);
   const infoHtml = infoRijen.length
     ? infoRijen.map(r => vvChk('i_' + r.key, `${esc(r.label)}: <b>${esc(r.nieuw)}</b>`,
-        r.oud ? `staat nu op <b>${esc(r.oud)}</b> — vink aan om te vervangen` : 'staat nu leeg')).join('')
+        r.oud ? `staat nu op <b>${esc(r.oud)}</b> — wordt vervangen; vink uit om te laten staan` : 'staat nu leeg')).join('')
     : '<p style="font-size:13px;color:var(--txt2);margin:0">Alles wat de pagina hierover zegt, staat er al zo in.</p>';
 
   // --- de selectie ---
@@ -1697,14 +1707,17 @@ async function vvBulkOverzicht() {
   let zusters = [];
   try { zusters = await clubZusterPloegen(); } catch (e) { zusters = []; }
   const zeker = [], hand = [];
-  for (const r of rijen) {
-    const m = await dbGet(r.id);
-    if (!m) continue;
-    vvZetOpVoorstel(m, r.ruw, zusters);
-    const post = { id: r.id, ruw: r.ruw, naam: m.opponent || '?', datum: r.datum || m.date || '' };
-    if (vvBulkZeker(m)) { post.wat = vvBulkSamenvatting(m); post.letop = vvBulkLetOp(m); zeker.push(post); }
-    else { post.reden = vvBulkReden(m); hand.push(post); }
-  }
+  _vvZonderToezicht = true;   // het overzicht beschrijft wat blind mee zou gaan: oude regels, enkel aanvullen
+  try {
+    for (const r of rijen) {
+      const m = await dbGet(r.id);
+      if (!m) continue;
+      vvZetOpVoorstel(m, r.ruw, zusters);
+      const post = { id: r.id, ruw: r.ruw, naam: m.opponent || '?', datum: r.datum || m.date || '' };
+      if (vvBulkZeker(m)) { post.wat = vvBulkSamenvatting(m); post.letop = vvBulkLetOp(m); zeker.push(post); }
+      else { post.reden = vvBulkReden(m); hand.push(post); }
+    }
+  } finally { _vvZonderToezicht = false; }
   match = bewaardMatch; vvSt = bewaardSt;
   vvBulkSt = { fase: 'toon', zeker, hand, zusters, bezig: false, gedaan: [] };
   vvBulkRender();
@@ -1726,18 +1739,21 @@ async function vvBulkDoen() {
   if (!vvBulkSt || vvBulkSt.bezig || !canManage()) return;
   vvBulkSt.bezig = true; vvBulkSt.fase = 'bezig'; vvBulkRender();
   const bewaardMatch = match, bewaardSt = vvSt;
-  for (const post of vvBulkSt.zeker) {
-    const m = await dbGet(post.id);
-    if (!m) { post.mislukt = 'staat niet meer op dit toestel'; continue; }
-    try {
-      vvZetOpVoorstel(m, post.ruw, vvBulkSt.zusters);
-      // Tussen het overzicht en nu kan er niets veranderd zijn aan het blad, maar wél aan de
-      // wedstrijd (een ander toestel). Dus dezelfde grens nog eens: bij twijfel gaat ze naar de rij.
-      if (!vvBulkZeker(m)) { post.mislukt = 'intussen gewijzigd — kijk ze zelf na'; continue; }
-      post.gedaan = vvNeemOver();
-      await dbSave(m);
-    } catch (e) { post.mislukt = (e && e.message) || 'het overnemen is niet gelukt'; }
-  }
+  _vvZonderToezicht = true;   // blind overnemen: oude regels, enkel aanvullen (zie vvZetStandaardVinkjes)
+  try {
+    for (const post of vvBulkSt.zeker) {
+      const m = await dbGet(post.id);
+      if (!m) { post.mislukt = 'staat niet meer op dit toestel'; continue; }
+      try {
+        vvZetOpVoorstel(m, post.ruw, vvBulkSt.zusters);
+        // Tussen het overzicht en nu kan er niets veranderd zijn aan het blad, maar wél aan de
+        // wedstrijd (een ander toestel). Dus dezelfde grens nog eens: bij twijfel gaat ze naar de rij.
+        if (!vvBulkZeker(m)) { post.mislukt = 'intussen gewijzigd — kijk ze zelf na'; continue; }
+        post.gedaan = vvNeemOver();
+        await dbSave(m);
+      } catch (e) { post.mislukt = (e && e.message) || 'het overnemen is niet gelukt'; }
+    }
+  } finally { _vvZonderToezicht = false; }
   match = bewaardMatch; vvSt = bewaardSt;
   vvBulkSt.bezig = false; vvBulkSt.fase = 'klaar';
   vvBulkRender();
