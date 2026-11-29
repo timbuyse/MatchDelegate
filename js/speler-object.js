@@ -692,22 +692,55 @@ function clubVerzoekenHtml(clubId, verzoeken, koppelingen) {
   }));
   return { aantal: rijen.length, html: rijen.length ? `<div class="sec" style="margin-top:4px">${icI(IC.hourglass)} Voorstellen (${rijen.length})</div>${rijen.join('')}` : '' };
 }
-async function verzoekGoedkeuren(clubId, tid, uid) {
-  const r = _clubVerzoeken[tid + '/' + uid]; if (!r || !fbdb) return;
-  try { await fbdb.ref('playerLinks/' + uid + '/' + r.g).set({ t: tid, n: r.p || '' }); }
-  catch (e) { showToast('Goedkeuren lukt nog niet. Waarschijnlijk staan de nieuwe regels nog niet live.', 'err'); return; }
-  try { const rec = { p: r.p || '', t: tid }; if (r.a) rec.a = r.a; await fbdb.ref('clubs/' + clubId + '/spelerKoppelingen/' + r.g + '/' + uid).set(rec); }
+// De echte koppeling leggen: dezelfde drie schrijfbeurten als op het koppelscherm (skKoppel). Enkel voor een clubbeheerder
+// of de eigenaar (de regels laten niemand anders toe). Geeft false terug als de eerste, doorslaggevende schrijfbeurt mislukt.
+async function koppelSpelerAanAccount(clubId, tid, uid, gid, naam, accNaam, rid) {
+  try { await fbdb.ref('playerLinks/' + uid + '/' + gid).set({ t: tid, n: naam || '' }); }
+  catch (e) { showToast('Koppelen lukt nog niet. Waarschijnlijk staan de nieuwe regels nog niet live.', 'err'); return false; }
+  try { const rec = { p: naam || '', t: tid }; if (accNaam) rec.a = accNaam; await fbdb.ref('clubs/' + clubId + '/spelerKoppelingen/' + gid + '/' + uid).set(rec); }
   catch (e) { showToast('De koppeling is gelegd, maar staat nog niet in het overzicht. Staan de nieuwe regels live?', 'err'); }
   // Binnen de ploeg zelf ook koppelen, zodat de tegel en de spelerspagina daar meteen werken (best effort, zoals skKoppel).
   try {
-    const rv = (await fbOnce(fbdb.ref('teams/' + tid + '/roster'))).val();
-    const kern = (Array.isArray(rv) ? rv : Object.values(rv || {}))[0] || {};
-    const sp = (kern.players || []).find(x => x && x.globalId === r.g);
-    if (sp) await fbdb.ref('teams/' + tid + '/memberPlayers/' + uid + '/' + sp.id).set(true);
+    let id = rid;
+    if (!id) {
+      const rv = (await fbOnce(fbdb.ref('teams/' + tid + '/roster'))).val();
+      const kern = (Array.isArray(rv) ? rv : Object.values(rv || {}))[0] || {};
+      const sp = (kern.players || []).find(x => x && x.globalId === gid);
+      id = sp && sp.id;
+    }
+    if (id) await fbdb.ref('teams/' + tid + '/memberPlayers/' + uid + '/' + id).set(true);
   } catch (e) {}
+  return true;
+}
+async function verzoekGoedkeuren(clubId, tid, uid) {
+  const r = _clubVerzoeken[tid + '/' + uid]; if (!r || !fbdb) return;
+  if (!(await koppelSpelerAanAccount(clubId, tid, uid, r.g, r.p, r.a, null))) return;
   try { await fbdb.ref('clubs/' + clubId + '/spelerVerzoeken/' + tid + '/' + uid).remove(); } catch (e) {}
   showToast(`${r.a || 'Account'} is gekoppeld aan ${r.p}.`, 'ok');
   render();
+}
+// SNELKOPPELING VOOR EEN CLUBBEHEERDER OF DE EIGENAAR (Tim, 29-11-2026): op de ledenlijst staat bij hen "Kind koppelen",
+// en dat koppelt METEEN, zonder voorstel en zonder goedkeuring: zij zijn zelf degene die goedkeurt.
+async function modalKindKoppelen(uid) {
+  if (!currentUser || !fbdb || !activeTeamId || !activeClubId || !magTrainersKoppelen()) return;
+  const kern = (getTeamsV2()[0] || {}).players || [];
+  const lijst = kern.filter(p => p && p.globalId).slice().sort(byLastNameNl);
+  let naam = '';
+  try { const mi = (await fbOnce(fbdb.ref('memberInfo/' + activeTeamId + '/' + uid))).val() || {}; naam = mi.name || mi.email || ''; } catch (e) {}
+  openModal(`<h3>${icI(IC.shirt)} Kind koppelen</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">Welk kind van deze ploeg hoort bij <b>${esc(naam || 'dit account')}</b>? Het wordt <b>meteen</b> gekoppeld.</p>
+    <div style="max-height:46vh;overflow-y:auto">${lijst.length ? lijst.map(p => `<div class="stat-row" style="cursor:pointer" onclick="kindKoppelen('${jsq(uid)}','${jsq(p.id)}')"><span style="flex:1">${esc(p.name || '')}</span><span style="color:var(--grn2);font-weight:700">+</span></div>`).join('') : '<p style="color:var(--txt2);font-size:13px">Geen spelers in de kern van deze ploeg.</p>'}</div>
+    <button class="btn btn-gray" style="margin-top:12px" onclick="showMembersModal()">Annuleren</button>`);
+}
+async function kindKoppelen(uid, rid) {
+  if (!magTrainersKoppelen() || !fbdb) return;
+  const p = ((getTeamsV2()[0] || {}).players || []).find(x => x && x.id === rid);
+  if (!p || !p.globalId) return;
+  let a = '';
+  try { const mi = (await fbOnce(fbdb.ref('memberInfo/' + activeTeamId + '/' + uid))).val() || {}; a = mi.name || mi.email || ''; } catch (e) {}
+  if (!(await koppelSpelerAanAccount(activeClubId, activeTeamId, uid, p.globalId, p.name || '', a, p.id))) return;
+  showToast(`${a || 'Account'} is gekoppeld aan ${p.name}.`, 'ok');
+  showMembersModal();
 }
 async function verzoekAfwijzen(clubId, tid, uid) {
   if (!fbdb) return;

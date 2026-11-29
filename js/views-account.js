@@ -3432,13 +3432,17 @@ async function showMembersModal() {
       // binnen de ploeg volgt "mijn speler" daaruit (zie mijnSpelersHerbereken in core.js). De regel hierboven
       // met wie het account volgt blijft, als uitleg.
       // "KIND VOORSTELLEN" (Tim, 29-11-2026): een ploegbeheerder kan voor een account dat nog geen kind volgt een kind
-      // VOORSTELLEN; de clubbeheerder keurt het goed in Clubbeheer → Spelers. Een clubbeheerder of de eigenaar koppelt
-      // zelf, op het koppelscherm van de club, dus bij hen staat er geen knop.
+      // VOORSTELLEN; de clubbeheerder keurt het goed in Clubbeheer → Spelers.
       const vz = verzoeken[uid];
       const vzRegel = vz && vz.p
         ? `<div style="font-size:12px;color:var(--txt2)">${icI(IC.hourglass)} Voorstel in afwachting: <b>${esc(vz.p)}</b> <span style="text-decoration:underline;cursor:pointer;margin-left:6px" onclick="verzoekIntrekken('${jsq(uid)}')">Intrekken</span></div>` : '';
-      const koppelBtn = (!vz && !gekoppeldeNamen.length && !naamloos && kernLijst.length && activeClubId && !magTrainersKoppelen())
-        ? `<button class="btn btn-pale btn-sm" onclick="modalKindVoorstellen('${jsq(uid)}')">${icI(IC.shirt)} Kind voorstellen</button>` : '';
+      // Voor een clubbeheerder of de eigenaar is het een SNELKOPPELING ("Kind koppelen", meteen, zonder goedkeuring; ook
+      // een tweede kind kan), voor een gewone ploegbeheerder een VOORSTEL (enkel als er nog geen kind gekoppeld is).
+      const koppelBtn = (!vz && !naamloos && kernLijst.length && activeClubId)
+        ? (magTrainersKoppelen()
+          ? `<button class="btn btn-pale btn-sm" onclick="modalKindKoppelen('${jsq(uid)}')">${icI(IC.shirt)} Kind koppelen</button>`
+          : (!gekoppeldeNamen.length ? `<button class="btn btn-pale btn-sm" onclick="modalKindVoorstellen('${jsq(uid)}')">${icI(IC.shirt)} Kind voorstellen</button>` : ''))
+        : '';
       // ALS TRAINER HERKEND (Tim, 21-11-2026). Enkel bij een ploegbeheerder — de trainer is dezelfde
       // persoon — en enkel voor wie koppelen mag (eigenaar, clubbeheerder). Een trainersnaam hangt aan
       // het account op CLUBniveau: dezelfde persoon bij twee ploegen heeft één koppeling.
@@ -3458,6 +3462,11 @@ async function showMembersModal() {
            <button class="btn btn-red btn-sm" onclick="removeMember('${uid}')">Verwijderen</button>`
         : `${koppelBtn}${uid !== currentUser?.uid
           ? `<button class="btn btn-gray btn-sm" onclick="demoteMember('${uid}')">Maak kijker</button>`
+          : ''}${(uid !== currentUser?.uid && magTrainersKoppelen())
+          // EEN PLOEGBEHEERDER VERWIJDEREN (Tim, 29-11-2026): enkel voor een clubbeheerder of de eigenaar, en niet jezelf.
+          // Een gewone ploegbeheerder kan zijn collega dus niet wegsturen. Zelfde venster als bij een kijker (blokkeren of
+          // enkel verwijderen).
+          ? `<button class="btn btn-red btn-sm" onclick="removeMember('${uid}','admin')">Verwijderen</button>`
           : ''}`;
       return { uid, naamloos, html: `<div class="ts-team-row ml-row" data-search="${esc((naam + ' ' + email + ' ' + kenmerk).toLowerCase())}" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px">
         <div style="display:flex;align-items:center;gap:8px">
@@ -4293,9 +4302,12 @@ async function matchZetKijkerBlok(id, uid, blokkeren) {
 // of "enkel verwijderen" (geen blokkade: hij verliest zijn plaats nu, maar kan zich met een uitnodiging
 // gewoon opnieuw aansluiten). De regels blijven ongewijzigd: het verschil zit enkel in het wel of niet
 // schrijven van `removed/<uid>`.
-function removeMember(uid) {
+function removeMember(uid, rol) {
   if (!isAdmin || !activeTeamId || !fbdb) return;
-  openModal(`<h3>${icI(IC.warn)} Deze kijker uit de ploeg halen</h3>
+  // Een ploegbeheerder weghalen mag enkel een clubbeheerder of de eigenaar (zie de knop in showMembersModal); de
+  // controle staat hier ook, voor wie de functie via de console aanroept.
+  if (rol === 'admin' && !magTrainersKoppelen()) return;
+  openModal(`<h3>${icI(IC.warn)} ${rol === 'admin' ? 'Deze ploegbeheerder' : 'Deze kijker'} uit de ploeg halen</h3>
     <p style="text-align:center;color:var(--txt2);margin-bottom:14px">Kies wat je wil:</p>
     <button class="btn btn-red" onclick="closeModal();removeMemberDoe('${uid}',true)">Blokkeren</button>
     <p style="font-size:12px;color:var(--txt2);margin:4px 0 12px">Hij verliest de toegang en kan zich niet meer aansluiten, ook niet met een uitnodiging. Je moet hem later zelf weer toelaten.</p>

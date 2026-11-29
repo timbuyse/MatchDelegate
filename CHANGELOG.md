@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.29
+
+- Op de ledenlijst staat bij een **clubbeheerder of de eigenaar** nu "Kind koppelen" bij elk account: je kiest een kind uit de ploeg en het wordt **meteen** gekoppeld, zonder voorstel en zonder goedkeuring (ook een tweede kind kan). Een gewone ploegbeheerder houdt "Kind voorstellen", voor een account dat nog geen kind volgt.
+- Bij een **ploegbeheerder** staat op de ledenlijst nu ook "Verwijderen", enkel voor een clubbeheerder of de eigenaar, en nooit bij jezelf. Het is hetzelfde venster als bij een kijker (blokkeren of enkel verwijderen).
+
 ## v3.0.28
 
 - Een account aan een **trainer** koppelen kan enkel nog door de clubbeheerder (Clubbeheer → Trainers → "Trainers koppelen"); de knoppen "Koppel aan trainer" en "Trainer wijzigen" staan niet meer op de ledenlijst van een ploeg.
