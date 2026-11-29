@@ -923,7 +923,9 @@ async function loadPlayerDetail() {
   // `trnIsConcept` erbij en niet `trnZichtbaar`: een tornooi in concept telt VOOR NIEMAND mee in de
   // cijfers, ook niet voor wie het ziet (Tims keuze — zie core.js). Anders zou het spelerdetail een
   // tornooi tonen dat in de seizoenscijfers nergens meegerekend is.
-  const myTournaments = getTournaments().filter(t => !trnIsConcept(t) && tInTeam(t) && inTournamentSquad(t));
+  // En enkel een AFGESLOTEN tornooi (trnTeltMee, Tim 29-11-2026): een selectie voor een tornooi dat nog moet komen of loopt
+  // telt niet mee.
+  const myTournaments = getTournaments().filter(t => trnTeltMee(t) && tInTeam(t) && inTournamentSquad(t));
   const seasons = [...new Set([...allDone.map(seasonOf), ...myTournaments.map(seasonOf)])].sort().reverse();
   // 'Onbekend' achteraan, niet als default — zie loadStats().
   const _unkIdx2 = seasons.indexOf('Onbekend');

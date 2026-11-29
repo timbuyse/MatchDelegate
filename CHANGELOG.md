@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.31
+
+- De selectie van een **tornooi telt pas mee als het tornooi is afgesloten**. Een tornooi dat nog loopt, nog moet komen of in concept staat, telt niet als "tornooi gespeeld" in de carrière en niet in het tornooiblok van de spelerspagina. Wordt een afgesloten tornooi heropend, dan verdwijnen de carrièrerijen ervan weer; bij een tornooi dat niet meetelt worden ook rijen opgeruimd die er al stonden (één keer per tornooi per sessie, bij het opslaan). De handleiding is aangepast.
+- Het kaartje met een **voorstel van een ploegbeheerder** (Clubbeheer → Spelers) is nu ook in de donkere stand goed leesbaar.
+
 ## v3.0.30
 
 - De knop op de ledenlijst waarmee een **ploegbeheerder** een kind aan een account voorstelt, heet weer **"Kind koppelen"** (en het venster ook), net als bij een clubbeheerder of de eigenaar. Het gedrag blijft: bij een ploegbeheerder is het een voorstel dat de clubbeheerder goedkeurt, en dat staat in het venster. De handleiding is aangepast.

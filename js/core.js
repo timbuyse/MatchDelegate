@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.30'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.31'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -1647,6 +1647,10 @@ function matchInConceptTornooi(m) {
 // Een tornooi is afgesloten zodra het expliciet afgesloten werd. Zonder dat veld (alle bestaande
 // tornooien) valt het terug op de oude regel: de datum bepaalt of het bij de gespeelde hoort.
 function tournamentClosed(t) { return !!(t && t.status === 'done'); }
+// DE SELECTIE VAN EEN TORNOOI TELT PAS MEE ALS HET TORNOOI AFGESLOTEN IS (Tim, 29-11-2026: "een selectie voor een tornooi
+// mag maar meetellen als dat tornooi is afgesloten, en dus achter de rug is"). Een loopend tornooi, of een nog niet
+// gespeeld, telt dus niet als "tornooi gespeeld" in de carrière of op de spelerspagina; een concept evenmin.
+function trnTeltMee(t) { return !!t && !trnIsConcept(t) && tournamentClosed(t); }
 // Een wedstrijd die niet doorgaat: sinds v0.32.0 een vierde statuswaarde naast planned/live/done.
 // Bewust géén apart vlaggetje: zo valt een geannuleerde wedstrijd vanzelf weg uit élke filter die op
 // 'done' staat (statistieken, tornooistanden, uitslagen) én uit die op 'planned' (komende wedstrijd,
@@ -4075,9 +4079,12 @@ function spelerRijen(m) {
 // houdt ze uit de wedstrijdcijfers. Zelfde regel als het spelerscherm: geselecteerd (niet afgemeld) in een tornooi dat
 // geen concept is. `ploeg` is het rooster van de ploeg: de selectie verwijst naar rooster-id's (srcId), de carrière
 // werkt met het globalId.
-function spelerTornooiRijen(t, ploeg) {
+function spelerTornooiRijen(t, ploeg, ongeachtAfgesloten) {
   const uit = {};
   if (!t || trnIsConcept(t)) return uit;
+  // Enkel een afgesloten tornooi telt (zie trnTeltMee). `ongeachtAfgesloten` dient om te weten WIE er een rij zou hebben,
+  // zodat een rij van een tornooi dat (weer) open staat kan worden opgeruimd.
+  if (!ongeachtAfgesloten && !tournamentClosed(t)) return uit;
   const spelers = (ploeg && Array.isArray(ploeg.players)) ? ploeg.players : Object.values((ploeg && ploeg.players) || {});
   tournamentSquadMee(t).forEach(s => {
     const p = spelers.find(x => x && x.id === s.srcId);
@@ -4086,6 +4093,7 @@ function spelerTornooiRijen(t, ploeg) {
   return uit;
 }
 const _spelerTrnGeschreven = {};   // tornooi-id -> { globalId: json } — wat dit toestel al wegschreef
+const _spelerTrnOpgeruimd = {};    // tornooi-id -> true — rijen van een niet-meetellend tornooi zijn deze sessie al gewist
 function spelerTornooiSync(t, weg) {
   if (!fbdb || !cloudReady || !isAdmin || !t || !t.id || !activeTeamId) return;
   const tid = activeTeamId;
@@ -4099,6 +4107,13 @@ function spelerTornooiSync(t, weg) {
     if (voor[gid] !== json) fbdb.ref('playerCareer/' + gid + '/rows/' + tid + '/' + t.id).set(nu[gid]).catch(() => {});
   });
   Object.keys(voor).forEach(gid => { if (!(gid in nu)) fbdb.ref('playerCareer/' + gid + '/rows/' + tid + '/' + t.id).remove().catch(() => {}); });
+  // Een tornooi dat niet (meer) meetelt (nog open, heropend of concept): ook de rijen wissen die een ander toestel of een
+  // vorige versie schreef. Eén keer per tornooi per sessie, zodat niet elke bewaring een reeks wisbeurten stuurt.
+  if (!weg && !Object.keys(nu).length && !_spelerTrnOpgeruimd[t.id]) {
+    _spelerTrnOpgeruimd[t.id] = true;
+    try { Object.keys(spelerTornooiRijen(t, ploeg, true)).forEach(gid => { if (!(gid in voor)) fbdb.ref('playerCareer/' + gid + '/rows/' + tid + '/' + t.id).remove().catch(() => {}); }); } catch (e) {}
+  }
+  if (Object.keys(nu).length) delete _spelerTrnOpgeruimd[t.id];
   if (Object.keys(nieuw).length) _spelerTrnGeschreven[t.id] = nieuw; else delete _spelerTrnGeschreven[t.id];
 }
 // Houdt de rijen van deze ene wedstrijd bij: schrijft wat nieuw of gewijzigd is, en wist wat er niet meer

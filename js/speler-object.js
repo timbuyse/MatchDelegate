@@ -683,7 +683,9 @@ function clubVerzoekenHtml(clubId, verzoeken, koppelingen) {
     _clubVerzoeken[tid + '/' + uid] = r;
     // Heeft dit account al een kind? Dan zeg ik het erbij; de clubbeheerder beslist of het er een bij komt.
     const al = Object.keys(koppelingen || {}).filter(gid => ((koppelingen[gid] || {})[uid])).map(gid => (koppelingen[gid][uid] || {}).p).filter(Boolean);
-    rijen.push(`<div class="ts-team-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:8px">
+    // .ml-row: dezelfde donkere kaartachtergrond als de ledenlijst; .ts-team-row alleen is lichtgroen met lichte tekst in
+    // donkere modus (Tim, 29-11-2026: "niet goed leesbaar").
+    rijen.push(`<div class="ts-team-row ml-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:8px">
       <div style="font-size:14px"><b>${esc(r.a || 'Een account')}</b> → <b>${esc(r.p || '')}</b></div>
       <div style="font-size:12px;color:var(--txt2)">Voorgesteld${r.dn ? ' door ' + esc(r.dn) : ''}${r.at ? ' op ' + esc(new Date(r.at).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })) : ''}</div>
       ${al.length ? `<div style="font-size:12px;color:var(--org2)">${icI(IC.warn)} Dit account is al gekoppeld aan ${al.map(esc).join(', ')}.</div>` : ''}
