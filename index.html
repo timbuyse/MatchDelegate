@@ -861,7 +861,9 @@
     body.dark .sd-kaart.sd-groot{background:var(--card)}
     body.dark .sd-door{background:#0f1828;color:var(--txt2)}
     .ts-wrap{min-height:calc(100dvh - var(--credit-h));background:var(--bg);display:flex;flex-direction:column}
-    .ts-hdr{background:url('background_logo.jpg') center/cover no-repeat;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;border-bottom:none;position:relative;overflow:hidden}
+    /* ZWEVENDE KAART (Tim, 29-11-2026: de volle rechthoekige banner oogde in de lichte stand oubollig): marge aan de zijkanten, ronde
+       hoeken en een lichte schaduw, enkel op het ploegkeuzescherm. De andere schermen houden hun .hdr. */
+    .ts-hdr{background:url('background_logo.jpg') center/cover no-repeat;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;border-bottom:none;position:relative;overflow:hidden;margin:12px 14px 0;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
     .ts-hdr::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.5)}
     .ts-hdr>*{position:relative;z-index:1}
     .ts-hdr h1{font-size:20px;font-weight:900}

@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.36
+
+- Ploegkeuzescherm: de kopbalk met het logo is nu een **zwevende kaart** (marge aan de zijkanten, ronde hoeken, lichte schaduw) in plaats van een volle rechthoekige banner, die er in de lichte stand oubollig uitzag. De andere schermen houden voorlopig hun gewone kopbalk.
+
 ## v3.0.35
 
 - Ploegkeuzescherm: bij **één club** staat er geen achtergrondvlak meer rond de clubnaam en de drie delen (in de lichte stand zag dat er vreemd uit); de indeling en ruimte blijven gelijk. Bij **meerdere clubs** krijgt elke club nog wel zijn eigen vlak, zodat ze apart staan.
