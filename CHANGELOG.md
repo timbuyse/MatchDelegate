@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.40
+
+- Op de kaart **Eerstvolgende tornooi** (ploegscherm) is het kaartje "Tornooi" opgemaakt zoals "Competitie" en "Vriendschappelijk" bij een wedstrijd: omlijnd, niet meer donker. Het kaartje met het formaat (bijvoorbeeld "5v5") blijft donker, zoals "8v8" bij een wedstrijd.
+
 ## v3.0.39
 
 - De knop **Beheer** in de kopbalk van het ploegscherm heeft nu het basisgroen van de app (volgt het thema) in plaats van een vaste, feller groen.

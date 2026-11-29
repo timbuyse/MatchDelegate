@@ -7756,7 +7756,7 @@ async function loadHome() {
           <div class="mi-info">
             <div class="mi-opp">${icI(IC.medal)} ${esc(t.name)}</div>
             <div class="mi-date">${team ? '<b>'+esc(team.name)+'</b> · ' : ''}${t.date ? fmtDate(new Date(t.date+'T00:00:00').getTime()) : ''}${t.location ? ' · '+esc(t.location) : ''}</div>
-            ${/* Geen chip "Gepland": de kop "Eerstvolgende tornooi" zegt het al (Tim, 29-11-2026). */ ''}<span class="badge badge-type">Tornooi</span>${t.matchType?`<span class="badge badge-type">${t.matchType}</span>`:''}
+            ${/* Geen chip "Gepland": de kop "Eerstvolgende tornooi" zegt het al (Tim, 29-11-2026). */ ''}<span class="badge badge-kind">Tornooi</span>${t.matchType?`<span class="badge badge-type">${t.matchType}</span>`:''}
           </div>
         </div>`;
       }).join('')
