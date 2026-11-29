@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.19
+
+- Lay-out: de uitklappers (Statistieken, Clubbeheer, het carrièreoverzicht en de inklapbare kaarten in het wedstrijdverslag) hebben een lijnpijltje in plaats van het kleine driehoekje; open wijst omlaag, dicht naar rechts.
+
 ## v3.0.18
 
 - Lay-out: de filterchips op Statistieken en op de spelerspagina staan op één regel (die zijwaarts scrolt als er meer chips zijn dan er passen), in plaats van dat "Competitie" naar een tweede regel viel.
