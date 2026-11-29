@@ -8474,6 +8474,14 @@ function bulkUndoBannerHtml() {
     <button class="btn btn-orgpale btn-sm" style="margin-top:8px;width:100%" onclick="bulkUndo()">Ongedaan maken</button>
     <button class="btn btn-gray btn-sm" style="margin-top:6px;width:100%" onclick="bulkUndoVergeten()">Sluiten</button></div>`;
 }
+// De acties achter "⋯" op het scherm Wedstrijden: [pictogram, tekst, aanroep]. loadMatches vult ze bij elke tekening.
+let _matchesMeer = [];
+function matchesMeerVenster() {
+  if (!_matchesMeer.length) return;
+  openModal(`<h3>Meer</h3>
+    ${_matchesMeer.map(([ic, t, f]) => `<button class="btn btn-pale" style="margin-bottom:8px" onclick="closeModal();${f}">${icI(ic)} ${esc(t)}</button>`).join('')}
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Sluiten</button>`);
+}
 async function loadMatches() {
   // Idem als op het beginscherm: een voor kijkers verborgen geplande wedstrijd valt hier weg.
   const all = (await dbAll()).filter(m => !m.tournamentId && matchZichtbaarVoorMij(m));
@@ -8484,16 +8492,22 @@ async function loadMatches() {
   // "Nieuwe wedstrijd" is de hoofdhandeling en houdt de volle breedte; importeren en meerdere
   // aanpassen zijn bijzaken en staan daaronder naast elkaar (Tim, 23-08-2026). Bij een lege lijst
   // bestaat "meerdere aanpassen" niet en krijgt importeren de hele regel.
-  const nieuwBtn = canManage() ? `<button class="btn btn-org" onclick="newMatch()" style="margin-bottom:8px">${icI(IC.ball)} + Nieuwe wedstrijd</button>` : '';
-  const impBtn = canManage() ? `<button class="btn btn-orgpale btn-sm" style="margin:0" onclick="impStart()">${icI(IC.upload)} Kalender importeren</button>` : '';
-  // Het blad van de trainer inlezen zonder eerst de wedstrijd te openen: de app zoekt ze zelf (psdStartLos).
-  const psdBtn = canManage() ? `<button class="btn btn-orgpale btn-sm" style="margin:0" onclick="psdStartLos()">${icI(IC.clipboard)} Voorbereiding inlezen</button>` : '';
-  const maakBtns = nieuwBtn + (impBtn ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">${impBtn}${psdBtn}</div>` : '');
+  // EEN PRIMAIRE KNOP EN "⋯ MEER" (lay-outronde 29-11-2026): vier knoppen onder elkaar duwden de lijst een half
+  // scherm naar beneden. "+ Nieuwe wedstrijd" blijft staan; Kalender importeren, Voorbereiding inlezen (het blad van
+  // de trainer, psdStartLos) en Meerdere aanpassen zitten achter "⋯", zie matchesMeerVenster. Meerdere aanpassen
+  // bestaat pas bij meer dan één wedstrijd, net als voorheen.
+  _matchesMeer = canManage() ? [
+    [IC.upload, 'Kalender importeren', 'impStart()'],
+    [IC.clipboard, 'Voorbereiding inlezen', 'psdStartLos()'],
+    ...(all.length > 1 ? [[IC.edit, 'Meerdere aanpassen', 'bulkStart()']] : []),
+  ] : [];
+  const nieuwBtn = canManage() ? `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn btn-org" style="flex:1;margin:0" onclick="newMatch()">${icI(IC.ball)} + Nieuwe wedstrijd</button><button class="btn btn-pale" style="width:54px;margin:0;flex:none;font-size:22px;line-height:1" onclick="matchesMeerVenster()" title="Meer" aria-label="Meer acties">⋯</button></div>` : '';
+  const maakBtns = nieuwBtn;
   if (!all.length) {
     // Ook hier stond "tik dan +" terwijl die knop (met de andere twee) enkel voor een beheerder
     // getekend wordt: een kijker kreeg drie handelingen aangeraden die voor hem niet bestaan.
     el.innerHTML = maakBtns + `<div class="empty"><div class="ei">${IC.ball}</div><p>${canManage()
-      ? 'Nog geen wedstrijden.<br>Maak er een aan met <b>+ Nieuwe wedstrijd</b> — of lees de kalender van je reeks in.'
+      ? 'Nog geen wedstrijden.<br>Maak er een aan met <b>+ Nieuwe wedstrijd</b> — of lees de kalender van je reeks in via <b>⋯</b>.'
       : 'Nog geen wedstrijden voor deze ploeg.'}</p></div>`;
     return;
   }
@@ -8551,14 +8565,8 @@ async function loadMatches() {
     bulkBarVerversen();
     return;
   }
-  const bulkBtn = (canManage() && list.length > 1)
-    ? `<button class="btn btn-pale btn-sm" style="margin:0;width:100%" onclick="bulkStart()">${icI(IC.edit)} Meerdere aanpassen</button>` : '';
-  // De twee bijzaken naast elkaar op halve breedte; staat er maar één, dan vult die de regel.
-  // Drie bijzaken: importeren en het blad van de trainer inlezen delen de eerste regel, "meerdere
-  // aanpassen" krijgt er een eigen eronder (op een gsm is een derde knop op een regel te smal).
-  const rijBtns = (impBtn || bulkBtn)
-    ? `<div style="display:grid;grid-template-columns:${impBtn ? '1fr 1fr' : '1fr'};gap:8px;margin-bottom:${bulkBtn ? '8px' : '12px'}">${impBtn}${psdBtn}</div>`
-      + (bulkBtn ? `<div style="margin-bottom:12px">${bulkBtn}</div>` : '') : '';
+  // De drie bijzaken (importeren, voorbereiding inlezen, meerdere aanpassen) zitten achter "⋯" naast de
+  // primaire knop (zie nieuwBtn bovenaan); hier blijft er geen aparte rij voor over.
   // BIJ DE BOND NAKIJKEN (v1.31.0). Op een eigen regel onder de twee bijzaken, en ENKEL wanneer er echt
   // iets na te kijken valt: een niet-afgesloten wedstrijd uit het verleden mét een wedstrijdnummer van
   // de bond. Zonder die voorwaarde staat er een knop die altijd "niets gevonden" antwoordt.
@@ -8569,7 +8577,7 @@ async function loadMatches() {
   const scanBtn = (typeof vvScanZinvol === 'function' && vvScanZinvol(all))
     ? `<button class="btn btn-orgpale btn-sm" style="margin:0 0 12px" onclick="vvScanStart()">${icI(IC.link)} Bij de bond nakijken</button>` : '';
   if (matchesWeergave === 'kalender') {
-    el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + nieuwBtn + (impBtn ? `<div style="margin-bottom:12px">${impBtn}</div>` : '') + scanBtn + filterBar + schakelaar + renderKalender(list);
+    el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + nieuwBtn + scanBtn + filterBar + schakelaar + renderKalender(list);
     return;
   }
   // Het filterteken met de actieve filters ernaast als kaartjes. Zonder filter staat het woord
@@ -8593,7 +8601,7 @@ async function loadMatches() {
         ${matchFilterChipsHtml()}
         ${n ? `<span style="font-size:12px;color:var(--txt2)">${list.length} van ${perPloeg.length}</span>` : ''}
       </div>` : '';
-  el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + nieuwBtn + rijBtns + scanBtn + filterBar + schakelaar + filterBtn + searchBar + `<div id="match-list">${items}</div>`;
+  el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + nieuwBtn + scanBtn + filterBar + schakelaar + filterBtn + searchBar + `<div id="match-list">${items}</div>`;
   if (homeSearch) filterHomeItems(homeSearch);
 }
 let homeSearch = '';

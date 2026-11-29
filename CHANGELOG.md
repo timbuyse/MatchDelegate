@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.21
+
+- Lay-out: het scherm Wedstrijden heeft nog één rij met "+ Nieuwe wedstrijd" en een knop "⋯". Kalender importeren, Voorbereiding inlezen en Meerdere aanpassen zitten achter die knop; de lijst begint daardoor ongeveer 130 pixels hoger. De handleiding is aangepast.
+
 ## v3.0.20
 
 - Lay-out: het vergrootglas voor spelers zoeken staat vast linksonder op het ploegkeuzescherm (met een effen achtergrond en een lichte schaduw) in plaats van midden in de lege ruimte onder "Mijn spelers".

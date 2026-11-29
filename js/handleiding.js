@@ -219,7 +219,7 @@ const HANDLEIDING_PAGINAS = [
     img: 'handleiding/screenshots/24_kalender_importeren.png',
     img2: 'handleiding/screenshots/24b_kalender_lijst.png',
     inhoud: `
-      <p>Staat de kalender van je reeks al ergens klaar, dan hoef je ze niet wedstrijd per wedstrijd in te tikken. Ga naar <b>Wedstrijden</b> en tik op <b>'Kalender importeren'</b>. Er zijn twee wegen: rechtstreeks bij de voetbalbond, of uit een bestand.</p>
+      <p>Staat de kalender van je reeks al ergens klaar, dan hoef je ze niet wedstrijd per wedstrijd in te tikken. Ga naar <b>Wedstrijden</b>, tik naast <b>'+ Nieuwe wedstrijd'</b> op <b>'⋯'</b> en kies <b>'Kalender importeren'</b>. Er zijn twee wegen: rechtstreeks bij de voetbalbond, of uit een bestand.</p>
       <div class="sec">Rechtstreeks bij de voetbalbond</div>
       <p>De snelste weg, en je hoeft niets te downloaden. Elke ploeg wordt <b>één keer</b> aan haar ploeg bij de bond gekoppeld, en daarna haalt de app de kalender zelf op — het volledige seizoen, altijd de actuele versie.</p>
       <p><b>Dat koppelen doet de clubbeheerder</b>, voor de hele club in één beweging. Het is geen instelling per ploeg: net als de clubnaam en het clublogo hoort ze bij de club, en zo hoeven twintig ploegbeheerders niet elk hetzelfde clubnummer op te zoeken. Ben je zelf geen clubbeheerder en is je ploeg nog niet gekoppeld, dan zegt het importscherm dat — vraag het aan wie je club beheert.</p>
@@ -256,7 +256,7 @@ const HANDLEIDING_PAGINAS = [
     titel: 'Meerdere wedstrijden aanpassen',
     img: 'handleiding/screenshots/25_meerdere_aanpassen.png',
     inhoud: `
-      <p>Moet bij tien wedstrijden hetzelfde veranderen — bijvoorbeeld het ploeg-label van <b>'B'</b> naar <b>'Zwart'</b> — dan hoef je die niet één per één te openen. Ga naar <b>Wedstrijden</b> en tik op <b>'Meerdere aanpassen'</b>.</p>
+      <p>Moet bij tien wedstrijden hetzelfde veranderen — bijvoorbeeld het ploeg-label van <b>'B'</b> naar <b>'Zwart'</b> — dan hoef je die niet één per één te openen. Ga naar <b>Wedstrijden</b>, tik naast <b>'+ Nieuwe wedstrijd'</b> op <b>'⋯'</b> en kies <b>'Meerdere aanpassen'</b>.</p>
       <ol class="hdl-list">
         <li><b>Zoek eerst</b> in de zoekbalk om je lijst korter te maken, bijvoorbeeld op de tegenstander of het label.</li>
         <li><b>Vink aan</b> welke wedstrijden mee moeten. <b>'Alles in de lijst'</b> volgt je zoekterm, dus wat je weggefilterd hebt, wordt ook niet aangevinkt.</li>
@@ -461,7 +461,7 @@ const HANDLEIDING_PAGINAS = [
         anders met de hand intikt: wie meegaat, wie start, waar iedereen staat, en hoe de ploeg er bij elk
         volgend moment hoort te staan. Dat blad kan je inlezen in plaats van alles over te tikken.</p>
       <div class="sec">Eerst het blad, dan de wedstrijd</div>
-      <p>Op het scherm <b>Wedstrijden</b> staat <b>'Voorbereiding inlezen'</b>. Kies de PDF en de app zoekt zelf
+      <p>Op het scherm <b>Wedstrijden</b> vind je <b>'Voorbereiding inlezen'</b> achter de knop <b>'⋯'</b> naast <b>'+ Nieuwe wedstrijd'</b>. Kies de PDF en de app zoekt zelf
         de wedstrijd erbij, op de datum en de tegenstander in de kop van het blad. Past er maar één wedstrijd,
         dan ga je meteen naar het voorstel; past er niets of meer dan één, dan kies je zelf. Alleen geplande
         wedstrijden van de ploeg waarin je zit komen in aanmerking.</p>
