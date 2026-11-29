@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.39
+
+- De knop **Beheer** in de kopbalk van het ploegscherm heeft nu het basisgroen van de app (volgt het thema) in plaats van een vaste, feller groen.
+
 ## v3.0.38
 
 - Op een **laptopscherm** is de zwevende kopbalk even breed als de pagina eronder (460 px op het ploegkeuzescherm, 568 px op de andere schermen), en de onderbalk op het ploegkeuzescherm ook. Op een telefoon verandert er niets.
