@@ -61,7 +61,7 @@ function carriereSpelerHtml(gid, link, rijenPerPloeg) {
   const totaal = { mp: 0, g: 0, a: 0, ms: 0 };
   let html = '';
   Object.keys(perSeizoen).sort().reverse().forEach(s => {
-    html += `<div style="font-weight:800;margin:14px 2px 6px">Seizoen ${esc(s)}</div>`;
+    html += `<div class="sec-sez">Seizoen ${esc(s)}</div>`;
     Object.keys(perSeizoen[s]).sort().forEach(t => {
       const l = perSeizoen[s][t].slice().sort((a, b) => (b.d || '').localeCompare(a.d || ''));
       const gesp = l.filter(r => (r.ms || 0) > 0).length;

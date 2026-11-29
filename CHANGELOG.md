@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.17
+
+- Lay-out: consistente kopstijlen. Kopjes in hoofdletters zijn overal 12px / gewicht 700 (ook "Vandaag in mijn club" en de uitklappers), ploeg- en clubnamen 18px / 700, grote cijfers 800, rangnummers 700. De seizoenskoppen op het carrièreoverzicht zijn nu grijze hoofdletters zoals de andere kopjes.
+
 ## v3.0.16
 
 - Lay-out: knoppen en invoervelden gebruiken hetzelfde lettertype als de rest van de app (voorheen Arial).
