@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.20
+
+- Lay-out: het vergrootglas voor spelers zoeken staat vast linksonder op het ploegkeuzescherm (met een effen achtergrond en een lichte schaduw) in plaats van midden in de lege ruimte onder "Mijn spelers".
+
 ## v3.0.19
 
 - Lay-out: de uitklappers (Statistieken, Clubbeheer, het carrièreoverzicht en de inklapbare kaarten in het wedstrijdverslag) hebben een lijnpijltje in plaats van het kleine driehoekje; open wijst omlaag, dicht naar rechts.
