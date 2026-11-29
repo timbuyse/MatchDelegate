@@ -5554,7 +5554,10 @@ function renderTeamSelect() {
         ${/* Dezelfde compacte kaart als Vandaag en Mijn ploegen (Tim, 29-11-2026), per kind één. */ ''}
         ${links.map(([gid, l]) => `<div class="ts-team-row kl kl-spelers" onclick="openMijnSpeler('${jsq(gid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span><span class="ts-role viewer">Carrière bekijken</span></span><span class="ts-pijl">›</span></div>`).join('')}`;
         })();
-        if (bovenKop) return kader(bovenKop + speeldag + ploegKop + teamRows + spelers) + losse;
+        // Het VLAK rond een club enkel bij meerdere clubs (Tim, 29-11-2026: in de lichte stand "wat vreemd" bij één club): één club
+        // krijgt dezelfde indeling en ruimte, maar zonder achtergrond (klasse 'enkel'). Staat er ook een club zonder ploeg onder
+        // (losse), dan zijn het er twee en krijgt de eerste het vlak wel.
+        if (bovenKop) return `<div class="ts-club-kader${losse ? '' : ' enkel'}">${bovenKop + speeldag + ploegKop + teamRows + spelers}</div>` + losse;
         return speeldag + ploegKop + teamRows + spelers + losse;
       })()}
       ${/* ZOEKEN NAAR EEN SPELER (v3.0.7): enkel een klein vergrootglas onderaan, voor wie ergens beheert (zie

@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.35
+
+- Ploegkeuzescherm: bij **één club** staat er geen achtergrondvlak meer rond de clubnaam en de drie delen (in de lichte stand zag dat er vreemd uit); de indeling en ruimte blijven gelijk. Bij **meerdere clubs** krijgt elke club nog wel zijn eigen vlak, zodat ze apart staan.
+
 ## v3.0.34
 
 - Ploegkeuzescherm: **meer ruimte tussen de delen** (Vandaag in mijn club, Mijn ploegen, Mijn spelers) en het **lijntje rond het clubkader is weg**; alleen een lichte tint blijft.
