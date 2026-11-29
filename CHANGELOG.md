@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.37
+
+- De **zwevende kopbalk** (marge, ronde hoeken, lichte schaduw) staat nu op alle schermen, niet alleen op het ploegkeuzescherm. Het **logo** op het ploegkeuzescherm heeft hetzelfde formaat en dezelfde plek als op de ploegschermen, zodat het niet meer verspringt.
+- Het ploegkeuzescherm heeft een **zwevende balk onderaan**: links het zoeksymbool (enkel voor wie mag zoeken), in het midden de voettekst, rechts een **vraagteken** met een menu: Handleiding, Wat is er nieuw en "Vraag of opmerking mailen" (de mail krijgt versie, rol en toestel mee). De losse ronde zoekknop en de voetregel op dit scherm zijn daarvoor weggehaald. De handleiding is aangepast.
+
 ## v3.0.36
 
 - Ploegkeuzescherm: de kopbalk met het logo is nu een **zwevende kaart** (marge aan de zijkanten, ronde hoeken, lichte schaduw) in plaats van een volle rechthoekige banner, die er in de lichte stand oubollig uitzag. De andere schermen houden voorlopig hun gewone kopbalk.

@@ -2006,14 +2006,15 @@ async function doRestore(mode) {
   }
 }
 // Opent de mailapp met een voorgevuld probleemrapport (versie, rol, ploeg, toestel).
-function reportProblem() {
+function reportProblem(soort) {
+  const vraag = soort === 'vraag';   // vanuit het vraagteken op het ploegkeuzescherm: een vraag of opmerking
   const role = isOwner ? 'Eigenaar' : isClubAdmin ? 'Clubbeheerder' : isAdmin ? 'Ploegbeheerder' : isGuest ? 'Gast' : currentUser ? 'Kijker' : 'Niet aangemeld';
   const club = getClubName() || '';
-  const subject = `MatchDelegate v${APP_VERSION} — probleem melden`;
+  const subject = `MatchDelegate v${APP_VERSION} — ${vraag ? 'vraag of opmerking' : 'probleem melden'}`;
   const infoLines = [`Versie: ${APP_VERSION}`, `Rol: ${role}`];
   if (club) infoLines.push(`Ploeg: ${club}`);
   infoLines.push(`Toestel: ${navigator.userAgent}`);
-  const body = ['Beschrijf hieronder wat er misliep:', '', '', '---', ...infoLines].join('\n');
+  const body = [vraag ? 'Stel hieronder je vraag of laat je opmerking achter:' : 'Beschrijf hieronder wat er misliep:', '', '', '---', ...infoLines].join('\n');
   window.location.href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 

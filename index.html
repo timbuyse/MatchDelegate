@@ -38,8 +38,8 @@
        tekst ernaast. Klassen die zelf een lettertype kiezen blijven winnen (klasse weegt zwaarder dan dit). */
     button,input,select,textarea{font-family:inherit}
     /* Header */
-    .hdr{background:url('background_logo.jpg') center/cover no-repeat;color:#fff;padding:14px 20px;min-height:80px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.4);border-bottom:none;position:relative;box-sizing:border-box}
-    .hdr::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:0;pointer-events:none}
+    .hdr{background:url('background_logo.jpg') center/cover no-repeat;color:#fff;padding:14px 20px;min-height:80px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 6px 18px rgba(0,0,0,.18);border-bottom:none;position:relative;box-sizing:border-box;margin:12px 14px 0;border-radius:18px}
+    .hdr::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:0;pointer-events:none;border-radius:inherit}
     .hdr>*{position:relative;z-index:1}
     .hdr h1{font-size:17px;font-weight:700;flex:1}
     .hdr-sub{font-size:12px;opacity:.7}
@@ -863,14 +863,14 @@
     .ts-wrap{min-height:calc(100dvh - var(--credit-h));background:var(--bg);display:flex;flex-direction:column}
     /* ZWEVENDE KAART (Tim, 29-11-2026: de volle rechthoekige banner oogde in de lichte stand oubollig): marge aan de zijkanten, ronde
        hoeken en een lichte schaduw, enkel op het ploegkeuzescherm. De andere schermen houden hun .hdr. */
-    .ts-hdr{background:url('background_logo.jpg') center/cover no-repeat;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;border-bottom:none;position:relative;overflow:hidden;margin:12px 14px 0;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+    .ts-hdr{background:url('background_logo.jpg') center/cover no-repeat;color:#fff;padding:14px 20px;min-height:80px;box-sizing:border-box;display:flex;align-items:center;gap:10px;border-bottom:none;position:relative;overflow:hidden;margin:12px 14px 0;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
     .ts-hdr::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.5)}
     .ts-hdr>*{position:relative;z-index:1}
     .ts-hdr h1{font-size:20px;font-weight:900}
-    .ts-logo{height:52px;width:auto;object-fit:contain;flex-shrink:0}
+    .ts-logo{height:44px;width:44px;object-fit:contain;flex-shrink:0}
     .ts-hdr-text{display:flex;flex-direction:column;text-align:left;flex:1}
     .ts-hdr-name{font-size:18px;font-weight:900;color:#fff;letter-spacing:1.5px;font-variant:small-caps;line-height:1.1}
-    .ts-hdr p{font-size:12px;color:rgba(255,255,255,.6);margin:2px 0 0}
+    .ts-hdr p{font-size:12px;color:#fff;opacity:.7;margin:2px 0 0}
     .ts-content{padding:20px;max-width:500px;margin:0 auto;width:100%}
     /* DE LICHTGROENE TINT HOORT BIJ DE PLOEG (Tim, 03-10-2026: "ik vond die lichte kleur bij die
        clubs wel iets hebben, kunnen we dat niet bij de ploeg gebruiken"). Ze stond op de clubbalk,
@@ -920,6 +920,19 @@
     .ts-club-kader #speeldag-blok .sec,.ts-club-kader>.sec{margin-top:26px!important}
     .ts-club-kader>div[style*="margin:14px 0 8px"]{margin-top:26px!important}
     .ts-club-kader>div[style*="margin:14px 0 6px"]{margin-top:8px!important}
+    /* DE ZWEVENDE ONDERBALK van het ploegkeuzescherm (Tim, 29-11-2026): zoeken, de voettekst en een vraagteken-menu (handleiding,
+       wat is er nieuw, een vraag mailen). Vervangt de losse ronde zoekknop en de voetregel op dit scherm. */
+    .ts-wrap .ts-content{padding-bottom:100px}
+    .ob-bar{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:472px;margin:0 auto;height:52px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.14);display:flex;align-items:center;gap:10px;padding:0 8px;z-index:50}
+    .ob-tekst{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--txt2);line-height:1.25}
+    .ob-tekst b{color:var(--txt)}
+    .ob-tekst a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+    .ob-rond{width:36px;height:36px;border-radius:50%;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:17px;font-weight:800;cursor:pointer;padding:0;font-family:inherit}
+    .ob-leeg{visibility:hidden}
+    .ob-wolk{position:fixed;inset:0;z-index:60;background:transparent}
+    .ob-menu{position:absolute;right:max(14px,calc(50vw - 236px));bottom:calc(76px + env(safe-area-inset-bottom));min-width:240px;background:var(--card);border:1px solid var(--bdr);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.22);padding:6px}
+    .ob-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;font-size:14px;font-weight:600;color:var(--txt);background:none;border:none;border-radius:10px;cursor:pointer;text-align:left;font-family:inherit}
+    .ob-item:active{background:var(--bg)}
     .ts-team-row.kl .ts-name{font-size:13.5px}
     .ts-team-row.kl .ts-role{font-size:10.5px;margin-top:1px}
     .ts-team-row.kl .ts-pijl{font-size:18px}

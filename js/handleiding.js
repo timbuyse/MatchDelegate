@@ -134,6 +134,8 @@ const HANDLEIDING_PAGINAS = [
       <div class="sec">Een ploeg verlaten</div>
       <p>Volg je een ploeg niet meer? Ga naar <b>Instellingen → Ploegen die ik volg</b> en tik bij de ploeg op <b>'Verlaten'</b>. Ze verdwijnt uit je lijst. Later opnieuw volgen kan met een uitnodiging.</p>
       <p class="hdl-tip">Ben je aan een speler van die ploeg gekoppeld, dan blijft zijn <b>carrière zichtbaar</b> bij 'Mijn spelers', ook als je de ploeg verlaat. Is zijn carrière nog niet apart bewaard, dan laat de app je de ploeg nog niet verlaten en zegt waarom: vraag het dan aan de clubbeheerder. Beheerders verlaten een ploeg niet op deze manier.</p>
+      <div class="sec">De balk onderaan</div>
+      <p>Onderaan 'Mijn ploegen' zweeft een balk. Het <b>vraagteken</b> rechts opent een klein menu: de <b>Handleiding</b>, <b>Wat is er nieuw</b> en <b>Vraag of opmerking mailen</b> (een mail naar ons, met je versie en rol al erbij). Het <b>vergrootglas</b> links, om een speler te zoeken, staat er alleen voor wie ergens beheert.</p>
       <div class="sec">Waar de app opent</div>
       <p>De app opent standaard op <b>'Mijn ploegen'</b>: je ploegen, wat er vandaag speelt en je spelers. Het <b>huisje</b> rechtsboven brengt je er op elk scherm naartoe terug. Liever rechtstreeks in je laatste ploeg? Kies dan bij <b>Instellingen → Opstarten</b> voor <b>'Mijn laatste ploeg'</b>; het huisje brengt je dan naar het startscherm van die ploeg. Die keuze geldt enkel op dit toestel.</p>
       <div class="sec">Live wedstrijd bekijken</div>

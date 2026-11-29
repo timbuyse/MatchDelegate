@@ -5354,6 +5354,30 @@ function renderLiveSpeeldag() {
       <div id="livespeeldag-content">${speeldagVolledigHtml() || `<div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div>`}</div></div>`;
 }
 
+// ===================== DE ZWEVENDE ONDERBALK (ploegkeuzescherm) =====================
+// Links het zoeksymbool (enkel wie mag zoeken, zie magSpelerZoeken), in het midden de voettekst, rechts een vraagteken met een
+// klein menu: handleiding, wat is er nieuw (niet voor een gast) en een vraag mailen. Het menu is een DOM-schakelaar en geen
+// toestand: een nieuwe tekening van het scherm sluit het gewoon.
+function onderbalkHtml() {
+  const zoek = (typeof magSpelerZoeken === 'function' && magSpelerZoeken())
+    ? `<button type="button" class="ob-rond" onclick="spelerZoekVenster()" title="Zoek een speler" aria-label="Zoek een speler">${icI(IC.search)}</button>`
+    : '<span class="ob-rond ob-leeg" aria-hidden="true"></span>';
+  const item = (icoon, tekst, actie) => `<button type="button" class="ob-item" onclick="onderbalkMenu();${actie}">${icI(icoon)} ${tekst}</button>`;
+  return `<div class="ob-bar">${zoek}
+      <span class="ob-tekst"><a href="https://matchdelegate.be" target="_blank" rel="noopener">MatchDelegate</a> · App created by <b>Tim Buyse</b></span>
+      <button type="button" class="ob-rond" onclick="onderbalkMenu()" title="Hulp en contact" aria-label="Hulp en contact" aria-haspopup="true">?</button>
+    </div>
+    <div id="ob-wolk" class="ob-wolk" style="display:none" onclick="onderbalkMenu()"><div class="ob-menu" onclick="event.stopPropagation()">
+      ${item(IC.clipboard, 'Handleiding', "go('handleiding')")}
+      ${isGuest ? '' : item(IC.medal, 'Wat is er nieuw', "go('nieuws')")}
+      ${item(IC.mail, 'Vraag of opmerking mailen', "reportProblem('vraag')")}
+    </div></div>`;
+}
+function onderbalkMenu() {
+  const w = document.getElementById('ob-wolk'); if (!w) return;
+  w.style.display = w.style.display === 'none' ? 'block' : 'none';
+}
+
 // ===================== TEAM SELECT VIEW =====================
 function renderTeamSelect() {
   // "Wat is er nieuw" ook hier (v3.0): de app opent nu op dit scherm, dus wie pas in een ploeg komt zou de
@@ -5562,7 +5586,7 @@ function renderTeamSelect() {
       })()}
       ${/* ZOEKEN NAAR EEN SPELER (v3.0.7): enkel een klein vergrootglas onderaan, voor wie ergens beheert (zie
             magSpelerZoeken in speler-object.js). Het zoeken zelf gebeurt in een venster, zodat dit scherm rustig blijft. */ ''}
-      ${typeof spelerZoekKnopHtml === 'function' ? spelerZoekKnopHtml() : ''}
+      ${onderbalkHtml()}
       ${/* Voor de eigenaar staat de ingang nu als kroontje bovenaan (zie de kopregel hierboven), dus
            hier blijft enkel het geval waarin er nog géén eigenaar is: dat is de claim, en die heeft
            zijn uitleg nodig. `showAppBeheer` is `!ownerUid || isOwner` — de eigenaar valt er hier dus
@@ -6874,7 +6898,8 @@ window.addEventListener('popstate', async e => {
 // dezelfde HTML als vóór de handleiding overgeslagen worden en bleef die pagina staan.
 let _laatsteHtml = null;
 function render() {
-  const html = views[view]() + '<div class="credit"><a href="https://matchdelegate.be" target="_blank" rel="noopener">MatchDelegate</a> · App created by <b>Tim Buyse</b></div>';
+  // Op het ploegkeuzescherm staat de voettekst in de zwevende onderbalk (onderbalkHtml), niet meer als losse regel.
+  const html = views[view]() + (view === 'teamselect' ? '' : '<div class="credit"><a href="https://matchdelegate.be" target="_blank" rel="noopener">MatchDelegate</a> · App created by <b>Tim Buyse</b></div>');
   if (html === _laatsteHtml) return;
   _laatsteHtml = html;
   document.getElementById('app').innerHTML = html;
