@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.38
+
+- Op een **laptopscherm** is de zwevende kopbalk even breed als de pagina eronder (460 px op het ploegkeuzescherm, 568 px op de andere schermen), en de onderbalk op het ploegkeuzescherm ook. Op een telefoon verandert er niets.
+
 ## v3.0.37
 
 - De **zwevende kopbalk** (marge, ronde hoeken, lichte schaduw) staat nu op alle schermen, niet alleen op het ploegkeuzescherm. Het **logo** op het ploegkeuzescherm heeft hetzelfde formaat en dezelfde plek als op de ploegschermen, zodat het niet meer verspringt.
