@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.12
+
+- Carrièreoverzicht van een speler: de ploegkaarten per seizoen hebben een pijltje en de regel "Tik om de N wedstrijden te zien"; de eerste kaart staat open.
+- Per wedstrijd staan stand, minuten en doelpunten/assists in vaste kolommen, zodat de stand altijd onder elkaar staat. Assists krijgen het pijltje en staan klein onder de doelpunten. De stand kleurt groen bij winst en rood bij verlies.
+- Een beheerder ziet op het wedstrijdtabblad van een lopende wedstrijd wie anders de wedstrijd bijhoudt.
+
 ## v3.0.11
 
 - Een kijker ziet op het live-scherm wie de wedstrijd bijhoudt ("Wordt bijgehouden door …").

@@ -37,6 +37,20 @@ function renderMijnSpelers() {
   <div class="content" id="mijnspelers-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
 }
 function _carriereSeizoen(d) { return (typeof seasonOf === 'function') ? seasonOf({ date: d }) : 'Onbekend'; }
+// WIE WON, DUIDELIJK (Tim, 29-11-2026): enkel de stand kleurt (groen bij winst, rood bij verlies, gelijk blijft
+// zwart, zoals overal in de app, zie resultaatKleur). Een eerste versie had er ook een W/G/V-bolletje vooraan bij,
+// maar dat was te veel kleur en is weer weggehaald.
+// DE KOLOMMEN STAAN VAST (zelfde dag): stand, minuten, doelpunten en assists hebben elk een eigen kolom (.carr-rij in
+// index.html), ook als een cel leeg is. Anders sprong de stand heen en weer naargelang er een doelpunt bij stond.
+// De bron is het veld `r` van de rij — dat komt uit matchResultaat, dus een gewonnen strafschoppenreeks is
+// daar al een W. Een oudere rij zonder `r` maar mét stand rekent het hier uit; zonder stand: geen bolletje.
+// Of het een winst na strafschoppen was, staat niet in de rij en kan hier dus niet getoond worden.
+function carriereRes(r) {
+  if (r.r === 'W' || r.r === 'G' || r.r === 'V') return r.r;
+  if (r.u == null || r.v == null) return '';
+  return r.u > r.v ? 'W' : r.u < r.v ? 'V' : 'G';
+}
+function carriereKleur(res) { return res === 'W' ? 'var(--grn)' : res === 'V' ? 'var(--rd)' : 'inherit'; }
 function carriereSpelerHtml(gid, link, rijenPerPloeg) {
   const rijen = [];
   Object.keys(rijenPerPloeg || {}).forEach(tid => Object.keys(rijenPerPloeg[tid] || {}).forEach(mid => rijen.push(Object.assign({ tid, mid }, rijenPerPloeg[tid][mid]))));
@@ -54,9 +68,14 @@ function carriereSpelerHtml(gid, link, rijenPerPloeg) {
       const g = l.reduce((x, r) => x + (r.g || 0), 0), a = l.reduce((x, r) => x + (r.a || 0), 0), ms = l.reduce((x, r) => x + (r.ms || 0), 0);
       const w = l.filter(r => r.r === 'W').length, gl = l.filter(r => r.r === 'G').length, v = l.filter(r => r.r === 'V').length;
       totaal.mp += gesp; totaal.g += g; totaal.a += a; totaal.ms += ms;
-      html += `<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer;display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(t)}</b><span style="color:var(--txt2);font-size:13px">${gesp} gespeeld${g ? ` · ${g} ${icI(IC.ball)}` : ''}${a ? ` · ${a} ${icI(IC.assist)}` : ''}</span></summary>
+      // DUIDELIJK DAT JE KAN OPENKLAPPEN (Tim, 29-11-2026). De kaart was een <details> met een flex-kop, en die
+      // verbergt het standaardpijltje: niets zei dat er wedstrijden achter zaten. Nu een pijltje rechts (zelfde
+      // vorm als de andere uitklappers, zie .carr-acc in index.html), een regeltje "Tik om de N wedstrijden te
+      // zien" zolang de kaart dicht is, en de eerste kaart staat open als voorbeeld.
+      const eerste = !html.includes('carr-acc');
+      html += `<details class="card carr-acc" style="margin-bottom:8px"${eerste ? ' open' : ''}><summary><span style="flex:1;min-width:0"><b>${esc(t)}</b><span class="carr-hint">Tik om de ${l.length} ${l.length === 1 ? 'wedstrijd' : 'wedstrijden'} te zien</span></span><span style="color:var(--txt2);font-size:13px">${gesp} gespeeld${g ? ` · ${g} ${icI(IC.ball)}` : ''}${a ? ` · ${a} ${icI(IC.assist)}` : ''}</span></summary>
         <div style="font-size:12px;color:var(--txt2);margin:8px 0">${Math.round(ms / 60000)}' speeltijd · ${w} winst · ${gl} gelijk · ${v} verlies</div>
-        ${l.map(r => `<div class="stat-row"><span style="flex:1">${esc(fmtDateShortCarriere(r.d))} · ${esc(r.o || '—')}${r.gast ? ' <small style="color:var(--txt2)">(gast)</small>' : ''}</span><span style="font-weight:800;margin-right:8px">${r.u == null ? '—' : esc(r.u + '-' + r.v)}</span><span style="color:var(--txt2);font-size:13px">${Math.round((r.ms || 0) / 60000)}'${r.g ? ` · ${r.g} ${icI(IC.ball)}` : ''}</span></div>`).join('')}
+        ${l.map(r => { const res = carriereRes(r); return `<div class="stat-row carr-rij"><span class="carr-wie">${esc(fmtDateShortCarriere(r.d).slice(0, 5))} ·${esc(r.o || '—')}${r.gast ? ' <small style="color:var(--txt2)">(gast)</small>' : ''}</span><span class="carr-stand" style="color:${carriereKleur(res)}">${r.u == null ? '—' : esc(r.u + '-' + r.v)}</span><span class="carr-kol">${Math.round((r.ms || 0) / 60000)}'</span><span class="carr-ga">${r.g ? `<span>${r.g} ${icI(IC.ball)}</span>` : ''}${r.a ? `<span>${r.a} ${icI(IC.assist)}</span>` : ''}</span></div>`; }).join('')}
       </details>`;
     });
   });

@@ -57,6 +57,11 @@ function timerKaartHtml(m, dots, gepauzeerd) {
 // afgelopen wedstrijd is "bijgehouden door" geen nieuws meer en staat "laatst bewerkt" al op het verslag.
 function bijhouderRegelHtml(m) {
   if (!m || m.status !== 'live' || !m.updatedByNaam) return '';
+  // OOK VOOR EEN BEHEERDER (Tim, 29-11-2026), maar enkel wanneer het iemand ANDERS is: zit jij zelf aan het
+  // bijhouden, dan is "bijgehouden door jou" ruis op een scherm dat al vol staat. Zo zie je meteen dat een
+  // collega ook bezig is, naast de waarschuwing die dat al meldt bij een tegelijkse bewerking.
+  if (typeof canLive === 'function' && canLive()
+      && (!m.updatedBy || (typeof currentUser !== 'undefined' && currentUser && m.updatedBy === currentUser.uid))) return '';
   return `<div class="sb-info" style="margin-top:2px">${icI(IC.eye)} Wordt bijgehouden door <b>${esc(m.updatedByNaam)}</b></div>`;
 }
 function renderLive() {
@@ -147,6 +152,7 @@ function renderLive() {
         <div class="sb-teams"><span>${esc(isAway(match)?match.opponent:tName(match))}</span><span>${esc(isAway(match)?tName(match):match.opponent)}</span></div>
         <div class="sb-score">${scoreHtml(match,'us')}</div>
         <div class="sb-info">${statusLine}</div>
+        ${bijhouderRegelHtml(match)}
       </div>
       ${timerKaartHtml(match, dots, isPaused)}
       ${(!isDone && !ro) ? `<div class="qctrl">
