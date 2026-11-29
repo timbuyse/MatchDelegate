@@ -5530,7 +5530,7 @@ function renderTeamSelect() {
             kop staat er dan niet; de lege lijst zegt zelf al wat je te doen staat. */ ''}
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
         <div class="sec" style="margin:0;flex:1;min-width:0">${teamIds.length > 0 ? 'Mijn ploegen' : ''}</div>
-        <button class="btn btn-gray btn-sm" style="width:auto;margin:0;padding:6px 12px;flex-shrink:0" onclick="showJoinTeamModal()">+ Ploeg volgen</button>
+        <button class="btn btn-gray btn-sm" style="width:auto;margin:0;padding:3px 10px;min-height:28px;font-size:12px;flex-shrink:0" onclick="showJoinTeamModal()">+ Ploeg volgen</button>
       </div>
       ${teamRows}
       ${(() => {
