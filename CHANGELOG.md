@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.23
+
+- Ploegkeuzescherm: de clubnaam staat in de tekstkleur (wit in donker) en eronder staat "✎ Clubbeheerder" in groen, net als "✎ Ploegbeheerder" bij een ploegkaart. Voorheen stond er "Club beheren" en de naam in groen.
+
 ## v3.0.22
 
 - Kleur: het basisgroen van de app is het donkerdere **#278247** (licht én donker), i.p.v. #2f9e57. Een ploeg met een eigen hoofdkleur houdt die; alleen het oude standaardgroen schuift mee. Het synchronisatiebolletje, de groene melding en de doelpuntmelding gebruiken dit basisgroen.

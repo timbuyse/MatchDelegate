@@ -881,15 +881,17 @@
        bovendien het felste vlak van de hele pagina — lichtgroen op een donker scherm — terwijl de
        ploegrij daar donker is. Daarom een eigen klasse met een donkere tegenhanger. */
     .ts-clubbalk{display:flex;align-items:center;gap:9px;margin:14px 0 6px;padding:8px 12px;background:var(--card);border-radius:10px;cursor:pointer}
-    .ts-club-naam{display:block;font-size:12px;font-weight:700;color:var(--grn2);text-transform:uppercase;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .ts-club-sub{display:block;font-size:11.5px;font-weight:600;color:var(--grn2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    /* De clubnaam in de tekstkleur (wit in donker) en de rol "✎ Clubbeheerder" eronder in groen, net als "✎ Ploegbeheerder"
+       bij een ploegkaart (Tim, 29-11-2026). */
+    .ts-club-naam{display:block;font-size:12px;font-weight:700;color:var(--txt);text-transform:uppercase;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ts-club-sub{display:block;font-size:11.5px;font-weight:700;color:var(--grn2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* Een kop zonder club die je beheert: dan is het enkel een label, geen ingang. */
     .ts-club-naam.kaal{color:var(--txt2)}
     /* Geen eigen donkere tint meer: var(--card) kantelt zelf mee, en dat is precies het vlak van het
        live-kader erboven (Tim, 03-10-2026: "achtergrond van de clubnaamkaart zou idem moeten zijn aan
        achtergrond live kaart"). */
-    /* Clubnaam op het ploegkeuzescherm in donkere modus: het basisgroen (Tim, 29-11-2026), niet meer het lichte pastelgroen. */
-    body.dark .ts-clubbalk .ts-club-naam,body.dark .ts-clubbalk .ts-club-sub{color:var(--grn)}
+    /* De rol onder de clubnaam in donkere modus: het basisgroen (Tim, 29-11-2026), niet meer het lichte pastelgroen. */
+    body.dark .ts-clubbalk .ts-club-sub{color:var(--grn)}
     /* De ploegkaartjes op het ploegkeuzescherm (data-team-id) hebben een turkooizen rand (Tim, 29-11-2026), zoals de
        gespeelde wedstrijden; de andere .ts-team-row-rijen in de app houden hun groene rand. */
     .ts-team-row[data-team-id]{border-left-color:var(--tel)}

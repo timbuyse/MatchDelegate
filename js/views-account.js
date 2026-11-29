@@ -5419,11 +5419,12 @@ function renderTeamSelect() {
     if (mag) clubKoppen[cid] = true;
     // GEEN PIJLTJE MEER OP DE CLUBBALK (Tim, 02-10-2026: "dat pijltje bij die clubs zelf weg, er staat
     // al beheren onder"). Het pijltje staat nu bij de ploeg, waar de tik hoort te landen; hier zegt
-    // het woord 'Club beheren' al genoeg. De balk is ook smaller: ze is een kop boven je ploegen, geen
+    // het woord 'Club beheren' al genoeg (sinds 29-11-2026 staat er "✎ Clubbeheerder", zoals "✎ Ploegbeheerder"
+    // bij een ploegkaart). De balk is ook smaller: ze is een kop boven je ploegen, geen
     // tweede ploeg.
     const binnen = `${logo ? `<img src="${logo}" alt="" style="width:24px;height:24px;object-fit:contain;border-radius:5px;flex-shrink:0">` : ''}
       <span style="flex:1;min-width:0"><span class="ts-club-naam${mag ? '' : ' kaal'}">${esc(cn)}</span>
-      ${mag ? `<span class="ts-club-sub">Club beheren</span>` : ''}</span>`;
+      ${mag ? `<span class="ts-club-sub">${icI(IC.edit)} Clubbeheerder</span>` : ''}</span>`;
     return mag
       ? `<div class="ts-clubbalk" onclick="naarClubbeheer('${cid}','teamselect')">${binnen}</div>`
       : `<div style="display:flex;align-items:center;gap:8px;margin:14px 0 6px">${binnen}</div>`;
@@ -5437,7 +5438,7 @@ function renderTeamSelect() {
   const losseClubBalk = cid => `<div class="ts-clubbalk" onclick="naarClubbeheer('${cid}','teamselect')">
       ${clubLogoCache[cid] ? `<img src="${clubLogoCache[cid]}" alt="" style="width:24px;height:24px;object-fit:contain;border-radius:5px;flex-shrink:0">` : ''}
       <span style="flex:1;min-width:0"><span class="ts-club-naam">${esc(clubNaamCache[cid] || 'Club')}</span>
-      <span class="ts-club-sub">Club beheren${clubNaamCache[cid] ? '' : '…'}</span></span>
+      <span class="ts-club-sub">${icI(IC.edit)} Clubbeheerder${clubNaamCache[cid] ? '' : '…'}</span></span>
     </div>`;
   const teamRowHtml = id => {
     const role = userTeams[id];
