@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.41
+
+- Op de kaart **Eerstvolgende tornooi** staat de **locatie op een eigen regel**, onder de ploeg en de datum, zodat een lang adres de datumregel niet meer afbreekt. Heeft het tornooi geen locatie, dan blijft die regel weg.
+
 ## v3.0.40
 
 - Op de kaart **Eerstvolgende tornooi** (ploegscherm) is het kaartje "Tornooi" opgemaakt zoals "Competitie" en "Vriendschappelijk" bij een wedstrijd: omlijnd, niet meer donker. Het kaartje met het formaat (bijvoorbeeld "5v5") blijft donker, zoals "8v8" bij een wedstrijd.

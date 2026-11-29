@@ -7755,7 +7755,8 @@ async function loadHome() {
         return `<div class="match-item plan-border" onclick="goTournament('${t.id}')">
           <div class="mi-info">
             <div class="mi-opp">${icI(IC.medal)} ${esc(t.name)}</div>
-            <div class="mi-date">${team ? '<b>'+esc(team.name)+'</b> · ' : ''}${t.date ? fmtDate(new Date(t.date+'T00:00:00').getTime()) : ''}${t.location ? ' · '+esc(t.location) : ''}</div>
+            <div class="mi-date">${team ? '<b>'+esc(team.name)+'</b>' : ''}${team && t.date ? ' · ' : ''}${t.date ? fmtDate(new Date(t.date+'T00:00:00').getTime()) : ''}</div>
+            ${/* De locatie op een EIGEN regel (Tim, 29-11-2026), zodat een lang adres de datumregel niet afbreekt. */ ''}${t.location ? `<div class="mi-date">${esc(t.location)}</div>` : ''}
             ${/* Geen chip "Gepland": de kop "Eerstvolgende tornooi" zegt het al (Tim, 29-11-2026). */ ''}<span class="badge badge-kind">Tornooi</span>${t.matchType?`<span class="badge badge-type">${t.matchType}</span>`:''}
           </div>
         </div>`;
