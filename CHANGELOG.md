@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.25
+
+- Lay-out: de bleke knoppen (Bewerken, Selectie, Uitslag, Filter, ⋯, Kalender importeren en de rest) zijn neutraal: lichtgrijs in de lichte en navy in de donkere modus, gelijk aan de grijze knop. Alleen de hoofdactie van een scherm is groen. Het bruin en de wisselende groen- en blauwtinten van de bleke knoppen zijn weg; de gestippelde knop voor een bestand kiezen is ook neutraal.
+
 ## v3.0.24
 
 - Lay-out: één kleur voor de hoofdactie. De blauwe hoofdknoppen ("+ Nieuwe wedstrijd", "Opslaan", "Aanmelden", "Volgende" en meer) zijn nu het basisgroen, net als de groene knoppen. Het blauwe wisselknopje "Ploeg" in de kopbalk blijft blauw.

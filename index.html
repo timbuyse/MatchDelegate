@@ -74,7 +74,7 @@
     .logo-preview{display:flex;justify-content:center;margin-bottom:10px}
     .logo-preview img{max-height:120px;max-width:85%;object-fit:contain;background:var(--blk);border-radius:12px;padding:12px}
     .logo-empty{height:110px;width:100%;max-width:85%;border:2px dashed var(--bdr);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:14px;font-weight:600}
-    .file-btn{display:block;width:100%;padding:13px;border:2px dashed var(--grnb);border-radius:10px;text-align:center;font-size:14px;font-weight:700;color:var(--grn2);cursor:pointer;background:var(--grnp)}
+    .file-btn{display:block;width:100%;padding:13px;border:2px dashed var(--bdr);border-radius:10px;text-align:center;font-size:14px;font-weight:700;color:var(--txt);cursor:pointer;background:#f1f1f1}
     .file-btn input[type=file]{display:none}
     .welcome{text-align:center;padding:8px 4px 16px}
     .welcome h2{font-size:22px;margin-bottom:6px}
@@ -93,8 +93,10 @@
     .btn-org{background:var(--grn);color:#fff}
     .btn-orn{background:var(--orn);color:#fff}
     .btn-dark{background:var(--blk);color:#fff}
-    .btn-pale{background:var(--grnp);color:var(--grn2)}
-    .btn-orgpale{background:var(--orgp);color:var(--org2)}
+    /* BLEKE KNOPPEN ZIJN NEUTRAAL (Tim, 29-11-2026, variant A): alleen de hoofdactie is groen (.btn-org / .btn-green),
+       alle bleke knoppen (btn-pale en btn-orgpale) hebben dezelfde neutrale kleur als .btn-gray. Voorheen waren ze
+       groen, blauw of bruin naargelang het scherm en de modus. */
+    .btn-pale,.btn-orgpale{background:#f1f1f1;color:var(--txt)}
     .btn-red{background:var(--rdp);color:var(--rd)}
     .btn-gray{background:#f1f1f1;color:var(--txt)}
     .btn-sm{padding:9px 14px;font-size:14px;min-height:38px;width:auto}
@@ -510,12 +512,10 @@
     body.dark .tgl button:not(.act){background:var(--card);color:var(--txt2)}
     body.dark .credit b{color:var(--txt)}
     body.dark .mi-score{color:var(--txt)}
-    body.dark .btn-gray{background:#243049;color:var(--txt)}
-    /* Bleke knop in donker: groen getint zoals in licht (voorheen blauw, Tim 29-11-2026). */
-    body.dark .btn-pale{background:#12291c;color:#86efac}
-    body.dark .btn-orgpale{background:#3a2e16;color:#f8d79a}
+    /* Bleke knoppen in donker: neutraal, gelijk aan .btn-gray (Tim, 29-11-2026, variant A). */
+    body.dark .btn-gray,body.dark .btn-pale,body.dark .btn-orgpale{background:#243049;color:var(--txt)}
     body.dark .btn-red{background:#3a1e1e;color:#fca5a5}
-    body.dark .file-btn{background:#12291c;color:#86efac}
+    body.dark .file-btn{background:#243049;color:var(--txt)}
     /* Back-up-herinnering */
     .backup-banner{background:var(--orgp);color:var(--org2);border:1px solid var(--orgb);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
     .backup-banner button{margin-left:auto;flex-shrink:0}
