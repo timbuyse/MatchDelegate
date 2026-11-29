@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.21'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.22'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -1189,7 +1189,11 @@ async function toonNieuwAlsNodig() {
   } catch (e) { /* een melding hoort nooit de app te breken */ }
 }
 // ----- Thema (kleuren passen zich aan het logo aan) -----
-const GENERIC_THEME = { primary: '#2f9e57', accent: '#2f74bd', dark: '#0f172a' };
+// BASISGROEN (Tim, 29-11-2026): het donkerdere #278247, in licht én donker, i.p.v. het oude #2f9e57. Een thema dat
+// nog het OUDE standaardgroen draagt (applyTheme hieronder, ook bewaarde thema's op toestellen) schuift mee; een
+// ploeg met een eigen hoofdkleur houdt die.
+const GENERIC_THEME = { primary: '#278247', accent: '#2f74bd', dark: '#0f172a' };
+const OUD_STANDAARD_GROEN = '#2f9e57';
 function clamp255(n) { return Math.max(0, Math.min(255, Math.round(n))); }
 function parseHex(h) { h = h.replace('#', ''); return { r: parseInt(h.slice(0,2),16), g: parseInt(h.slice(2,4),16), b: parseInt(h.slice(4,6),16) }; }
 function toHex(r, g, b) { return '#' + [r,g,b].map(v => clamp255(v).toString(16).padStart(2,'0')).join(''); }
@@ -1197,6 +1201,7 @@ function mixHex(a, b, t) { const A = parseHex(a), B = parseHex(b); return toHex(
 function shade(hex, amt) { return amt < 0 ? mixHex(hex, '#000000', -amt) : mixHex(hex, '#ffffff', amt); }
 function applyTheme(t) {
   t = t || GENERIC_THEME;
+  if (t.primary && String(t.primary).toLowerCase() === OUD_STANDAARD_GROEN) t = Object.assign({}, t, { primary: GENERIC_THEME.primary });
   const s = document.documentElement.style, set = (k,v) => s.setProperty(k,v);
   set('--grn', t.primary); set('--grn2', shade(t.primary,-0.18)); set('--grnp', mixHex(t.primary,'#ffffff',0.88)); set('--grnb', mixHex(t.primary,'#ffffff',0.7));
   set('--org', t.accent); set('--org2', shade(t.accent,-0.15)); set('--orgp', mixHex(t.accent,'#ffffff',0.86)); set('--orgb', mixHex(t.accent,'#ffffff',0.66));
@@ -1217,20 +1222,20 @@ function darkOn() { const p = darkPref(); return p === '1' || (p === 'auto' && s
 function applyDark() { document.body.classList.toggle('dark', darkOn()); if (typeof applyIcoonKleur === 'function') applyIcoonKleur(); }
 function setDarkPref(v) { localStorage.setItem('voetbal_dark', v); applyDark(); render(); }
 // KLEUR VAN DE PICTOGRAMMEN OP DE TEGELS (Tim, 29-11-2026), per toestel, zoals de donkere modus. Standaard
-// ('' / niets bewaard) volgt ze de hoofdkleur van de ploeg (--grn, dus groen bij de standaardkleuren); wie een
-// andere kleur kiest bewaart een hex in voetbal_icoonkleur, die als --ico op de pagina komt. Alleen de
-// tegels lezen --ico (zie .tile .tile-fi in index.html).
-// PER MODUS (Tim, 29-11-2026): wit enkel in de donkere modus (op een wit tegeltje zie je het niet), zwart en
-// leisteen enkel in de lichte (op een donker tegeltje zie je ze niet), en een reeks pastelkleuren naast de
-// felle. De derde waarde zegt waar de kleur bruikbaar is: 'beide', 'licht' of 'donker'.
+// ('' / niets bewaard) is ze ZWART in de lichte en WIT in de donkere modus (--ico-def in index.html). Groen en turkoois
+// als standaard zijn op 29-11-2026 geprobeerd en teruggedraaid. Wie een andere kleur kiest bewaart een hex in
+// voetbal_icoonkleur, die als --ico op de pagina komt. De pictogrammen op de tegels en in kopjes, uitklappers en
+// kaarten lezen --ico (zie .tile .tile-fi in index.html).
+// PER MODUS (Tim, 29-11-2026): leisteen enkel in de lichte modus (op een donker tegeltje zie je het niet) en een
+// reeks pastelkleuren naast de felle. De derde waarde zegt waar de kleur bruikbaar is: 'beide', 'licht' of 'donker'.
 const ICOON_KLEUREN = [
   ['', 'Standaard', 'beide'],
-  ['#2563eb', 'Blauw', 'beide'], ['#0d9488', 'Turkoois', 'beide'], ['#7c3aed', 'Paars', 'beide'], ['#db2777', 'Roze', 'beide'],
+  ['#2563eb', 'Blauw', 'beide'], ['#278247', 'Groen', 'beide'], ['#0d9488', 'Turkoois', 'beide'], ['#7c3aed', 'Paars', 'beide'], ['#db2777', 'Roze', 'beide'],
   ['#dc2626', 'Rood', 'beide'], ['#ea580c', 'Oranje', 'beide'], ['#d97706', 'Amber', 'beide'],
   ['#93c5fd', 'Pastelblauw', 'beide'], ['#86efac', 'Pastelgroen', 'beide'], ['#c4b5fd', 'Pastellila', 'beide'],
   ['#f9a8d4', 'Pastelroze', 'beide'], ['#fca5a5', 'Pastelrood', 'beide'], ['#fdba74', 'Pastelperzik', 'beide'], ['#fde047', 'Pastelgeel', 'beide'],
-  ['#475569', 'Leisteen', 'licht'], ['#171717', 'Zwart', 'licht'],
-  ['#ffffff', 'Wit', 'donker'],
+  ['#475569', 'Leisteen', 'licht'],
+  // Zwart (licht) en wit (donker) zijn de STANDAARD (zie --ico-def in index.html), dus geen apart bolletje meer.
 ];
 // De kleuren die in de HUIDIGE modus kiesbaar zijn.
 function icoonKleurenNu() { const d = darkOn(); return ICOON_KLEUREN.filter(k => k[2] === 'beide' || k[2] === (d ? 'donker' : 'licht')); }
@@ -5085,7 +5090,7 @@ function showGoalBanner(title, matchId, scoredUs) {
     banner.id = 'goal-notify-banner';
     document.body.appendChild(banner);
   }
-  banner.style.cssText = `position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:${scoredUs ? '#2f9e57' : '#dc2626'};color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:9000;cursor:pointer;max-width:320px;text-align:center;animation:splashFade .3s ease`;
+  banner.style.cssText = `position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:${scoredUs ? 'var(--grn)' : '#dc2626'};color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:9000;cursor:pointer;max-width:320px;text-align:center;animation:splashFade .3s ease`;
   banner.textContent = title;
   banner.onclick = () => { banner.remove(); if (view !== 'live') go('live', matchId); };
   clearTimeout(banner._t);
@@ -5097,7 +5102,7 @@ function showLiveBanner(title, matchId) {
   if (!banner) {
     banner = document.createElement('div');
     banner.id = 'live-notify-banner';
-    banner.style.cssText = 'position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:#2f9e57;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:9000;cursor:pointer;display:flex;align-items:center;gap:10px;max-width:320px;text-align:center;animation:splashFade .3s ease';
+    banner.style.cssText = 'position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:var(--grn);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:9000;cursor:pointer;display:flex;align-items:center;gap:10px;max-width:320px;text-align:center;animation:splashFade .3s ease';
     document.body.appendChild(banner);
   }
   banner.innerHTML = `<span>${title}</span><span style="font-size:11px;opacity:.8">Tik om te volgen</span>`;

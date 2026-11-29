@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.22
+
+- Kleur: het basisgroen van de app is het donkerdere **#278247** (licht én donker), i.p.v. #2f9e57. Een ploeg met een eigen hoofdkleur houdt die; alleen het oude standaardgroen schuift mee. Het synchronisatiebolletje, de groene melding en de doelpuntmelding gebruiken dit basisgroen.
+- Kleur: de standaardkleur van de pictogrammen is **zwart in de lichte en wit in de donkere modus**. In Instellingen → Weergave blijft de kleur kiesbaar; "Groen" is er bijgekomen, "Zwart" en "Wit" zijn de standaard en dus geen aparte keuze meer.
+- Ploegkeuzescherm: de clubnaam is in donkere modus het basisgroen (voorheen pastelgroen) en het ploegkaartje heeft een turkooizen rand.
+- Wedstrijden: de chip "Gepland" of "Gespeeld" valt weg in de Wedstrijden-lijst en op het ploegscherm (waar een kop dat al zegt), en ook "Gepland" bij het tornooi op het ploegscherm. In de kalender blijft de statuschip staan. De vorm-chips ("8v8" en "4 × 15'") blijven apart.
+
 ## v3.0.21
 
 - Lay-out: het scherm Wedstrijden heeft nog één rij met "+ Nieuwe wedstrijd" en een knop "⋯". Kalender importeren, Voorbereiding inlezen en Meerdere aanpassen zitten achter die knop; de lijst begint daardoor ongeveer 130 pixels hoger. De handleiding is aangepast.

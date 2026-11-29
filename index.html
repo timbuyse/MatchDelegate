@@ -21,9 +21,12 @@
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
     :root{
       --blk:#0f172a;--blk2:#1e293b;--blk3:#334155;
-      --grn:#2f9e57;--grn2:#247d44;--grnp:#dcf1e3;--grnb:#aedcbd;
+      --grn:#278247;--grn2:#206b3a;--grnp:#e5f0e9;--grnb:#bedac8;
       --org:#2f74bd;--org2:#255f9c;--orgp:#e1edf8;--orgb:#bdd6ef;
       --tel:#0d9488;--tel2:#0f766e;--telp:#ccfbf1;
+      /* Standaardkleur van de pictogrammen (Tim, 29-11-2026): ZWART in de lichte modus, wit in de donkere (zie
+         body.dark verderop). Groen en turkoois als standaard zijn geprobeerd en teruggedraaid. */
+      --ico-def:#171717;
       --orn:#f97316;--orn2:#c2410c;--ornp:#ffedd5;
       --yl:#eab308;--ylp:#fef9c3;--rd:#dc2626;--rdp:#fee2e2;--bl:#2563eb;--blp:#eff6ff;
       --bg:#f5f6f5;--card:#fff;--txt:#171717;--txt2:#6b7280;--bdr:#e5e7eb;
@@ -237,6 +240,8 @@
     .badge-cancel{background:var(--bdr);color:var(--txt2)}
     .badge-open{background:var(--ylp);color:#8a6100}
     .badge-type{background:var(--blk2);color:#fff;margin-left:5px}
+    /* Zonder statuschip (zie matchItemHtml, opties.zonderStatus) begint de eerste chip tegen de datumregel: geen inspringing. */
+    .mi-date + .badge{margin-left:0}
     /* Soort wedstrijd (competitie/beker/...): omlijnd i.p.v. gevuld, zodat het naast de gevulde
        statusbadge en de zwarte vorm-badge leesbaar blijft zonder een derde kleur te schreeuwen. */
     .badge-kind{background:transparent;color:var(--txt2);border:1px solid var(--bdr);margin-left:5px}
@@ -251,7 +256,7 @@
     .sb-score{font-size:64px;font-weight:900;line-height:1;letter-spacing:6px;font-variant-numeric:tabular-nums}
     .sb-score .us{color:var(--grn)}
     .sync-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:7px;vertical-align:middle}
-    .sync-dot.on{background:#22c55e}
+    .sync-dot.on{background:var(--grn)}
     .sync-dot.off{background:#f59e0b;animation:syncPulse 1.6s ease-in-out infinite}
     @keyframes syncPulse{0%,100%{opacity:1}50%{opacity:.35}}
     .grn{color:var(--grn)}
@@ -425,7 +430,7 @@
     /* Modal */
     .modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:flex-end}
     .toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1e293b;color:#f1f5f9;padding:11px 18px;border-radius:10px;font-size:14px;font-weight:600;z-index:300;max-width:88vw;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.4);transition:opacity .3s}
-    .toast-ok{background:#166534;color:#dcfce7}
+    .toast-ok{background:var(--grn);color:#fff}
     .toast-err{background:#7f1d1d;color:#fee2e2}
     .toast-hide{opacity:0;pointer-events:none}
     .toast-actie{display:flex;align-items:center;gap:14px;text-align:left;width:calc(100vw - 32px);max-width:420px;box-sizing:border-box}
@@ -485,7 +490,8 @@
     .afsluitzone{border-top:2px solid var(--bdr);padding-top:14px;margin-top:14px}
     .hidden{display:none!important}
     /* Donkere modus */
-    body.dark{--bg:#0b1220;--card:#161f2e;--txt:#e8eaed;--txt2:#9aa6b2;--bdr:#2a3445}
+    /* --ico-def: standaardkleur van de pictogrammen. Licht = zwart (:root), donker = wit (Tim, 29-11-2026). */
+    body.dark{--bg:#0b1220;--card:#161f2e;--txt:#e8eaed;--txt2:#9aa6b2;--bdr:#2a3445;--ico-def:#ffffff}
     body.dark .fg input,body.dark .fg select,body.dark .fg textarea,body.dark .pirow input,body.dark .pirow select,body.dark .pirow2 input,body.dark .pirow2 select,body.dark .pn-inp,body.dark .filterbar select,body.dark .start-chip,body.dark .team-chip,body.dark .place-chip{background:#0f1828;color:var(--txt)}
     body.dark .evtbtn{background:#0f1828}
     body.dark .mopt{background:#0f1828}
@@ -541,10 +547,10 @@
     .ei svg,.ic-i svg{width:1em;height:1em;display:inline-block;vertical-align:-.1em}
     .tile .tl{font-size:14px;font-weight:700}
     /* Pictogramkleur van de tegels: de eigen keuze (--ico, Instellingen → Weergave) of anders de hoofdkleur van de ploeg. */
-    .tile .tile-fi{color:var(--ico,var(--grn))}
+    .tile .tile-fi{color:var(--ico,var(--ico-def))}
     /* Ook de pictogrammen in kopjes, uitklappers en kaarten volgen die kleur (Tim, 29-11-2026). Knoppen, chips, de
        kopbalk en de ploegkaarten blijven zoals ze zijn: een wit pictogram op een gekleurde knop mag niet veranderen. */
-    .sec .ic-i,.card .ic-i,.stat-acc>summary .ic-i,.vsec>summary .ic-i{color:var(--ico,var(--grn))}
+    .sec .ic-i,.card .ic-i,.stat-acc>summary .ic-i,.vsec>summary .ic-i{color:var(--ico,var(--ico-def))}
     .btn .ic-i,.start-chip .ic-i,.tgl button .ic-i,.hdr .ic-i,.ts-team-row .ic-i{color:inherit}
     /* Brede tegel zonder ondertitel (Agenda): icoon en naam naast elkaar, zodat ze lager blijft
        dan de vierkante tegels erboven. */
@@ -882,7 +888,11 @@
     /* Geen eigen donkere tint meer: var(--card) kantelt zelf mee, en dat is precies het vlak van het
        live-kader erboven (Tim, 03-10-2026: "achtergrond van de clubnaamkaart zou idem moeten zijn aan
        achtergrond live kaart"). */
-    body.dark .ts-clubbalk .ts-club-naam,body.dark .ts-clubbalk .ts-club-sub{color:#7fd3a0}
+    /* Clubnaam op het ploegkeuzescherm in donkere modus: het basisgroen (Tim, 29-11-2026), niet meer het lichte pastelgroen. */
+    body.dark .ts-clubbalk .ts-club-naam,body.dark .ts-clubbalk .ts-club-sub{color:var(--grn)}
+    /* De ploegkaartjes op het ploegkeuzescherm (data-team-id) hebben een turkooizen rand (Tim, 29-11-2026), zoals de
+       gespeelde wedstrijden; de andere .ts-team-row-rijen in de app houden hun groene rand. */
+    .ts-team-row[data-team-id]{border-left-color:var(--tel)}
     .ts-drag-handle{display:flex;align-items:center;color:var(--txt2);cursor:grab;touch-action:none;margin:-8px -4px -8px -10px;padding:8px 4px}
     .ts-team-row.dragging{opacity:.5}
     .team-switch-btn{background:var(--org);border:none;color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:7px 16px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.25);flex-shrink:0}

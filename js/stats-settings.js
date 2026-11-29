@@ -1288,7 +1288,7 @@ function icoonKleurVenster() {
       const gekozen = icoonKleur() === c;
       // Vinkje donker op een lichte (pastel)kleur, wit op een donkere: anders zie je het niet.
       const lum = c ? (parseInt(c.slice(1, 3), 16) * 0.299 + parseInt(c.slice(3, 5), 16) * 0.587 + parseInt(c.slice(5, 7), 16) * 0.114) : 0;
-      return `<button type="button" title="${esc(n)}" aria-label="${esc(n)}" aria-pressed="${gekozen}" onclick="closeModal();setIcoonKleur('${c}')" style="width:44px;height:44px;border-radius:50%;border:${gekozen ? '3px solid var(--txt)' : '2px solid var(--bdr)'};background:${c || 'var(--grn)'};cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;color:${lum > 170 ? '#171717' : '#fff'};font-size:18px;font-weight:800">${c === '' ? 'A' : (gekozen ? '✓' : '')}</button>`;
+      return `<button type="button" title="${esc(n)}" aria-label="${esc(n)}" aria-pressed="${gekozen}" onclick="closeModal();setIcoonKleur('${c}')" style="width:44px;height:44px;border-radius:50%;border:${gekozen ? '3px solid var(--txt)' : '2px solid var(--bdr)'};background:${c || 'var(--ico-def)'};cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;color:${c === '' ? (darkOn() ? '#171717' : '#fff') : (lum > 170 ? '#171717' : '#fff')};font-size:18px;font-weight:800">${c === '' ? 'A' : (gekozen ? '✓' : '')}</button>`;
     }).join('')}</div>
     <button class="btn btn-gray" onclick="closeModal()">Sluiten</button>`);
 }
@@ -1307,7 +1307,7 @@ function renderSettings(isFirst) {
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bdr);display:flex;align-items:center;gap:10px;cursor:pointer" onclick="icoonKleurVenster()" role="button" tabindex="0">
         <div style="flex:1;min-width:0"><b style="font-size:15px">${icI(IC.shirt)} Kleur van de pictogrammen</b>
           <div style="font-size:12px;color:var(--txt2)">Voor de pictogrammen op de tegels van het ploegscherm.</div></div>
-        <span style="width:26px;height:26px;border-radius:50%;background:${icoonKleur() || 'var(--grn)'};border:2px solid var(--bdr);flex:none"></span>
+        <span style="width:26px;height:26px;border-radius:50%;background:${icoonKleur() || 'var(--ico-def)'};border:2px solid var(--bdr);flex:none"></span>
         <span style="color:var(--txt2)">›</span>
       </div>
       ${(() => {

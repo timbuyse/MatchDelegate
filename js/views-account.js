@@ -7339,7 +7339,7 @@ function renderMaintenance() {
     <div style="position:absolute;inset:0;background:rgba(10,18,35,0.55)"></div>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:32px">
       <img src="logo_no_background.png" style="width:140px;height:140px;object-fit:contain">
-      <div style="width:150px;height:3px;background:#2f9e57;border-radius:2px"></div>
+      <div style="width:150px;height:3px;background:var(--grn);border-radius:2px"></div>
       <div>
         <div style="color:#fff;font-size:24px;font-weight:800;letter-spacing:2px;text-transform:uppercase">MatchDelegate</div>
         <div style="color:rgba(255,255,255,0.55);font-size:12px;font-weight:600;letter-spacing:3px;text-transform:uppercase;margin-top:6px">Manage &nbsp;•&nbsp; Track &nbsp;•&nbsp; Share</div>
@@ -7487,7 +7487,13 @@ function setHomeFilter(v) {
   else loadHome();
 }
 // Eén wedstrijd-kaartje (gebruikt op het dashboard én in de volledige lijst).
-function matchItemHtml(m) {
+// `opties.zonderStatus` laat de chip "Gepland" of "Gespeeld" weg (Tim, 29-11-2026), voor lijsten waar een kop
+// erboven al zegt welke status ze hebben: de Wedstrijden-lijst en de kopjes op het ploegscherm. In de kalender
+// (geen koppen) en bij tornooiwedstrijden blijft hij staan; ook Live, Geannuleerd en Niet afgesloten houden hun
+// chip altijd. LET OP: nooit rechtstreeks `.map(matchItemHtml)` met opties rekenen, want map geeft de index als
+// tweede argument; vandaar het strikte `=== true` en de aparte wrapper matchItemKopHtml.
+function matchItemKopHtml(m) { return matchItemHtml(m, { zonderStatus: true }); }
+function matchItemHtml(m, opties) {
   const st = m.status, af = matchCancelled(m);
   // Een geannuleerde wedstrijd heeft geen uitslag en dus geen verslag: ze opent in het
   // wedstrijdscherm, net als een geplande — daar staat ook de knop om het weer ongedaan te maken.
@@ -7552,6 +7558,10 @@ function matchItemHtml(m) {
       </div>
     </div>`;
   }
+  // De vorm blijft in TWEE chips ("8v8" en "4 × 15'"): samenvoegen was geprobeerd en op 29-11-2026 op Tims verzoek
+  // teruggedraaid.
+  const vormChip = `<span class="badge badge-type">${m.matchType||''}</span>${m.numQuarters&&m.quarterDuration?`<span class="badge badge-type">${m.numQuarters} × ${m.quarterDuration}'</span>`:''}`;
+  const statusWeg = !!(opties && opties.zonderStatus === true) && !af && !nietAf && (st === 'planned' || st === 'done');
   return `<div class="match-item ${border}" data-s="${esc(sdata)}" ${klik(target)} style="${cursor}">
     <div class="mi-info">
       <div class="mi-opp">${esc(m.opponent)}</div>
@@ -7559,7 +7569,7 @@ function matchItemHtml(m) {
       ${/* De SOORT wedstrijd hoort hier bij: op een kaartje zag je wel "Gepland" en "5v5", maar niet
            of het om competitie, beker of een oefenmatch ging — net wat bepaalt hoe zwaar ze weegt.
            Vrije tekst, dus we tonen wat er staat (ook een eigen soort via "Andere…"); leeg = niets. */ ''}
-      ${badge}${verborgenBadge}${m.competition ? `<span class="badge badge-kind">${esc(m.competition)}</span>` : ''}<span class="badge badge-type">${m.matchType||''}</span>${m.numQuarters&&m.quarterDuration?`<span class="badge badge-type">${m.numQuarters} × ${m.quarterDuration}'</span>`:''}
+      ${statusWeg ? '' : badge}${verborgenBadge}${m.competition ? `<span class="badge badge-kind">${esc(m.competition)}</span>` : ''}${vormChip}
     </div>${right}</div>`;
 }
 // HOME = dashboard: tegels + komende wedstrijd (filterbaar per ploeg) + recent.
@@ -7730,7 +7740,7 @@ async function loadHome() {
   // De twee eerstvolgende: met één wedstrijd zie je wel wat er nu aankomt, maar niet of er dit
   // weekend nog iets volgt. Meer dan twee maakt van het startscherm een tweede wedstrijdenlijst.
   upcoming = upcoming.slice(0, 2);
-  const upcomingHtml = upcoming.length ? upcoming.map(matchItemHtml).join('') : '';
+  const upcomingHtml = upcoming.length ? upcoming.map(matchItemKopHtml).join('') : '';
   // Eerstvolgende tornooi
   // Een afgesloten tornooi hoort hier niet meer bij, ook al ligt de datum nog in de toekomst: het
   // is bewust opgeborgen. Zelfde regel als in de tornooilijst (zie tournamentClosed).
@@ -7745,7 +7755,7 @@ async function loadHome() {
           <div class="mi-info">
             <div class="mi-opp">${icI(IC.medal)} ${esc(t.name)}</div>
             <div class="mi-date">${team ? '<b>'+esc(team.name)+'</b> · ' : ''}${t.date ? fmtDate(new Date(t.date+'T00:00:00').getTime()) : ''}${t.location ? ' · '+esc(t.location) : ''}</div>
-            <span class="badge badge-plan">${icI(IC.calendar)} Gepland</span><span class="badge badge-type">Tornooi</span>${t.matchType?`<span class="badge badge-type">${t.matchType}</span>`:''}
+            ${/* Geen chip "Gepland": de kop "Eerstvolgende tornooi" zegt het al (Tim, 29-11-2026). */ ''}<span class="badge badge-type">Tornooi</span>${t.matchType?`<span class="badge badge-type">${t.matchType}</span>`:''}
           </div>
         </div>`;
       }).join('')
@@ -7758,7 +7768,7 @@ async function loadHome() {
   if (homeFilter !== 'all') recent = recent.filter(m => m.teamName === homeFilter);
   recent.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   recent = recent.slice(0, 2);
-  const recentHtml = recent.length ? `<div class="sec">${icI(IC.history)} Laatst gespeeld</div>${recent.map(matchItemHtml).join('')}` : '';
+  const recentHtml = recent.length ? `<div class="sec">${icI(IC.history)} Laatst gespeeld</div>${recent.map(matchItemKopHtml).join('')}` : '';
   // GEEN "+ NIEUWE WEDSTRIJD" MEER OP HET PLOEGSCHERM (Tim, 29-11-2026: "dat zit al achter 'Wedstrijden'"). De knop
   // staat bovenaan het scherm Wedstrijden (zie nieuwBtn in loadMatches), samen met het inlezen van een kalender.
   const newBtn = '';
@@ -8538,7 +8548,7 @@ async function loadMatches() {
   // te bereiden) en ook geen uitslagen. Recentste eerst, zoals bij de gespeelde.
   const afgelast = list.filter(matchCancelled).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt - a.createdAt));
   // Tweede parameter zodat dezelfde groepen ook met de vinkjes-weergave getekend kunnen worden.
-  const sec = (title, arr, teken) => arr.length ? `<div class="sec">${title}</div>${arr.map(teken || matchItemHtml).join('')}` : '';
+  const sec = (title, arr, teken) => arr.length ? `<div class="sec">${title}</div>${arr.map(teken || matchItemKopHtml).join('')}` : '';
   const items = list.length
     ? sec(`${icI(IC.live)} Live`, live) + sec(`${icI(IC.calendar)} Geplande wedstrijden`, planned) + sec(`${icI(IC.done)} Gespeelde wedstrijden`, done) + sec(`${icI(IC.close)} Geannuleerde wedstrijden`, afgelast)
     : (filterAan
