@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.14
+
+- De carrièretegel van een gekoppeld kind staat op het startscherm van een ploeg nog enkel bij de ploeg waar het kind in de kern zit. De terugvaltegel op elke andere ploeg is weg; de carrière van een kind dat verhuisde bereik je via "Mijn spelers" op het ploegkeuzescherm.
+
 ## v3.0.13
 
 - Het scherm **Meekijken** (wedstrijd van een zusterploeg) toont geen doelpunten en geen spelersnamen meer. Wel: stand, lopende klok, deel of rust, wie bijhoudt, en een kaartje met wanneer, begonnen om, waar en soort.

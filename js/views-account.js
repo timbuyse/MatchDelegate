@@ -3575,17 +3575,14 @@ function _mijnSpelerPloeg() { return homeFilter === 'all' ? '' : homeFilter; }
 // De tegel naar de carrière van de gekoppelde speler(s) over alle ploegen heen (v2.40.0). Verschijnt
 // wanneer er geen speler van DEZE ploeg aan hem gekoppeld is maar wel een speler in het speler-object:
 // een ouder van wie de zoon naar een andere ploeg verhuisde, of die de ploeg verliet.
-function mijnCarriereTegelHtml(half) {
-  const links = Object.values(mijnSpelerLinks || {});
-  if (!links.length || isGuest) return '';
-  const een = links.length === 1;
-  return `<button class="tile tile-breed" style="${half ? 'min-width:0;line-height:1.2' : 'grid-column:1/-1'}" onclick="openMijnSpeler(${een ? `'${jsq(Object.keys(mijnSpelerLinks)[0])}'` : ''})"><span class="tile-fi ic-i" aria-hidden="true">${IC.idCard}</span>`
-    + `<span class="tl">${esc(een ? (links[0].n || 'Mijn speler') : 'Mijn spelers')}</span><span class="tc">carrière</span></button>`;
-}
+// VERWIJDERD (Tim, 29-11-2026: "ik zie de kaart 'Maxim Buyse – carrière' bij elke ploeg die ik open; dat is vreemd,
+// het mag enkel staan bij de ploeg waar hij op dat moment basisspeler is"): de terugvaltegel mijnCarriereTegelHtml
+// stond op ELKE ploeg waar het kind niet in de kern zit. De weg naar de carrière van een kind dat verhuisde of
+// van wie je de ploeg verliet, is sinds v3.0 het blok "Mijn spelers" op het ploegkeuzescherm.
 function mijnSpelerTegelHtml(half) {
-  if (typeof heeftGekoppeldeSpeler !== 'function' || !heeftGekoppeldeSpeler()) return mijnCarriereTegelHtml(half);
+  if (typeof heeftGekoppeldeSpeler !== 'function' || !heeftGekoppeldeSpeler()) return '';
   const lijst = mijnSpelerNamen();
-  if (!lijst.length) return mijnCarriereTegelHtml(half);
+  if (!lijst.length) return '';
   const een = lijst.length === 1;
   const actie = een
     ? `openPlayerDetail('${jsq(lijst[0].naam)}','${jsq(_mijnSpelerPloeg())}','${jsq(lijst[0].id)}')`
