@@ -30,6 +30,10 @@
       --shadow:0 2px 8px rgba(0,0,0,.1)
     }
     body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh;overflow-x:hidden}
+    /* ÉÉN LETTERTYPE (lay-outronde 29-11-2026). Knoppen en invoervelden nemen van zichzelf het systeemlettertype
+       van het toestel (Arial) en niet dat van de pagina, waardoor "+ Ploeg volgen" er anders uitzag dan de
+       tekst ernaast. Klassen die zelf een lettertype kiezen blijven winnen (klasse weegt zwaarder dan dit). */
+    button,input,select,textarea{font-family:inherit}
     /* Header */
     .hdr{background:url('background_logo.jpg') center/cover no-repeat;color:#fff;padding:14px 20px;min-height:80px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.4);border-bottom:none;position:relative;box-sizing:border-box}
     .hdr::before{content:'';position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:0;pointer-events:none}
@@ -512,7 +516,7 @@
     .searchbar input{width:100%;padding:11px;border:2px solid var(--bdr);border-radius:10px;font-size:15px;background:var(--card);color:var(--txt);-webkit-appearance:none;margin-bottom:10px}
     /* Home dashboard-tegels */
     .home-tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:8px}
-    .tile{background:var(--card);border:none;border-radius:14px;box-shadow:var(--shadow);padding:11px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--txt);border-bottom:3px solid #475569}
+    .tile{background:var(--card);border:none;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:11px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--txt);border-bottom:3px solid #475569}
     .tile:active{transform:scale(.96)}
     .tile .ti{font-size:24px;line-height:1}
     .ti svg{width:1em;height:1em;display:block;margin:0 auto}
@@ -523,7 +527,13 @@
     .empty .ei i{font-size:52px;display:block;margin:0 auto 8px}
     .evtbtn .ei svg{width:1em;height:1em;display:inline-block;vertical-align:middle}
     .ei svg,.ic-i svg{width:1em;height:1em;display:inline-block;vertical-align:-.1em}
-    .tile .tl{font-size:14px;font-weight:800}
+    .tile .tl{font-size:14px;font-weight:700}
+    /* Pictogramkleur van de tegels: de eigen keuze (--ico, Instellingen → Weergave) of anders de hoofdkleur van de ploeg. */
+    .tile .tile-fi{color:var(--ico,var(--grn))}
+    /* Ook de pictogrammen in kopjes, uitklappers en kaarten volgen die kleur (Tim, 29-11-2026). Knoppen, chips, de
+       kopbalk en de ploegkaarten blijven zoals ze zijn: een wit pictogram op een gekleurde knop mag niet veranderen. */
+    .sec .ic-i,.card .ic-i,.stat-acc>summary .ic-i,.vsec>summary .ic-i{color:var(--ico,var(--grn))}
+    .btn .ic-i,.start-chip .ic-i,.tgl button .ic-i,.hdr .ic-i,.ts-team-row .ic-i{color:inherit}
     /* Brede tegel zonder ondertitel (Agenda): icoon en naam naast elkaar, zodat ze lager blijft
        dan de vierkante tegels erboven. */
     .tile-breed{flex-direction:row;justify-content:center;gap:8px;padding:10px 6px}

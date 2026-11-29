@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.16
+
+- Lay-out: knoppen en invoervelden gebruiken hetzelfde lettertype als de rest van de app (voorheen Arial).
+- Lay-out: de tegels op het ploegscherm hebben rondere hoeken, een zachtere schaduw en minder zware tekst; de dikke onderrand blijft.
+- Nieuw in Instellingen → Weergave: **Kleur van de pictogrammen**, per toestel, met een venster met kleuren (standaard de ploegkleur, groen). Felle en pastelkleuren; wit enkel in donkere modus, zwart en leisteen enkel in lichte modus. De kleur geldt voor de tegels en voor de pictogrammen in kopjes, uitklappers en kaarten; knoppen en de kopbalk blijven zoals ze zijn.
+- Carrièreoverzicht van een speler: alle ploegkaarten per seizoen staan standaard ingeklapt.
+
 ## v3.0.15
 
 - Spelers doorschuiven: de spelersrijen zijn nu ook leesbaar op een donker scherm (eigen rijstijl die met het thema meegaat; de aangevinkte speler krijgt een zachte groene achtergrond). Voorheen stond er lichte tekst op een licht kaartje.

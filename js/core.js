@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.15'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.16'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -1202,6 +1202,7 @@ function applyTheme(t) {
   set('--org', t.accent); set('--org2', shade(t.accent,-0.15)); set('--orgp', mixHex(t.accent,'#ffffff',0.86)); set('--orgb', mixHex(t.accent,'#ffffff',0.66));
   set('--blk', t.dark); set('--blk2', mixHex(t.dark,'#ffffff',0.1)); set('--blk3', mixHex(t.dark,'#ffffff',0.2));
   const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = t.dark;
+  if (typeof applyIcoonKleur === 'function') applyIcoonKleur();   // een eigen keuze blijft naast het ploegthema staan
 }
 function applyStoredTheme() { let t = null; try { t = JSON.parse(localStorage.getItem('voetbal_theme') || 'null'); } catch (e) {} applyTheme(t || GENERIC_THEME); }
 // Donkere modus (per toestel). Drie standen in voetbal_dark:
@@ -1213,8 +1214,42 @@ function applyStoredTheme() { let t = null; try { t = JSON.parse(localStorage.ge
 function darkPref() { const v = localStorage.getItem('voetbal_dark'); return (v === '1' || v === 'auto') ? v : '0'; }
 function systemDark() { try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; } }
 function darkOn() { const p = darkPref(); return p === '1' || (p === 'auto' && systemDark()); }
-function applyDark() { document.body.classList.toggle('dark', darkOn()); }
+function applyDark() { document.body.classList.toggle('dark', darkOn()); if (typeof applyIcoonKleur === 'function') applyIcoonKleur(); }
 function setDarkPref(v) { localStorage.setItem('voetbal_dark', v); applyDark(); render(); }
+// KLEUR VAN DE PICTOGRAMMEN OP DE TEGELS (Tim, 29-11-2026), per toestel, zoals de donkere modus. Standaard
+// ('' / niets bewaard) volgt ze de hoofdkleur van de ploeg (--grn, dus groen bij de standaardkleuren); wie een
+// andere kleur kiest bewaart een hex in voetbal_icoonkleur, die als --ico op de pagina komt. Alleen de
+// tegels lezen --ico (zie .tile .tile-fi in index.html).
+// PER MODUS (Tim, 29-11-2026): wit enkel in de donkere modus (op een wit tegeltje zie je het niet), zwart en
+// leisteen enkel in de lichte (op een donker tegeltje zie je ze niet), en een reeks pastelkleuren naast de
+// felle. De derde waarde zegt waar de kleur bruikbaar is: 'beide', 'licht' of 'donker'.
+const ICOON_KLEUREN = [
+  ['', 'Standaard', 'beide'],
+  ['#2563eb', 'Blauw', 'beide'], ['#0d9488', 'Turkoois', 'beide'], ['#7c3aed', 'Paars', 'beide'], ['#db2777', 'Roze', 'beide'],
+  ['#dc2626', 'Rood', 'beide'], ['#ea580c', 'Oranje', 'beide'], ['#d97706', 'Amber', 'beide'],
+  ['#93c5fd', 'Pastelblauw', 'beide'], ['#86efac', 'Pastelgroen', 'beide'], ['#c4b5fd', 'Pastellila', 'beide'],
+  ['#f9a8d4', 'Pastelroze', 'beide'], ['#fca5a5', 'Pastelrood', 'beide'], ['#fdba74', 'Pastelperzik', 'beide'], ['#fde047', 'Pastelgeel', 'beide'],
+  ['#475569', 'Leisteen', 'licht'], ['#171717', 'Zwart', 'licht'],
+  ['#ffffff', 'Wit', 'donker'],
+];
+// De kleuren die in de HUIDIGE modus kiesbaar zijn.
+function icoonKleurenNu() { const d = darkOn(); return ICOON_KLEUREN.filter(k => k[2] === 'beide' || k[2] === (d ? 'donker' : 'licht')); }
+// Een bewaarde kleur die in de huidige modus niet kiesbaar is (wit gekozen, daarna naar licht gewisseld), geldt
+// niet: anders staat er wit op wit. Ze blijft bewaard en komt terug zodra je weer in de passende modus zit.
+function icoonKleur() {
+  try {
+    const v = (localStorage.getItem('voetbal_icoonkleur') || '').toLowerCase();
+    return (/^#[0-9a-f]{6}$/.test(v) && icoonKleurenNu().some(k => k[0] === v)) ? v : '';
+  } catch (e) { return ''; }
+}
+function applyIcoonKleur() {
+  const s = document.documentElement.style, c = icoonKleur();
+  if (c) s.setProperty('--ico', c); else s.removeProperty('--ico');
+}
+function setIcoonKleur(c) {
+  try { if (c) localStorage.setItem('voetbal_icoonkleur', c); else localStorage.removeItem('voetbal_icoonkleur'); } catch (e) {}
+  applyIcoonKleur(); render();
+}
 // Staat de voorkeur op 'auto', dan moet de app meteen mee omschakelen wanneer het toestel 's avonds
 // vanzelf naar donker gaat. Zonder deze listener zie je dat pas na een herstart van de app.
 (function watchSystemDark() {

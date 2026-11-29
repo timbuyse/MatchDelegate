@@ -71,9 +71,9 @@ function carriereSpelerHtml(gid, link, rijenPerPloeg) {
       // DUIDELIJK DAT JE KAN OPENKLAPPEN (Tim, 29-11-2026). De kaart was een <details> met een flex-kop, en die
       // verbergt het standaardpijltje: niets zei dat er wedstrijden achter zaten. Nu een pijltje rechts (zelfde
       // vorm als de andere uitklappers, zie .carr-acc in index.html), een regeltje "Tik om de N wedstrijden te
-      // zien" zolang de kaart dicht is, en de eerste kaart staat open als voorbeeld.
-      const eerste = !html.includes('carr-acc');
-      html += `<details class="card carr-acc" style="margin-bottom:8px"${eerste ? ' open' : ''}><summary><span style="flex:1;min-width:0"><b>${esc(t)}</b><span class="carr-hint">Tik om de ${l.length} ${l.length === 1 ? 'wedstrijd' : 'wedstrijden'} te zien</span></span><span style="color:var(--txt2);font-size:13px">${gesp} gespeeld${g ? ` · ${g} ${icI(IC.ball)}` : ''}${a ? ` · ${a} ${icI(IC.assist)}` : ''}</span></summary>
+      // zien" zolang de kaart dicht is. Alle kaarten staan standaard dicht (Tim, 29-11-2026; eerst stond de
+      // eerste open als voorbeeld).
+      html += `<details class="card carr-acc" style="margin-bottom:8px"><summary><span style="flex:1;min-width:0"><b>${esc(t)}</b><span class="carr-hint">Tik om de ${l.length} ${l.length === 1 ? 'wedstrijd' : 'wedstrijden'} te zien</span></span><span style="color:var(--txt2);font-size:13px">${gesp} gespeeld${g ? ` · ${g} ${icI(IC.ball)}` : ''}${a ? ` · ${a} ${icI(IC.assist)}` : ''}</span></summary>
         <div style="font-size:12px;color:var(--txt2);margin:8px 0">${Math.round(ms / 60000)}' speeltijd · ${w} winst · ${gl} gelijk · ${v} verlies</div>
         ${l.map(r => { const res = carriereRes(r); return `<div class="stat-row carr-rij"><span class="carr-wie">${esc(fmtDateShortCarriere(r.d).slice(0, 5))} ·${esc(r.o || '—')}${r.gast ? ' <small style="color:var(--txt2)">(gast)</small>' : ''}</span><span class="carr-stand" style="color:${carriereKleur(res)}">${r.u == null ? '—' : esc(r.u + '-' + r.v)}</span><span class="carr-kol">${Math.round((r.ms || 0) / 60000)}'</span><span class="carr-ga">${r.g ? `<span>${r.g} ${icI(IC.ball)}</span>` : ''}${r.a ? `<span>${r.a} ${icI(IC.assist)}</span>` : ''}</span></div>`; }).join('')}
       </details>`;

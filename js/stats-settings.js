@@ -1279,6 +1279,19 @@ async function loadPlayerDetail() {
     </div>`).join('')}</div>`;
 }
 
+// Het kleurenvenster voor de pictogrammen op de tegels (Instellingen → Weergave). Een tik op een kleur bewaart ze
+// en sluit het venster. Per toestel; zie icoonKleur in core.js.
+function icoonKleurVenster() {
+  openModal(`<h3>${icI(IC.shirt)} Kleur van de pictogrammen</h3>
+    <p style="font-size:13px;color:var(--txt2);margin-bottom:14px">Kies de kleur voor de pictogrammen op de tegels van het ploegscherm. Enkel op dit toestel. <b>Standaard</b> volgt de hoofdkleur van de ploeg.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:14px">${icoonKleurenNu().map(([c, n]) => {
+      const gekozen = icoonKleur() === c;
+      // Vinkje donker op een lichte (pastel)kleur, wit op een donkere: anders zie je het niet.
+      const lum = c ? (parseInt(c.slice(1, 3), 16) * 0.299 + parseInt(c.slice(3, 5), 16) * 0.587 + parseInt(c.slice(5, 7), 16) * 0.114) : 0;
+      return `<button type="button" title="${esc(n)}" aria-label="${esc(n)}" aria-pressed="${gekozen}" onclick="closeModal();setIcoonKleur('${c}')" style="width:44px;height:44px;border-radius:50%;border:${gekozen ? '3px solid var(--txt)' : '2px solid var(--bdr)'};background:${c || 'var(--grn)'};cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;color:${lum > 170 ? '#171717' : '#fff'};font-size:18px;font-weight:800">${c === '' ? 'A' : (gekozen ? '✓' : '')}</button>`;
+    }).join('')}</div>
+    <button class="btn btn-gray" onclick="closeModal()">Sluiten</button>`);
+}
 // ===================== SETUP / SETTINGS (club-branding) =====================
 function renderSettings(isFirst) {
   return `
@@ -1289,6 +1302,14 @@ function renderSettings(isFirst) {
     <div class="card">
       <div><b style="font-size:15px">${icI(IC.moon)} Donkere modus</b><div style="font-size:12px;color:var(--txt2);margin-bottom:9px">Rustiger scherm, handig 's avonds. Met <b>Automatisch</b> volgt de app de instelling van je toestel${darkPref()==='auto'?` — nu ${systemDark()?'donker':'licht'}`:''}.</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${[['0','Uit'],['1','Aan'],['auto','Automatisch']].map(([v,l]) => `<span class="start-chip ${darkPref()===v?'on':''}" onclick="setDarkPref('${v}')">${l}</span>`).join('')}</div></div>
+      ${/* Kleur van de pictogrammen op de tegels, per toestel. Een bolletje per kleur, het gekozen bolletje heeft
+           een vinkje; "Standaard" volgt de hoofdkleur van de ploeg (groen bij de standaardkleuren). */ ''}
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bdr);display:flex;align-items:center;gap:10px;cursor:pointer" onclick="icoonKleurVenster()" role="button" tabindex="0">
+        <div style="flex:1;min-width:0"><b style="font-size:15px">${icI(IC.shirt)} Kleur van de pictogrammen</b>
+          <div style="font-size:12px;color:var(--txt2)">Voor de pictogrammen op de tegels van het ploegscherm.</div></div>
+        <span style="width:26px;height:26px;border-radius:50%;background:${icoonKleur() || 'var(--grn)'};border:2px solid var(--bdr);flex:none"></span>
+        <span style="color:var(--txt2)">›</span>
+      </div>
       ${(() => {
         // OPSTARTEN, BIJ WEERGAVE (v3.0.4): hoe de app er uitziet en waar ze opent hoort bij elkaar, en het stond
         // eerder onder Account. Zelfde chips als de donkere modus. Per toestel. Standaard "Mijn ploegen";
