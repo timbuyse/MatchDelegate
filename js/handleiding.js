@@ -57,7 +57,7 @@ const HANDLEIDING_PAGINAS = [
       <p>Volg je meer dan één ploeg, dan land je op <b>'Mijn ploegen'</b>: je ploegen gegroepeerd per club, met achter elke ploeg of je er beheerder of kijker van bent. Tik een ploeg aan en je zit in die ploeg — het <b>ploegscherm</b>, met de tegels en de eerstvolgende wedstrijd.</p>
       <p style="margin-top:10px">Van ploeg wisselen doe je met de knop <b>'Ploeg'</b> linksboven op het ploegscherm; die brengt je terug naar 'Mijn ploegen'. Het <b>tandwiel</b> rechtsboven staat op elk scherm en gaat naar je eigen instellingen: donkere modus, meldingen en je account. Daar vind je ook deze <b>handleiding</b> en de knop om je <b>af te melden</b>.</p>
       <div class="sec">Wat er nu loopt</div>
-      <p>Wordt er op dit moment een wedstrijd bijgehouden bij een van je ploegen, dan staat ze in een klein kader bovenaan 'Mijn ploegen' onder het rode <b>Live</b>, met de stand erbij. Tik ze aan en je zit er meteen in — ook als je op dat ogenblik in een andere ploeg zat. De stand werkt zichzelf bij zolang je op dat scherm staat.</p>
+      <p>Wordt er op dit moment een wedstrijd bijgehouden bij een van je ploegen, dan staat er bovenaan, onder <b>'Vandaag in mijn club'</b>, een kaartje met een rood bolletje: <b>'Nu bezig · 1 wedstrijd'</b>. Tik erop en je ziet de stand van wat er loopt, en van daaruit open je de wedstrijd — ook als je op dat ogenblik in een andere ploeg zat. De stand werkt zichzelf bij zolang je op dat scherm staat.</p>
       <p style="margin-top:10px">Er staan er hoogstens twee in dat kader. Lopen er meer, dan staat eronder <b>'Nog 3 andere lopen'</b> — die regel brengt je naar het scherm <b>Live</b>, waar ze allemaal staan. Is er niets bezig, dan staat er ook niets: dit kader gaat enkel over wat er op dit moment gespeeld wordt.</p>
       <p class="hdl-tip">Een wedstrijd die nog moet beginnen, kan je als kijker wel zien staan maar niet openen — net als in de wedstrijdenlijst. Zodra ze begint, kan je ze volgen.</p>
     `
@@ -85,14 +85,14 @@ const HANDLEIDING_PAGINAS = [
     titel: 'Live — wat er nu loopt',
     img: 'handleiding/screenshots/31_live.png',
     inhoud: `
-      <p>Zodra er ergens een wedstrijd bezig is, verschijnt op <b>'Mijn ploegen'</b> een kadertje
-        <b>Live</b> met een rood bolletje. Daar staat wat er op dít moment loopt, over al je ploegen
+      <p>Zodra er ergens een wedstrijd bezig is, verschijnt bovenaan het scherm, onder <b>'Vandaag in mijn club'</b>, een kaartje
+        met een rood bolletje: <b>'Nu bezig · 2 wedstrijden'</b>. Daar staat wat er op dít moment loopt, over al je ploegen
         heen — je hoeft dus niet eerst een ploeg te kiezen om te zien of er gevoetbald wordt.</p>
-      <p>Tik op een kaartje en je zit meteen in die wedstrijd.</p>
+      <p>Tik op het kaartje en je ziet alle wedstrijden van vandaag; tik daar op een wedstrijd en je zit meteen in die wedstrijd.</p>
       <ul class="hdl-list">
-        <li><b>Loopt er niets, dan staat er niets.</b> Het kadertje komt en gaat vanzelf.</li>
-        <li>Er passen er <b>twee</b>. Lopen er meer, dan staat er onderaan <b>'Nog 3 andere lopen ›'</b>
-          en kom je op het volledige <b>Live</b>-scherm, waar ze allemaal onder elkaar staan.</li>
+        <li><b>Loopt er niets, dan staat er geen 'Nu bezig'-kaartje.</b> Het komt en gaat vanzelf.</li>
+        <li>Eronder staat het kaartje met het aantal wedstrijden van vandaag (bijvoorbeeld <b>'3 geplande, 2 gespeelde wedstrijden'</b>).
+          Tik erop voor het volledige scherm, waar ze allemaal onder elkaar staan.</li>
         <li>Het ververst zichzelf: de stand en de stand van zaken lopen mee zolang je kijkt.</li>
       </ul>
       {{img}}

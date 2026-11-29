@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.33
+
+- Het **ploegkeuzescherm** is opnieuw opgebouwd: bovenaan de **clubnaam** (iets groter, met een groter logo), daaronder **Vandaag in mijn club**, **Mijn ploegen** en **Mijn spelers**, elk met compacte kaartjes in dezelfde stijl en met een icoontje (kalender, spelers, speler). Titels staan op 12 px, de kaartnaam op 13,5 px.
+- Alles van **één club staat in een eigen kader**; bij een tweede club staat die er duidelijk apart onder, met zijn eigen clubnaam en ploegen. "Mijn spelers" staat bij meerdere clubs onder de kaders.
+- Een **lopende wedstrijd** staat nu als één kaartje "Nu bezig · N wedstrijden" (rood bolletje); de stand zie je na een tik. De knop "+ Ploeg volgen" is kleiner.
+- Een ploegbeheerder ziet "Kind koppelen" (voorheen "Kind voorstellen"); een tornooiselectie telt pas mee als het tornooi is afgesloten. De handleiding is aangepast.
+
 ## v3.0.32
 
 - De knop **"+ Ploeg volgen"** op het ploegkeuzescherm is kleiner (28 px hoog, tekst 12 px), zodat hij rustiger naast de kop "Mijn ploegen" staat.
