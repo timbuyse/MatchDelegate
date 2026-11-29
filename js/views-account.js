@@ -7759,7 +7759,9 @@ async function loadHome() {
   recent.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   recent = recent.slice(0, 2);
   const recentHtml = recent.length ? `<div class="sec">${icI(IC.history)} Laatst gespeeld</div>${recent.map(matchItemHtml).join('')}` : '';
-  const newBtn = canManage() ? `<button class="btn btn-org" onclick="newMatch()" style="margin-bottom:14px">${icI(IC.ball)} + Nieuwe wedstrijd</button>` : '';
+  // GEEN "+ NIEUWE WEDSTRIJD" MEER OP HET PLOEGSCHERM (Tim, 29-11-2026: "dat zit al achter 'Wedstrijden'"). De knop
+  // staat bovenaan het scherm Wedstrijden (zie nieuwBtn in loadMatches), samen met het inlezen van een kalender.
+  const newBtn = '';
   const createTeamHint = '';
   if (isGuest) {
     // Op de actieve ploeg filteren (zoals de andere lijsten) — anders toont een gast alle

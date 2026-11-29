@@ -168,7 +168,7 @@ function statsFilterKnopHtml(seasons, heeftComp) {
   const arg = JSON.stringify(seasons || []).replace(/"/g, '&quot;');
   const soort = (!kindFilter || kindFilter === 'all') ? 'Alle wedstrijden' : (kindFilter === 'other' ? 'Andere' : kindFilter);
   const chip = t => `<span class="start-chip on" onclick="modalStatsFilter(${arg})">${esc(t)}</span>`;
-  return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+  return `<div class="chip-rij">
     <button class="btn btn-pale btn-sm" style="width:auto;padding:6px 11px;margin:0" title="Filter" onclick="modalStatsFilter(${arg})">${icI(IC.filter)}</button>
     ${seasonFilter ? chip(seasonFilter) : ''}${chip(soort)}${statsSubteam !== 'all' ? chip('Ploeg ' + statsSubteam) : ''}${statsSnelSoortHtml(heeftComp)}
   </div>`;
@@ -235,7 +235,7 @@ function kindLabelLow() { return (!kindFilter || kindFilter === 'all') ? 'alle w
 // statistiekenpagina. Het seizoen zit daar in zijn eigen kiezer, dus dit paneel toont enkel de soort.
 function spelerSoortKnopHtml(heeftComp) {
   const soort = (!kindFilter || kindFilter === 'all') ? 'Alle wedstrijden' : (kindFilter === 'other' ? 'Andere' : kindFilter);
-  return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+  return `<div class="chip-rij">
     <button class="btn btn-pale btn-sm" style="width:auto;padding:6px 11px;margin:0" title="Filter" onclick="modalStatsFilter([])">${icI(IC.filter)}</button>
     <span class="start-chip on" onclick="modalStatsFilter([])">${esc(soort)}</span>${statsSnelSoortHtml(heeftComp)}
   </div>`;

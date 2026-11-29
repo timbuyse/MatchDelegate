@@ -197,7 +197,7 @@ const HANDLEIDING_PAGINAS = [
     titel: 'Wedstrijd aanmaken',
     img: 'handleiding/screenshots/06_nieuwe_wedstrijd_stap1.png',
     inhoud: `
-      <p>Tik op de grote blauwe knop <b>'+ Nieuwe wedstrijd'</b> op het homescherm. De wizard heeft 3 stappen:</p>
+      <p>Open de tegel <b>'Wedstrijden'</b> op het homescherm en tik bovenaan op de blauwe knop <b>'+ Nieuwe wedstrijd'</b>. De wizard heeft 3 stappen:</p>
       <div class="sec">Stap 1 — Wedstrijd</div>
       <ul class="hdl-list">
         <li><b>Tegenstander</b>, <b>Datum</b> en <b>Startuur</b>.</li>

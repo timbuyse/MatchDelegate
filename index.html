@@ -148,6 +148,12 @@
     /* KOPSTIJLEN (lay-outronde 29-11-2026): kopjes in hoofdletters zijn overal 12px / 700 / .06em; titels (ploeg-
        en clubnaam) 18px / 700; grote cijfers 800. Geen 800/900-gewichten meer behalve het merk in de kopbalk. */
     .sec{font-size:12px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px}
+    /* FILTERCHIPS OP ÉÉN REGEL (lay-outronde 29-11-2026): op Statistieken en het spelerdetail liep "Competitie" door
+       naar een tweede regel. Nu één regel die zijwaarts scrolt als er meer chips zijn dan er passen, zonder
+       scrollbalk; het laatste chipje loopt tot de rand door als hint. */
+    .chip-rij{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -16px 12px 0;padding-right:16px}
+    .chip-rij::-webkit-scrollbar{display:none}
+    .chip-rij>*{flex:none;white-space:nowrap}
     .sec-sez{font-size:12px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px}
     /* Inklapbare statistiek-sectie (accordion) */
     .stat-acc{margin-top:14px}

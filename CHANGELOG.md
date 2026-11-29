@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.18
+
+- Lay-out: de filterchips op Statistieken en op de spelerspagina staan op één regel (die zijwaarts scrolt als er meer chips zijn dan er passen), in plaats van dat "Competitie" naar een tweede regel viel.
+- Lay-out: de knop "+ Nieuwe wedstrijd" is van het startscherm van de ploeg gehaald; hij staat bovenaan het scherm Wedstrijden. De handleiding is aangepast.
+
 ## v3.0.17
 
 - Lay-out: consistente kopstijlen. Kopjes in hoofdletters zijn overal 12px / gewicht 700 (ook "Vandaag in mijn club" en de uitklappers), ploeg- en clubnamen 18px / 700, grote cijfers 800, rangnummers 700. De seizoenskoppen op het carrièreoverzicht zijn nu grijze hoofdletters zoals de andere kopjes.
