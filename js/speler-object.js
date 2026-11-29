@@ -51,36 +51,72 @@ function carriereRes(r) {
   return r.u > r.v ? 'W' : r.u < r.v ? 'V' : 'G';
 }
 function carriereKleur(res) { return res === 'W' ? 'var(--grn)' : res === 'V' ? 'var(--rd)' : 'inherit'; }
-function carriereSpelerHtml(gid, link, rijenPerPloeg) {
+// ===== HET CARRIÈREOVERZICHT: ÉÉN UITKLAPKAART PER SEIZOEN (Tim, 29-11-2026) =====
+// Het zag er anders uit dan het statistiekenscherm van een speler bij één ploeg. Nu: per seizoen een uitklapkaart,
+// met rechts een kort overzicht (gespeeld, doelpunten, assists) en erin dezelfde negen vakjes als op het spelerscherm
+// (Gespeeld, Doelpunten, Assists / Speeltijd, Gem./match, Geel · rood / Winst, Gelijk, Verlies), daaronder de
+// wedstrijden, per ploeg als de speler dat seizoen bij meer dan één speelde. Geen totaal "over alle ploegen en
+// seizoenen samen" meer, en geen filter: een carrière leest als een reeks seizoenen.
+// WAT ER NIET IS: een carrièrerij bevat enkel datum, ploeg, tegenstander, uitslag, speeltijd, doelpunten, assists,
+// kaarten, gast en soort. "Geselecteerd %", posities en "Hoe hij scoorde" staan er dus niet in en kunnen hier niet.
+// TORNOOIRIJEN (`trn: 1`, zie spelerTornooiRijen in core.js) tellen hier NIET mee bij de wedstrijdcijfers: ze worden
+// apart geteld (`tr`). Ook strafschoppen (`pg`, `ps`) en doelman (`kp`, `cs`) komen uit de rij; een oudere rij zonder
+// die velden leest als nul.
+function carSom(l) {
+  const w0 = l.filter(r => !r.trn);
+  const gespeeld = w0.filter(r => (r.ms || 0) > 0);
+  const som = k => w0.reduce((x, r) => x + (r[k] || 0), 0);
+  const res = gespeeld.map(carriereRes);
+  return { mp: gespeeld.length, g: som('g'), a: som('a'), ms: som('ms'), yc: som('yc'), rc: som('rc'),
+    pg: som('pg'), ps: som('ps'), kp: som('kp'), cs: som('cs'), tr: l.filter(r => r.trn).length,
+    w: res.filter(x => x === 'W').length, gl: res.filter(x => x === 'G').length, v: res.filter(x => x === 'V').length };
+}
+function carWedstrijdRijHtml(r) {
+  const res = carriereRes(r);
+  return `<div class="stat-row carr-rij"><span class="carr-wie">${esc(fmtDateShortCarriere(r.d).slice(0, 5))} · ${esc(r.o || '—')}${r.gast ? ' <small style="color:var(--txt2)">(gast)</small>' : ''}</span><span class="carr-stand" style="color:${carriereKleur(res)}">${r.u == null ? '—' : esc(r.u + '-' + r.v)}</span><span class="carr-kol">${Math.round((r.ms || 0) / 60000)}'</span><span class="carr-ga">${r.g ? `<span>${r.g} ${icI(IC.ball)}</span>` : ''}${r.a ? `<span>${r.a} ${icI(IC.assist)}</span>` : ''}</span></div>`;
+}
+// `metTitel`: de naam boven de seizoenen. Enkel nodig wanneer er meer dan één speler op het scherm staat; bij één
+// speler staat de naam al in de kopbalk en stond hij er dubbel (Tim, 29-11-2026).
+function carriereSpelerHtml(gid, link, rijenPerPloeg, metTitel) {
   const rijen = [];
   Object.keys(rijenPerPloeg || {}).forEach(tid => Object.keys(rijenPerPloeg[tid] || {}).forEach(mid => rijen.push(Object.assign({ tid, mid }, rijenPerPloeg[tid][mid]))));
-  const titel = `<div class="sec">${icI(IC.idCard)} ${esc((link && link.n) || 'Speler')}</div>`;
+  const titel = metTitel ? `<div class="sec">${icI(IC.idCard)} ${esc((link && link.n) || 'Speler')}</div>` : '';
   if (!rijen.length) return titel + `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Nog geen wedstrijden bewaard voor deze speler. Dat vult zich zodra een beheerder een wedstrijd afsluit.</p></div>`;
   const perSeizoen = {};
-  rijen.forEach(r => { const s = _carriereSeizoen(r.d); const t = r.t || 'Ploeg'; ((perSeizoen[s] = perSeizoen[s] || {})[t] = perSeizoen[s][t] || []).push(r); });
-  const totaal = { mp: 0, g: 0, a: 0, ms: 0 };
+  rijen.forEach(r => { (perSeizoen[_carriereSeizoen(r.d)] = perSeizoen[_carriereSeizoen(r.d)] || []).push(r); });
+  const vak = (v, l, stijl) => `<div class="stat-box"><div class="v"${stijl ? ` style="${stijl}"` : ''}>${v}</div><div class="l">${l}</div></div>`;
   let html = '';
-  Object.keys(perSeizoen).sort().reverse().forEach(s => {
-    html += `<div class="sec-sez">Seizoen ${esc(s)}</div>`;
-    Object.keys(perSeizoen[s]).sort().forEach(t => {
-      const l = perSeizoen[s][t].slice().sort((a, b) => (b.d || '').localeCompare(a.d || ''));
-      const gesp = l.filter(r => (r.ms || 0) > 0).length;
-      const g = l.reduce((x, r) => x + (r.g || 0), 0), a = l.reduce((x, r) => x + (r.a || 0), 0), ms = l.reduce((x, r) => x + (r.ms || 0), 0);
-      const w = l.filter(r => r.r === 'W').length, gl = l.filter(r => r.r === 'G').length, v = l.filter(r => r.r === 'V').length;
-      totaal.mp += gesp; totaal.g += g; totaal.a += a; totaal.ms += ms;
-      // DUIDELIJK DAT JE KAN OPENKLAPPEN (Tim, 29-11-2026). De kaart was een <details> met een flex-kop, en die
-      // verbergt het standaardpijltje: niets zei dat er wedstrijden achter zaten. Nu een pijltje rechts (zelfde
-      // vorm als de andere uitklappers, zie .carr-acc in index.html), een regeltje "Tik om de N wedstrijden te
-      // zien" zolang de kaart dicht is. Alle kaarten staan standaard dicht (Tim, 29-11-2026; eerst stond de
-      // eerste open als voorbeeld).
-      html += `<details class="card carr-acc" style="margin-bottom:8px"><summary><span style="flex:1;min-width:0"><b>${esc(t)}</b><span class="carr-hint">Tik om de ${l.length} ${l.length === 1 ? 'wedstrijd' : 'wedstrijden'} te zien</span></span><span style="color:var(--txt2);font-size:13px">${gesp} gespeeld${g ? ` · ${g} ${icI(IC.ball)}` : ''}${a ? ` · ${a} ${icI(IC.assist)}` : ''}</span></summary>
-        <div style="font-size:12px;color:var(--txt2);margin:8px 0">${Math.round(ms / 60000)}' speeltijd · ${w} winst · ${gl} gelijk · ${v} verlies</div>
-        ${l.map(r => { const res = carriereRes(r); return `<div class="stat-row carr-rij"><span class="carr-wie">${esc(fmtDateShortCarriere(r.d).slice(0, 5))} ·${esc(r.o || '—')}${r.gast ? ' <small style="color:var(--txt2)">(gast)</small>' : ''}</span><span class="carr-stand" style="color:${carriereKleur(res)}">${r.u == null ? '—' : esc(r.u + '-' + r.v)}</span><span class="carr-kol">${Math.round((r.ms || 0) / 60000)}'</span><span class="carr-ga">${r.g ? `<span>${r.g} ${icI(IC.ball)}</span>` : ''}${r.a ? `<span>${r.a} ${icI(IC.assist)}</span>` : ''}</span></div>`; }).join('')}
-      </details>`;
-    });
+  Object.keys(perSeizoen).sort().reverse().forEach(sz => {
+    const l = perSeizoen[sz], s = carSom(l);
+    const perPloeg = {};
+    l.filter(r => !r.trn).forEach(r => { const t = r.t || 'Ploeg'; (perPloeg[t] = perPloeg[t] || []).push(r); });
+    const ploegen = Object.keys(perPloeg).sort();
+    // Extra regels onder de vakjes, enkel als ze iets zeggen: tornooien, strafschoppen en doelman (zelfde woorden als
+    // het spelerscherm van een ploeg).
+    const rijtje = (ico, kop, delen) => `<div class="carr-extra"><span>${icI(ico)} ${kop}</span><span>${delen}</span></div>`;
+    const extra = [
+      s.tr ? rijtje(IC.medal, 'Tornooien', `<b>${s.tr}</b> ${s.tr === 1 ? 'tornooi' : 'tornooien'}`) : '',
+      s.pg ? rijtje(IC.penalty, 'Strafschoppen', `<b>${s.ps}</b> gescoord van de <b>${s.pg}</b>`) : '',
+      s.kp ? rijtje(IC.save, 'Als doelman', `<b>${s.kp}</b> ${s.kp === 1 ? 'wedstrijd' : 'wedstrijden'} · <b>${s.cs}</b> clean ${s.cs === 1 ? 'sheet' : 'sheets'}`) : '',
+    ].join('');
+    const vakken = s.mp
+      ? `<div class="stat-big">${vak(s.mp, 'Gespeeld')}${vak(s.g, 'Doelpunten')}${vak(s.a, 'Assists')}</div>
+         <div class="stat-big" style="margin-top:10px">${vak(Math.round(s.ms / 60000) + "'", 'Speeltijd')}${vak(Math.round(s.ms / s.mp / 60000) + "'", 'Gem./match')}${vak(`${s.yc} · ${s.rc}`, 'Geel · rood')}</div>
+         <div class="stat-big" style="margin-top:10px">${vak(s.w, 'Winst', 'color:var(--grn)')}${vak(s.gl, 'Gelijk')}${vak(s.v, 'Verlies', 'color:var(--rd)')}</div>`
+      : `<p style="margin:0;font-size:13px;color:var(--txt2);text-align:center">In dit seizoen nog niet gespeeld.</p>`;
+    const wedstrijden = ploegen.map(t => {
+      const w = perPloeg[t].slice().sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+      return `<div class="carr-ploeg">${esc(t)}${ploegen.length > 1 ? ` <span style="font-weight:400;color:var(--txt2)">· ${carSom(w).mp} gespeeld</span>` : ''}</div>${w.map(carWedstrijdRijHtml).join('')}`;
+    }).join('');
+    // ÉÉN SEIZOEN: OPEN, MEER: DICHT (Tim, 29-11-2026). Met één seizoen valt er niets te kiezen, dus meteen de cijfers.
+    const enigSeizoen = Object.keys(perSeizoen).length === 1;
+    html += `<details class="card carr-acc" style="margin-bottom:8px"${enigSeizoen ? ' open' : ''}><summary><span style="flex:1;min-width:0"><b style="font-size:16px">Seizoen ${esc(sz)}</b><span style="display:block;color:var(--txt2);font-size:13px;margin-top:2px">${s.mp} gespeeld${s.g ? ` · ${s.g} ${icI(IC.ball)}` : ''}${s.a ? ` · ${s.a} ${icI(IC.assist)}` : ''}</span><span class="carr-hint">Tik om het seizoen te zien</span></span></summary>
+      <div style="margin-top:12px">${vakken}</div>
+      ${extra ? `<div style="margin-top:10px">${extra}</div>` : ''}
+      <div style="margin-top:12px">${wedstrijden}</div>
+    </details>`;
   });
-  return titel + `<div class="card"><div class="stat-big"><div class="stat-box"><div class="v">${totaal.mp}</div><div class="l">Gespeeld</div></div><div class="stat-box"><div class="v">${totaal.g}</div><div class="l">Doelpunten</div></div><div class="stat-box"><div class="v">${Math.round(totaal.ms / 60000)}'</div><div class="l">Speeltijd</div></div></div>
-    <p style="font-size:12px;color:var(--txt2);margin:8px 0 0;text-align:center">Over alle ploegen en seizoenen samen.</p></div>` + html;
+  return titel + html;
 }
 function fmtDateShortCarriere(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || ''); }
 async function loadMijnSpelersView() {
@@ -101,7 +137,7 @@ async function loadMijnSpelersView() {
         try { const v = (await fbOnce(fbdb.ref('playerCareer/' + gid + '/rows/' + tid))).val(); if (v) rijen[tid] = v; } catch (e) { /* geen recht of offline voor deze ploeg: overslaan */ }
       }));
       if (view !== 'mijnspelers') return;
-      el.innerHTML = carriereSpelerHtml(gid, { n: naam }, rijen);
+      el.innerHTML = carriereSpelerHtml(gid, { n: naam }, rijen, false);
     } catch (e) {
       el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Deze carrière is nog niet beschikbaar. Staan de nieuwe beveiligingsregels al gepubliceerd?</p></div>`;
     }
@@ -131,7 +167,7 @@ async function loadMijnSpelersView() {
     html += rijen === null
       ? `<div class="sec">${icI(IC.idCard)} ${esc((mijnSpelerLinks[gid] || {}).n || 'Speler')}</div><div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Deze carrière is nog niet beschikbaar. Controleer je verbinding en probeer opnieuw.</p></div>`
       : (uitCache ? `<div class="viewer-banner" style="margin:0 0 10px;text-align:left">${icI(IC.warn)} Geen verbinding: dit is het overzicht van ${esc(new Date(uitCache).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }))}.</div>` : '')
-        + carriereSpelerHtml(gid, mijnSpelerLinks[gid], rijen);
+        + carriereSpelerHtml(gid, mijnSpelerLinks[gid], rijen, gids.length > 1);
   }
   el.innerHTML = html;
 }
@@ -211,9 +247,10 @@ async function spelerRijenBijvullen() {
     for (const tid of tids) {
       ploegen++;
       zet(`Ploeg ${ploegen} van ${tids.length}…`);
-      const [mv, rv, mp, miS] = await Promise.all([
+      const [mv, rv, mp, miS, tv] = await Promise.all([
         fbOnce(fbdb.ref('teams/' + tid + '/matches')), fbOnce(fbdb.ref('teams/' + tid + '/roster')), fbOnce(fbdb.ref('teams/' + tid + '/memberPlayers')),
         fbOnce(fbdb.ref('memberInfo/' + tid)).catch(() => null),
+        fbOnce(fbdb.ref('teams/' + tid + '/tournaments')).catch(() => null),
       ]);
       const memberInfo = (miS && miS.val()) || {};
       const verwacht = {};   // globalId -> Set van wedstrijd-id's waarvoor een rij hoort te bestaan (zie het opruimen hieronder)
@@ -230,6 +267,21 @@ async function spelerRijenBijvullen() {
         for (const gid of Object.keys(nu)) {
           (verwacht[gid] = verwacht[gid] || new Set()).add(m.id);
           try { await fbdb.ref('playerCareer/' + gid + '/rows/' + tid + '/' + m.id).set(nu[gid]); rijen++; } catch (e) { fouten++; }
+        }
+      }
+      // DE TORNOOIEN ERBIJ (Tim, 29-11-2026): per tornooi een eigen rij (trn:1) voor elke geselecteerde speler, zie
+      // spelerTornooiRijen. De selectie van een tornooi kan door Firebase als object terugkomen i.p.v. een array.
+      for (const t0 of Object.values((tv && tv.val()) || {})) {
+        if (!t0 || !t0.id) continue;
+        const alsLijst = v => Array.isArray(v) ? v : Object.values(v || {});
+        const sq = t0.squad ? Object.assign({}, t0.squad) : t0.squad;
+        if (sq) ['players', 'base', 'bench', 'absent'].forEach(k => { if (sq[k]) sq[k] = alsLijst(sq[k]); });
+        const t = Object.assign({}, t0, { squad: sq });
+        let nuT = {};
+        try { nuT = spelerTornooiRijen(t, { name: kern.name, players: kern.players }); } catch (e) { nuT = {}; }
+        for (const gid of Object.keys(nuT)) {
+          (verwacht[gid] = verwacht[gid] || new Set()).add(t.id);
+          try { await fbdb.ref('playerCareer/' + gid + '/rows/' + tid + '/' + t.id).set(nuT[gid]); rijen++; } catch (e) { fouten++; }
         }
       }
       // OPRUIMEN (v3.0.5): een rij die er niet meer hoort — de wedstrijd werd heropend of verwijderd op een ander

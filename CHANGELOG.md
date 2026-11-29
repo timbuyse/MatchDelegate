@@ -9,11 +9,16 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.27
+
+- Carrièreoverzicht van een speler: per **seizoen een uitklapkaart** (nieuwste bovenaan) met dezelfde negen vakjes als het spelerscherm van een ploeg (gespeeld, doelpunten, assists, speeltijd, gemiddelde per wedstrijd, geel · rood, winst, gelijk, verlies) en daaronder de wedstrijden, per ploeg als de speler dat seizoen bij meer dan één speelde. Het totaal "over alle ploegen en seizoenen samen" is weg. Eén seizoen staat open, meer seizoenen staan dicht. De naam staat niet meer dubbel bij één speler.
+- Carrière: per seizoen ook het aantal **tornooien**, de **strafschoppen** (genomen en gescoord) en wat de speler **als doelman** deed (wedstrijden in doel, clean sheets), telkens enkel als het iets zegt. Daarvoor bewaren de carrièrerijen twee kleine extra velden en krijgt elk tornooi een eigen rij per geselecteerde speler (`trn: 1`); oudere rijen lezen als nul. De beveiligingsregels laten dit al toe. Eenmalig na het live zetten: tik als eigenaar op "Spelercarrières bijwerken" om de oude wedstrijden en tornooien aan te vullen.
+
 ## v3.0.26
 
 - Verslag: "Bewerken" en "PDF en delen" staan naast elkaar in één rij. Achter "PDF en delen" zitten het bericht met de uitslag, de PDF en de export (Excel/CSV of JSON); een kijker heeft enkel "Delen". De handleiding is aangepast.
 - Verslag: de knop "Penalty's" is verhuisd naar het Bewerken-menu (item "Strafschoppen"); na een gelijkspel vraagt de app er bij het afsluiten ook al naar.
-- Wedstrijdinfo ophalen (wedstrijdblad inlezen): staat er al iets anders dan op het blad, zoals de trainer, de scheidsrechter, het adres of het terrein, dan staat het vinkje om dat te vervangen nu standaard aan (en ziet je wat er nu staat). Datum, uur en soort blijven standaard staan zoals je ze zelf ingaf. De bulkweg ("Bij de bond nakijken", meerdere wedstrijden tegelijk) blijft enkel aanvullen.
+- Wedstrijdinfo ophalen (wedstrijdblad inlezen): staat er al iets anders dan op het blad, zoals de trainer, de scheidsrechter, het adres of het terrein, dan staat het vinkje om dat te vervangen nu standaard aan (en je ziet wat er nu staat). Datum, uur en soort blijven standaard staan zoals je ze zelf ingaf. De bulkweg ("Bij de bond nakijken", meerdere wedstrijden tegelijk) blijft enkel aanvullen.
 
 ## v3.0.25
 

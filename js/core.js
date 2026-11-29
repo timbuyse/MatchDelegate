@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.26'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.27'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -4047,14 +4047,59 @@ function spelerRijen(m) {
       if (e.type === 'yellow_card' && e.playerId === p.id && !opgegaan.has(e.id)) yc++;
       if (e.type === 'red_card' && e.playerId === p.id) rc++;
     });
+    const spms = (mins[p.id] && mins[p.id].ms) || 0;
     uit[p.globalId] = {
       d: m.date || '', t: m.teamName || '', o: m.opponent || '',
       u: uitslag ? (m.scoreUs || 0) : null, v: uitslag ? (m.scoreThem || 0) : null, r: res || '',
-      ms: (mins[p.id] && mins[p.id].ms) || 0, g, a, yc, rc, gast: p.guest ? 1 : 0,
+      ms: spms, g, a, yc, rc, gast: p.guest ? 1 : 0,
       k: (typeof matchKindOf === 'function') ? matchKindOf(m) : '',
     };
+    // STRAFSCHOPPEN EN DOELMAN (Tim, 29-11-2026): twee extra velden die enkel bij een rij komen als ze iets zeggen,
+    // zodat een gewone rij even klein blijft en oudere rijen (zonder deze velden) gewoon "nul" lezen. Zelfde regels
+    // als het spelerscherm van een ploeg (loadPlayerDetail): `pg` strafschoppen genomen (ook uit een reeks na de
+    // wedstrijd), `ps` daarvan gescoord; `kp` stond in doel (en speelde), `cs` daarbij zonder tegendoelpunt en mét
+    // uitslag (clean sheet). Een oudere wedstrijd zonder keeperByQ valt terug op de lijn "Doel".
+    let pg = 0, ps = 0;
+    (m.events || []).forEach(e => { if (e.type === 'penalty_us' && e.playerId === p.id) { pg++; if (e.scored) ps++; } });
+    shootoutSchoten(m).forEach(s => { if (s.ploeg === 'us' && s.playerId === p.id) { pg++; if (s.raak) ps++; } });
+    if (pg) { uit[p.globalId].pg = pg; if (ps) uit[p.globalId].ps = ps; }
+    const metKeeperData = m.keeperByQ && Object.keys(m.keeperByQ).length;
+    const wasKeeper = metKeeperData ? (typeof wasKeeperAtAll === 'function' && wasKeeperAtAll(m, p.id)) : p.line === 'Doel';
+    if (spms > 0 && wasKeeper) { uit[p.globalId].kp = 1; if (m.scoreThem === 0 && uitslag) uit[p.globalId].cs = 1; }
   });
   return uit;
+}
+// TORNOOIEN IN DE CARRIÈRE (Tim, 29-11-2026): "hoeveel tornooien gespeeld in dat seizoen". Een tornooi is geen
+// wedstrijd en telt niet in de gewone cijfers, dus het krijgt een EIGEN rij, herkenbaar aan `trn: 1`, onder dezelfde
+// sleutel als de wedstrijden (playerCareer/<gid>/rows/<ploeg>/<tornooi-id>). Wie het overzicht leest, telt ze apart en
+// houdt ze uit de wedstrijdcijfers. Zelfde regel als het spelerscherm: geselecteerd (niet afgemeld) in een tornooi dat
+// geen concept is. `ploeg` is het rooster van de ploeg: de selectie verwijst naar rooster-id's (srcId), de carrière
+// werkt met het globalId.
+function spelerTornooiRijen(t, ploeg) {
+  const uit = {};
+  if (!t || trnIsConcept(t)) return uit;
+  const spelers = (ploeg && Array.isArray(ploeg.players)) ? ploeg.players : Object.values((ploeg && ploeg.players) || {});
+  tournamentSquadMee(t).forEach(s => {
+    const p = spelers.find(x => x && x.id === s.srcId);
+    if (p && p.globalId) uit[p.globalId] = { d: t.date || '', t: (ploeg && ploeg.name) || '', o: t.name || '', trn: 1 };
+  });
+  return uit;
+}
+const _spelerTrnGeschreven = {};   // tornooi-id -> { globalId: json } — wat dit toestel al wegschreef
+function spelerTornooiSync(t, weg) {
+  if (!fbdb || !cloudReady || !isAdmin || !t || !t.id || !activeTeamId) return;
+  const tid = activeTeamId;
+  const ploeg = teamById(t.teamId) || getTeamsV2()[0] || null;
+  const nu = weg ? {} : spelerTornooiRijen(t, ploeg);
+  const voor = Object.assign({}, _spelerTrnGeschreven[t.id] || {});
+  const nieuw = {};
+  Object.keys(nu).forEach(gid => {
+    const json = JSON.stringify(nu[gid]);
+    nieuw[gid] = json;
+    if (voor[gid] !== json) fbdb.ref('playerCareer/' + gid + '/rows/' + tid + '/' + t.id).set(nu[gid]).catch(() => {});
+  });
+  Object.keys(voor).forEach(gid => { if (!(gid in nu)) fbdb.ref('playerCareer/' + gid + '/rows/' + tid + '/' + t.id).remove().catch(() => {}); });
+  if (Object.keys(nieuw).length) _spelerTrnGeschreven[t.id] = nieuw; else delete _spelerTrnGeschreven[t.id];
 }
 // Houdt de rijen van deze ene wedstrijd bij: schrijft wat nieuw of gewijzigd is, en wist wat er niet meer
 // bij hoort (een speler die uit de wedstrijd werd gehaald, de wedstrijd die verwijderd of heropend werd).
@@ -4104,6 +4149,7 @@ function cloudOnLocalTournamentSave(t) {
     return;
   }
   const r = teamRef('tournaments/' + t.id); if (!r || !isAdmin) return;
+  try { spelerTornooiSync(t); } catch (e) {}   // de carrière van de spelers, zie spelerTornooiRijen; nooit in de weg
   try {
     const { pub, priv } = splitTournamentSquad(t);
     r.set(pub).catch(_syncFail);
@@ -4149,6 +4195,7 @@ function cloudOnLocalTournamentDelete(id) {
   const r = teamRef('tournaments/' + id); if (!r || !isAdmin || !id) return;
   try { r.remove().catch(_syncFail); } catch (e) {}
   try { const sr = trnSquadRef(id); if (sr) sr.remove().catch(_syncFail); } catch (e) {}
+  try { spelerTornooiSync({ id }, true); } catch (e) {}   // de carrièrerijen die dit toestel schreef, weer weg
 }
 // ---- lezen ----
 function stopTeamListeners() {
