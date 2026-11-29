@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.24
+
+- Lay-out: één kleur voor de hoofdactie. De blauwe hoofdknoppen ("+ Nieuwe wedstrijd", "Opslaan", "Aanmelden", "Volgende" en meer) zijn nu het basisgroen, net als de groene knoppen. Het blauwe wisselknopje "Ploeg" in de kopbalk blijft blauw.
+- Lay-out: de bleke knoppen (Filter, ⋯, bestand kiezen) zijn in de donkere modus groen getint, zoals in de lichte modus; voorheen blauw.
+
 ## v3.0.23
 
 - Ploegkeuzescherm: de clubnaam staat in de tekstkleur (wit in donker) en eronder staat "✎ Clubbeheerder" in groen, net als "✎ Ploegbeheerder" bij een ploegkaart. Voorheen stond er "Club beheren" en de naam in groen.

@@ -87,7 +87,10 @@
     .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:10px;border:none;font-size:16px;font-weight:600;cursor:pointer;min-height:50px;width:100%;transition:opacity .15s,transform .1s}
     .btn:active{transform:scale(.97);opacity:.85}
     .btn-green{background:var(--grn);color:#fff}
-    .btn-org{background:var(--org);color:#fff}
+    /* ÉÉN KLEUR VOOR DE HOOFDACTIE (Tim, 29-11-2026): .btn-org was blauw en .btn-green groen, allebei in gebruik als
+       primaire knop. Nu is .btn-org ook het basisgroen. Blauw blijft over voor de wisselknop "Ploeg" in de kopbalk
+       (.team-switch-btn, zelf op var(--org)). */
+    .btn-org{background:var(--grn);color:#fff}
     .btn-orn{background:var(--orn);color:#fff}
     .btn-dark{background:var(--blk);color:#fff}
     .btn-pale{background:var(--grnp);color:var(--grn2)}
@@ -508,10 +511,11 @@
     body.dark .credit b{color:var(--txt)}
     body.dark .mi-score{color:var(--txt)}
     body.dark .btn-gray{background:#243049;color:var(--txt)}
-    body.dark .btn-pale{background:#16263f;color:#9cc0ff}
+    /* Bleke knop in donker: groen getint zoals in licht (voorheen blauw, Tim 29-11-2026). */
+    body.dark .btn-pale{background:#12291c;color:#86efac}
     body.dark .btn-orgpale{background:#3a2e16;color:#f8d79a}
     body.dark .btn-red{background:#3a1e1e;color:#fca5a5}
-    body.dark .file-btn{background:#16263f;color:#9cc0ff}
+    body.dark .file-btn{background:#12291c;color:#86efac}
     /* Back-up-herinnering */
     .backup-banner{background:var(--orgp);color:var(--org2);border:1px solid var(--orgb);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
     .backup-banner button{margin-left:auto;flex-shrink:0}
