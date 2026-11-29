@@ -350,6 +350,7 @@ async function loadSpelerKoppel(clubId) {
   // Elke keer dat je het scherm opent begin je zonder filters; enkel vanaf de spelerszoeker (spelerZoekKoppelen) staat
   // de gezochte naam al in het zoekveld.
   _skZoek = _skStartZoek || ''; _skStartZoek = ''; _skPloeg = ''; _skZonder = false;
+  _skModus = 'speler'; _skAccZoek = ''; _skAccZonder = false;
   try {
     const g = async p => (await fbOnce(fbdb.ref(p))).val();
     const clubTeams = (await g('clubs/' + clubId + '/teams')) || {};
@@ -399,12 +400,77 @@ function skGefilterd() {
     && (!_skPloeg || s.ploegen.some(p => p.tid === _skPloeg))
     && (!_skZonder || !Object.keys(_sk.koppelingen[s.gid] || {}).length));
 }
+// EERST EEN ACCOUNT, DAN HET KIND (Tim, 29-11-2026). Het koppelscherm startte altijd bij de speler. Nu staat er bovenaan
+// een schakelaar "Per speler | Per account": per account zoek je een account op en zeg je welke kinderen eraan hangen.
+// Het koppelen zelf is dezelfde functie (skKoppel / skOntkoppel) als de weg per speler.
+let _skModus = 'speler', _skAccZoek = '', _skAccZonder = false, _skKindZoek = '';
+function skZetModus(m) { _skModus = m === 'account' ? 'account' : 'speler'; tekenSpelerKoppel(); }
+// De kinderen die aan een account hangen, uit het overzicht op clubniveau.
+function skKinderenVan(uid) {
+  return _sk.spelers.filter(s => (_sk.koppelingen[s.gid] || {})[uid]);
+}
+function skAccountenGefilterd() {
+  const q = (_skAccZoek || '').trim().toLowerCase();
+  return Object.values(_sk.accounts)
+    .filter(a => a.naam || a.email)   // naamloos = een gast of iemand die de app nooit opende, zie skToonAccounts
+    .filter(a => !q || (a.naam || '').toLowerCase().includes(q) || (a.email || '').toLowerCase().includes(q))
+    .filter(a => !_skAccZonder || !skKinderenVan(a.uid).length)
+    .sort((a, b) => (a.naam || a.email || '~').localeCompare(b.naam || b.email || '~', 'nl'));
+}
+function tekenAccountLijst() {
+  const el = document.getElementById('sk-lijst'); if (!el || !_sk) return;
+  const lijst = skAccountenGefilterd();
+  const teller = document.getElementById('sk-teller');
+  if (teller) {
+    const zonder = lijst.filter(a => !skKinderenVan(a.uid).length).length;
+    teller.textContent = `${lijst.length} ${lijst.length === 1 ? 'account' : 'accounts'}${_skAccZonder ? '' : ` · ${zonder} zonder kind`}`;
+  }
+  if (!lijst.length) { el.innerHTML = `<p style="text-align:center;color:var(--txt2);font-size:14px">Geen accounts gevonden.</p>`; return; }
+  el.innerHTML = `<div class="card">${lijst.slice(0, 120).map(a => {
+    const kids = skKinderenVan(a.uid);
+    const ploegNamen = a.ploegen.map(tid => { for (const s of _sk.spelers) { const p = s.ploegen.find(x => x.tid === tid); if (p) return p.tnaam; } return ''; }).filter(Boolean);
+    return `<div class="stat-row" style="cursor:pointer" data-link="1" onclick="skOpenAccount('${jsq(a.uid)}')"><span style="flex:1;min-width:0">${esc(a.naam || a.email)}<small style="display:block;color:var(--txt2)">${esc([a.naam ? a.email : '', [...new Set(ploegNamen)].join(' · ')].filter(Boolean).join(' · '))}</small></span>${kids.length ? `<span style="color:var(--grn2);font-size:13px;font-weight:700">${kids.length} ${kids.length === 1 ? 'kind' : 'kinderen'}</span>` : ''}</div>`;
+  }).join('')}${lijst.length > 120 ? `<p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Enkel de eerste 120 getoond; zoek verder op naam of e-mail.</p>` : ''}</div>`;
+}
+function skOpenAccount(uid) {
+  const a = _sk && _sk.accounts[uid]; if (!a) return;
+  const kids = skKinderenVan(uid);
+  openModal(`<h3>${icI(IC.idCard)} ${esc(a.naam || a.email)}</h3>
+    ${a.naam && a.email ? `<p style="text-align:center;color:var(--txt2);font-size:12px;margin:-6px 0 12px">${esc(a.email)}</p>` : ''}
+    <div class="sec" style="margin-top:0">Gekoppelde kinderen</div>
+    ${kids.length ? kids.map(s => `<div class="stat-row"><span style="flex:1;min-width:0">${esc(s.naam)}<small style="display:block;color:var(--txt2)">${esc(s.ploegen.map(p => p.tnaam).join(' · '))}</small></span><button class="btn btn-gray btn-sm" style="width:auto;margin:0" onclick="skOntkoppel('${jsq(s.gid)}','${jsq(uid)}')">Ontkoppelen</button></div>`).join('') : `<p style="color:var(--txt2);font-size:13px;margin:0 0 4px">Nog geen kind.</p>`}
+    <div class="sec">Kind toevoegen</div>
+    <div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een speler of ploeg…" oninput="_skKindZoek=this.value;skToonKinderen('${jsq(uid)}')"></div>
+    <div id="sk-kinderen" style="max-height:34vh;overflow-y:auto"></div>
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Sluiten</button>`);
+  _skKindZoek = '';
+  skToonKinderen(uid);
+}
+function skToonKinderen(uid) {
+  const el = document.getElementById('sk-kinderen'); if (!el || !_sk) return;
+  const q = (_skKindZoek || '').trim().toLowerCase();
+  // Pas bij een zoekterm tonen: een club heeft honderden spelers, en een lijst van alles is hier geen hulp.
+  if (!q) { el.innerHTML = `<p style="color:var(--txt2);font-size:13px;margin:0">Typ een naam of een ploeg om een speler te vinden.</p>`; return; }
+  const kandidaten = _sk.spelers.filter(s => !(_sk.koppelingen[s.gid] || {})[uid])
+    .filter(s => s.naam.toLowerCase().includes(q) || s.ploegen.some(p => (p.tnaam || '').toLowerCase().includes(q)));
+  el.innerHTML = kandidaten.length
+    ? kandidaten.slice(0, 40).map(s => `<div class="stat-row" style="cursor:pointer" onclick="skKoppel('${jsq(s.gid)}','${jsq(uid)}')"><span style="flex:1;min-width:0">${esc(s.naam)}<small style="display:block;color:var(--txt2)">${esc(s.ploegen.map(p => p.tnaam).join(' · '))}</small></span><span style="color:var(--grn2);font-weight:700">+</span></div>`).join('')
+    : `<p style="color:var(--txt2);font-size:13px;margin:0">Geen spelers gevonden.</p>`;
+}
 function tekenSpelerKoppel() {
   const el = document.getElementById('spelerkoppel-content'); if (!el || !_sk) return;
+  const schakelaar = `<div class="tgl" style="margin:0 0 10px"><button type="button" class="${_skModus === 'speler' ? 'act' : ''}" onclick="skZetModus('speler')">Per speler</button><button type="button" class="${_skModus === 'account' ? 'act' : ''}" onclick="skZetModus('account')">Per account</button></div>`;
+  if (_skModus === 'account') {
+    el.innerHTML = schakelaar + `<div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een account op naam of e-mail…" value="${esc(_skAccZoek)}" oninput="_skAccZoek=this.value;tekenAccountLijst()"></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--txt2);cursor:pointer;margin-bottom:10px"><input type="checkbox" ${_skAccZonder ? 'checked' : ''} onchange="_skAccZonder=this.checked;tekenAccountLijst()" style="width:17px;height:17px;accent-color:var(--grn)"> Nog zonder kind</label>
+      <p id="sk-teller" style="font-size:12px;color:var(--txt2);margin:0 0 8px"></p><div id="sk-lijst"></div>`;
+    tekenAccountLijst();
+    return;
+  }
   const ploegen = new Map();
   _sk.spelers.forEach(s => s.ploegen.forEach(p => ploegen.set(p.tid, p.tnaam)));
   const opties = [...ploegen.entries()].sort((a, b) => ploegNaamVgl(a[1], b[1]));
-  el.innerHTML = `<div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een speler of ploeg…" value="${esc(_skZoek)}" oninput="_skZoek=this.value;tekenSpelerKoppelLijst()"></div>
+  el.innerHTML = schakelaar + `<div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een speler of ploeg…" value="${esc(_skZoek)}" oninput="_skZoek=this.value;tekenSpelerKoppelLijst()"></div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
       <select style="flex:1;min-width:140px" onchange="_skPloeg=this.value;tekenSpelerKoppelLijst()" aria-label="Ploeg">
         <option value="">Alle ploegen</option>${opties.map(([tid, naam]) => `<option value="${esc(tid)}" ${_skPloeg === tid ? 'selected' : ''}>${esc(naam)}</option>`).join('')}
@@ -482,7 +548,12 @@ async function skKoppel(gid, uid) {
     try { await fbdb.ref('teams/' + p.tid + '/memberPlayers/' + uid + '/' + p.rid).set(true); } catch (e) {}
   }
   showToast(`${accNaam || 'Account'} is gekoppeld aan ${s.naam}.`, 'ok');
-  skOpenSpeler(gid); tekenSpelerKoppelLijst();
+  skNaKoppelen(gid, uid);
+}
+// Na koppelen of ontkoppelen: het venster en de lijst van de weg waarlangs je kwam opnieuw tekenen.
+function skNaKoppelen(gid, uid) {
+  if (_skModus === 'account') { skOpenAccount(uid); tekenAccountLijst(); }
+  else { skOpenSpeler(gid); tekenSpelerKoppelLijst(); }
 }
 // EEN UITNODIGINGSLINK PER SPELER (Tim, 28-11-2026). Dezelfde link en QR als de uitnodiging voor een ploeg
 // (invites/<code>, ?join=<code>, 60 dagen geldig), met er de speler bij: wie ze opent volgt de ploeg van die speler
@@ -558,14 +629,94 @@ async function skOntkoppel(gid, uid) {
   if (_sk.koppelingen[gid]) delete _sk.koppelingen[gid][uid];
   for (const p of s.ploegen) { try { await fbdb.ref('teams/' + p.tid + '/memberPlayers/' + uid + '/' + p.rid).remove(); } catch (e) {} }
   showToast('Ontkoppeld.', 'ok');
-  skOpenSpeler(gid); tekenSpelerKoppelLijst();
+  skNaKoppelen(gid, uid);
 }
 
 // SPELERS, naast TRAINERS (Tim, 28-11-2026: "kan je niet twee keer iets gelijkaardigs doen?"). Zelfde inklapbare
 // blok met een samenvatting in de kop, maar zonder de lijst: een club heeft honderden spelers. Het koppelen zelf
 // gebeurt op een eigen scherm (renderSpelerKoppel). De tellers komen uit het overzicht op clubniveau
 // (clubs/<club>/spelerKoppelingen: <globalId> -> { <uid> -> … }), dat de knop "Spelercarrières bijwerken" aanvult.
-function clubSpelersBlokHtml(clubId, koppelingen, uitnodigingen) {
+// ===================== EEN KIND VOORSTELLEN, DE CLUBBEHEERDER KEURT GOED (Tim, 29-11-2026) =====================
+// Op de ledenlijst van een ploeg kan een PLOEGBEHEERDER bij een account dat nog geen kind volgt een kind voorstellen.
+// Dat is een voorstel, geen koppeling: het staat in clubs/<club>/spelerVerzoeken/<ploeg>/<uid> = { g: globalId,
+// p: spelernaam, a: accountnaam, d: voorsteller, dn: naam voorsteller, at } en de clubbeheerder (of de eigenaar) beslist in
+// Clubbeheer → Spelers: Goedkeuren legt de echte koppeling (dezelfde als op het koppelscherm), Afwijzen wist het voorstel.
+// Een clubbeheerder zelf koppelt rechtstreeks op het koppelscherm. Zie de regels in database.rules.json.
+async function modalKindVoorstellen(uid) {
+  if (!currentUser || !fbdb || !activeTeamId || !activeClubId) return;
+  const kern = (getTeamsV2()[0] || {}).players || [];
+  const lijst = kern.filter(p => p && p.globalId).slice().sort(byLastNameNl);
+  let naam = '';
+  try { const mi = (await fbOnce(fbdb.ref('memberInfo/' + activeTeamId + '/' + uid))).val() || {}; naam = mi.name || mi.email || ''; } catch (e) {}
+  openModal(`<h3>${icI(IC.shirt)} Kind voorstellen</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">Welk kind van deze ploeg hoort bij <b>${esc(naam || 'dit account')}</b>? Je stuurt een <b>voorstel</b>: de clubbeheerder keurt het goed voor het echt gekoppeld is.</p>
+    <div style="max-height:46vh;overflow-y:auto">${lijst.length ? lijst.map(p => `<div class="stat-row" style="cursor:pointer" onclick="kindVoorstellen('${jsq(uid)}','${jsq(p.id)}')"><span style="flex:1">${esc(p.name || '')}</span><span style="color:var(--grn2);font-weight:700">+</span></div>`).join('') : '<p style="color:var(--txt2);font-size:13px">Geen spelers in de kern van deze ploeg.</p>'}</div>
+    <button class="btn btn-gray" style="margin-top:12px" onclick="showMembersModal()">Annuleren</button>`);
+}
+async function kindVoorstellen(uid, rid) {
+  const p = ((getTeamsV2()[0] || {}).players || []).find(x => x && x.id === rid);
+  if (!p || !p.globalId || !currentUser || !fbdb) return;
+  let a = '';
+  try { const mi = (await fbOnce(fbdb.ref('memberInfo/' + activeTeamId + '/' + uid))).val() || {}; a = mi.name || mi.email || ''; } catch (e) {}
+  const rec = { g: p.globalId, p: p.name || '', d: currentUser.uid, at: Date.now() };
+  if (a) rec.a = a;
+  if (currentUser.displayName) rec.dn = currentUser.displayName;
+  try {
+    await fbdb.ref('clubs/' + activeClubId + '/spelerVerzoeken/' + activeTeamId + '/' + uid).set(rec);
+  } catch (e) { showToast('Voorstellen lukt nog niet. Waarschijnlijk staan de nieuwe regels nog niet live — probeer later opnieuw.', 'err'); return; }
+  showToast(`Voorstel verstuurd: ${p.name} bij ${a || 'dit account'}. De clubbeheerder keurt het goed.`, 'ok');
+  showMembersModal();
+}
+async function verzoekIntrekken(uid) {
+  if (!fbdb || !activeTeamId || !activeClubId) return;
+  try { await fbdb.ref('clubs/' + activeClubId + '/spelerVerzoeken/' + activeTeamId + '/' + uid).remove(); } catch (e) { showToast('Intrekken mislukt, probeer opnieuw.', 'err'); return; }
+  showToast('Voorstel ingetrokken.', 'ok');
+  showMembersModal();
+}
+// De kant van de clubbeheerder: het lijstje in Clubbeheer → Spelers. `verzoeken` = { <ploegId>: { <uid>: record } }.
+let _clubVerzoeken = {};   // 'ploegId/uid' -> record, voor Goedkeuren en Afwijzen
+function clubVerzoekenHtml(clubId, verzoeken, koppelingen) {
+  _clubVerzoeken = {};
+  const rijen = [];
+  Object.keys(verzoeken || {}).forEach(tid => Object.keys((verzoeken || {})[tid] || {}).forEach(uid => {
+    const r = verzoeken[tid][uid]; if (!r || !r.g) return;
+    _clubVerzoeken[tid + '/' + uid] = r;
+    // Heeft dit account al een kind? Dan zeg ik het erbij; de clubbeheerder beslist of het er een bij komt.
+    const al = Object.keys(koppelingen || {}).filter(gid => ((koppelingen[gid] || {})[uid])).map(gid => (koppelingen[gid][uid] || {}).p).filter(Boolean);
+    rijen.push(`<div class="ts-team-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:8px">
+      <div style="font-size:14px"><b>${esc(r.a || 'Een account')}</b> → <b>${esc(r.p || '')}</b></div>
+      <div style="font-size:12px;color:var(--txt2)">Voorgesteld${r.dn ? ' door ' + esc(r.dn) : ''}${r.at ? ' op ' + esc(new Date(r.at).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })) : ''}</div>
+      ${al.length ? `<div style="font-size:12px;color:var(--org2)">${icI(IC.warn)} Dit account is al gekoppeld aan ${al.map(esc).join(', ')}.</div>` : ''}
+      <div style="display:flex;gap:6px"><button class="btn btn-green btn-sm" style="flex:1;margin:0" onclick="verzoekGoedkeuren('${jsq(clubId)}','${jsq(tid)}','${jsq(uid)}')">${icI(IC.check)} Goedkeuren</button><button class="btn btn-gray btn-sm" style="flex:1;margin:0" onclick="verzoekAfwijzen('${jsq(clubId)}','${jsq(tid)}','${jsq(uid)}')">Afwijzen</button></div>
+    </div>`);
+  }));
+  return { aantal: rijen.length, html: rijen.length ? `<div class="sec" style="margin-top:4px">${icI(IC.hourglass)} Voorstellen (${rijen.length})</div>${rijen.join('')}` : '' };
+}
+async function verzoekGoedkeuren(clubId, tid, uid) {
+  const r = _clubVerzoeken[tid + '/' + uid]; if (!r || !fbdb) return;
+  try { await fbdb.ref('playerLinks/' + uid + '/' + r.g).set({ t: tid, n: r.p || '' }); }
+  catch (e) { showToast('Goedkeuren lukt nog niet. Waarschijnlijk staan de nieuwe regels nog niet live.', 'err'); return; }
+  try { const rec = { p: r.p || '', t: tid }; if (r.a) rec.a = r.a; await fbdb.ref('clubs/' + clubId + '/spelerKoppelingen/' + r.g + '/' + uid).set(rec); }
+  catch (e) { showToast('De koppeling is gelegd, maar staat nog niet in het overzicht. Staan de nieuwe regels live?', 'err'); }
+  // Binnen de ploeg zelf ook koppelen, zodat de tegel en de spelerspagina daar meteen werken (best effort, zoals skKoppel).
+  try {
+    const rv = (await fbOnce(fbdb.ref('teams/' + tid + '/roster'))).val();
+    const kern = (Array.isArray(rv) ? rv : Object.values(rv || {}))[0] || {};
+    const sp = (kern.players || []).find(x => x && x.globalId === r.g);
+    if (sp) await fbdb.ref('teams/' + tid + '/memberPlayers/' + uid + '/' + sp.id).set(true);
+  } catch (e) {}
+  try { await fbdb.ref('clubs/' + clubId + '/spelerVerzoeken/' + tid + '/' + uid).remove(); } catch (e) {}
+  showToast(`${r.a || 'Account'} is gekoppeld aan ${r.p}.`, 'ok');
+  render();
+}
+async function verzoekAfwijzen(clubId, tid, uid) {
+  if (!fbdb) return;
+  try { await fbdb.ref('clubs/' + clubId + '/spelerVerzoeken/' + tid + '/' + uid).remove(); } catch (e) { showToast('Afwijzen mislukt, probeer opnieuw.', 'err'); return; }
+  showToast('Voorstel afgewezen.', 'ok');
+  render();
+}
+function clubSpelersBlokHtml(clubId, koppelingen, uitnodigingen, verzoeken) {
+  const vz = clubVerzoekenHtml(clubId, verzoeken, koppelingen);
   const lopend = Object.values(uitnodigingen || {}).filter(r => r && (Date.now() - (r.at || 0)) <= INVITE_GELDIG_MS).length;
   const perSpeler = Object.values(koppelingen || {}).filter(o => o && typeof o === 'object');
   const spelers = perSpeler.filter(o => Object.keys(o).length).length;
@@ -573,7 +724,10 @@ function clubSpelersBlokHtml(clubId, koppelingen, uitnodigingen) {
   const kopTekst = spelers
     ? `(${spelers} ${spelers === 1 ? 'speler' : 'spelers'} · ${koppelingenTotaal} ${koppelingenTotaal === 1 ? 'koppeling' : 'koppelingen'})`
     : '(nog geen)';
-  return `<details class="stat-acc" style="margin-top:12px"${_clubBeheerOpen.has('spelers') ? ' open' : ''} ontoggle="clubBeheerVouw('spelers', this.open)"><summary>Spelers <span style="font-weight:400;text-transform:none;color:var(--txt2)">${kopTekst}</span></summary><div class="card" style="margin-top:8px">
+  // Wachten er voorstellen op een beslissing, dan staat dat in de kop, zodat je het ziet zonder te openen.
+  const vzKop = vz.aantal ? ` <span style="font-weight:700;text-transform:none;color:var(--org2)">· ${vz.aantal} ${vz.aantal === 1 ? 'voorstel' : 'voorstellen'}</span>` : '';
+  return `<details class="stat-acc" style="margin-top:12px"${_clubBeheerOpen.has('spelers') ? ' open' : ''} ontoggle="clubBeheerVouw('spelers', this.open)"><summary>Spelers <span style="font-weight:400;text-transform:none;color:var(--txt2)">${kopTekst}</span>${vzKop}</summary><div class="card" style="margin-top:8px">
+    ${vz.html}
     <p style="color:var(--txt2);font-size:14px;margin:0 0 4px">${spelers
       ? `${spelers} ${spelers === 1 ? 'speler heeft' : 'spelers hebben'} een gekoppeld account (${koppelingenTotaal} ${koppelingenTotaal === 1 ? 'koppeling' : 'koppelingen'} in totaal). Een gekoppeld account ziet de carrière van zijn kind bij Mijn spelers.`
       : 'Nog geen enkele speler is aan een account gekoppeld.'}${lopend ? ` Er ${lopend === 1 ? 'loopt' : 'lopen'} <b>${lopend}</b> ${lopend === 1 ? 'uitnodigingslink' : 'uitnodigingslinks'} voor spelers; je ziet en trekt ze in bij de speler zelf.` : ''}</p>

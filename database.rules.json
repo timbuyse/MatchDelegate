@@ -471,6 +471,35 @@
             }
           }
         },
+        // DE VOORSTELLEN VAN EEN PLOEGBEHEERDER, TER GOEDKEURING DOOR DE CLUBBEHEERDER (v3.0.28, Tim 29-11-2026).
+        // Een ploegbeheerder kan op de ledenlijst van zijn ploeg bij een account dat nog geen kind volgt een kind
+        // VOORSTELLEN. Dat is geen koppeling: pas wanneer een clubbeheerder het goedkeurt, legt hij de echte
+        // koppeling (playerLinks en spelerKoppelingen, hierboven). Een voorstel:
+        //   spelerVerzoeken/<ploegId>/<uid> = { g: globalId, p: spelernaam, a: accountnaam, d: voorsteller (uid),
+        //                                       dn: naam voorsteller, at: tijdstip }
+        // Per ploeg en account hoogstens één voorstel tegelijk.
+        // LEZEN: de eigenaar en de clubbeheerders van DEZE club (de .read op $clubId erboven), en — per ploeg-tak —
+        // de beheerders van díe ploeg, zodat een ploegbeheerder ziet wat hij voorstelde en het kan intrekken.
+        // Geen enkele andere ploeg, geen andere club.
+        // SCHRIJVEN: de eigenaar en de clubbeheerders van deze club (goedkeuren of afwijzen = het voorstel wissen),
+        // en een beheerder van DEZE ploeg, op voorwaarde dat de ploeg echt bij deze club hoort, het account lid is van
+        // die ploeg, en hij zichzelf als voorsteller (`d`) opgeeft. Wissen mag hij ook (zijn voorstel intrekken).
+        "spelerVerzoeken": {
+          "$tid": {
+            ".read": "auth != null && root.child('teams/' + $tid + '/info/clubId').val() === $clubId && root.child('teams/' + $tid + '/members/' + auth.uid).val() === 'admin'",
+            "$uid": {
+              ".write": "auth != null && (root.child('owner').val() === auth.uid || root.child('clubs/' + $clubId + '/admins/' + auth.uid).exists() || (root.child('teams/' + $tid + '/info/clubId').val() === $clubId && root.child('teams/' + $tid + '/members/' + auth.uid).val() === 'admin' && root.child('teams/' + $tid + '/members/' + $uid).exists() && (!newData.exists() || newData.child('d').val() === auth.uid)))",
+              "g": { ".validate": "newData.isString() && newData.val().length <= 40" },
+              "p": { ".validate": "newData.isString() && newData.val().length <= 80" },
+              "a": { ".validate": "newData.isString() && newData.val().length <= 120" },
+              "d": { ".validate": "newData.isString() && newData.val().length <= 60" },
+              "dn": { ".validate": "newData.isString() && newData.val().length <= 120" },
+              "at": { ".validate": "newData.isNumber()" },
+              "$veld": { ".validate": false }
+            }
+          }
+        },
+
         "teams": {
           // De ploeg-index binnen de club mag ook door de clubbeheerder beheerd worden (fase 2d),
           // zodat hij ploegen kan aanmaken/registreren in zijn club. (Niet info of admins.)

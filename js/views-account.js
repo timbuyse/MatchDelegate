@@ -108,9 +108,9 @@ async function loadClubBeheerView() {
       try { const v = (await fbOnce(fbdb.ref('clubs/' + clubId + '/' + pad))).val(); return (v === null || v === undefined) ? leeg : v; }
       catch (e) { return leeg; }
     };
-    const [clubNaamRuw, clubAdmins, clubTeams, clubTrainers, clubSpelerKoppelingen, clubSpelerUitnodigingen] = await Promise.all([
+    const [clubNaamRuw, clubAdmins, clubTeams, clubTrainers, clubSpelerKoppelingen, clubSpelerUitnodigingen, clubSpelerVerzoeken] = await Promise.all([
       leesClub('info/name', ''), leesClub('admins', {}), leesClub('teams', {}), leesClub('trainers', {}),
-      leesClub('spelerKoppelingen', {}), leesClub('spelerUitnodigingen', {}),
+      leesClub('spelerKoppelingen', {}), leesClub('spelerUitnodigingen', {}), leesClub('spelerVerzoeken', {}),
     ]);
     const clubName = clubNaamRuw || 'Mijn club';
     const teamIds = Object.keys(clubTeams);
@@ -241,7 +241,7 @@ async function loadClubBeheerView() {
       ${/* SPELERS (28-11-2026). Het zusterblok van Trainers: een account aan een speler hangen, op clubniveau en
             dus onafhankelijk van de ploeg waarin de speler staat. Een club heeft honderden spelers, dus geen lijst
             hier maar een samenvatting, en het koppelen zelf op een eigen scherm (renderSpelerKoppel). */ ''}
-      ${clubSpelersBlokHtml(clubId, clubSpelerKoppelingen, clubSpelerUitnodigingen)}
+      ${clubSpelersBlokHtml(clubId, clubSpelerKoppelingen, clubSpelerUitnodigingen, clubSpelerVerzoeken)}
       <details class="stat-acc" style="margin-top:12px"${_clubBeheerOpen.has('extra') ? ' open' : ''} ontoggle="clubBeheerVouw('extra', this.open)"><summary>Extra</summary>
       <div style="margin-top:8px">
       ${isOwner ? `<button class="btn btn-pale" style="margin-bottom:8px" onclick="renameClub('${clubId}','${jsq(clubName)}')">${icI(IC.edit)} Club hernoemen</button>` : ''}
@@ -3355,6 +3355,10 @@ async function showMembersModal() {
     const members = memSnap.val() || {};
     const requests = (reqSnap && reqSnap.val()) || {};
     const memberPlayers = (mpSnap && mpSnap.val()) || {};
+    // De VOORSTELLEN voor een kind van deze ploeg (zie modalKindVoorstellen in speler-object.js). Even tolerant als de
+    // rest: staan de regels nog niet live, dan blijft dit leeg en toont de lijst geen voorstellen.
+    const vzSnap = activeClubId ? await fbOnce(fbdb.ref('clubs/' + activeClubId + '/spelerVerzoeken/' + tid)).catch(() => null) : null;
+    const verzoeken = (vzSnap && vzSnap.val()) || {};
     // De kern van deze ploeg, om een roosterid als naam te kunnen tonen. ALLEEN voor de ACTIEVE
     // ploeg: het id van een kern is niet hetzelfde als het ploeg-id in de cloud (ze schelen één
     // teken — zie het incident van 21-08-2026), dus daarop zoeken geeft stil de verkeerde lijst.
@@ -3427,15 +3431,23 @@ async function showMembersModal() {
       // gebeurt nu op clubniveau (Clubbeheer → Spelers koppelen) en geldt voor de speler, ook als hij doorschuift;
       // binnen de ploeg volgt "mijn speler" daaruit (zie mijnSpelersHerbereken in core.js). De regel hierboven
       // met wie het account volgt blijft, als uitleg.
-      const koppelBtn = '';
+      // "KIND VOORSTELLEN" (Tim, 29-11-2026): een ploegbeheerder kan voor een account dat nog geen kind volgt een kind
+      // VOORSTELLEN; de clubbeheerder keurt het goed in Clubbeheer → Spelers. Een clubbeheerder of de eigenaar koppelt
+      // zelf, op het koppelscherm van de club, dus bij hen staat er geen knop.
+      const vz = verzoeken[uid];
+      const vzRegel = vz && vz.p
+        ? `<div style="font-size:12px;color:var(--txt2)">${icI(IC.hourglass)} Voorstel in afwachting: <b>${esc(vz.p)}</b> <span style="text-decoration:underline;cursor:pointer;margin-left:6px" onclick="verzoekIntrekken('${jsq(uid)}')">Intrekken</span></div>` : '';
+      const koppelBtn = (!vz && !gekoppeldeNamen.length && !naamloos && kernLijst.length && activeClubId && !magTrainersKoppelen())
+        ? `<button class="btn btn-pale btn-sm" onclick="modalKindVoorstellen('${jsq(uid)}')">${icI(IC.shirt)} Kind voorstellen</button>` : '';
       // ALS TRAINER HERKEND (Tim, 21-11-2026). Enkel bij een ploegbeheerder — de trainer is dezelfde
       // persoon — en enkel voor wie koppelen mag (eigenaar, clubbeheerder). Een trainersnaam hangt aan
       // het account op CLUBniveau: dezelfde persoon bij twee ploegen heeft één koppeling.
       const trainerNamen = typeof trainersMap[uid] === 'string' ? trainersMap[uid] : '';
       const trainerRegel = (role === 'admin' && trainerNamen)
         ? `<div style="font-size:12px;color:var(--txt2)">${icI(IC.clipboard)} Trainer: <b>${esc(trainerNamen)}</b></div>` : '';
-      const trainerBtn = (role === 'admin' && magTrainersKoppelen())
-        ? `<button class="btn btn-pale btn-sm" onclick="modalKoppelTrainer('${uid}')">${icI(IC.clipboard)} ${trainerNamen ? 'Trainer wijzigen' : 'Koppel aan trainer'}</button>` : '';
+      // GEEN KNOP "KOPPEL AAN TRAINER" MEER OP DE LEDENLIJST (Tim, 29-11-2026): een account aan een trainer koppelen kan
+      // enkel nog door de clubbeheerder, in Clubbeheer → Trainers → "Trainers koppelen". De regel "Trainer: Naam"
+      // hierboven blijft, zodat je ziet wie gekoppeld is.
       // Bij een NAAMLOZE regel enkel verwijderen. Van zo iemand weet je niet wie hij is: hem
       // ploegbeheerder maken of aan een kind koppelen is geen keuze die je op niets wil baseren, en
       // achter een gastlink zit vaak niet eens een echt account.
@@ -3444,7 +3456,7 @@ async function showMembersModal() {
         : role !== 'admin'
         ? `${koppelBtn}<button class="btn btn-pale btn-sm" onclick="promoteMember('${uid}',${bevestigd ? 1 : 0})">Maak ploegbeheerder</button>
            <button class="btn btn-red btn-sm" onclick="removeMember('${uid}')">Verwijderen</button>`
-        : `${koppelBtn}${trainerBtn}${uid !== currentUser?.uid
+        : `${koppelBtn}${uid !== currentUser?.uid
           ? `<button class="btn btn-gray btn-sm" onclick="demoteMember('${uid}')">Maak kijker</button>`
           : ''}`;
       return { uid, naamloos, html: `<div class="ts-team-row ml-row" data-search="${esc((naam + ' ' + email + ' ' + kenmerk).toLowerCase())}" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px">
@@ -3453,6 +3465,7 @@ async function showMembersModal() {
           ${badge}
         </div>
         ${koppelRegel}
+        ${vzRegel}
         ${trainerRegel}
         ${btns ?`<div style="display:flex;gap:6px;flex-wrap:wrap">${btns}</div>` : ''}
       </div>` };
@@ -3826,66 +3839,6 @@ async function loadTrainerCijfers() {
     + `<p style="font-size:12px;color:var(--txt2);margin:10px 0 0">Enkel afgesloten wedstrijden tellen. De naam komt uit het veld "Trainer" van de wedstrijd.</p>`
     + (waarschuwing ? `<div class="nudge" style="margin-top:10px">${icI(IC.warn)} ${esc(waarschuwing)}</div>` : '');
 }
-// ----- Koppelen: enkel de eigenaar en de clubbeheerder -----
-let _trainerKoppel = null;   // { uid, namen: [..] } — de gekozen namen, in hoofdletters zoals ze staan
-function modalKoppelTrainer(uid) {
-  if (!magTrainersKoppelen() || !fbdb) return;
-  const kern = teamTrainerNames(getTeamsV2()[0] || null);
-  fbOnce(fbdb.ref('clubs/' + activeClubId + '/trainers/' + uid))
-    .then(s => s.val()).catch(() => null)
-    .then(v => {
-      _trainerKoppel = { uid, namen: staffList(typeof v === 'string' ? v : ''), kern };
-      _renderKoppelTrainerModal();
-    });
-}
-function _renderKoppelTrainerModal() {
-  const k = _trainerKoppel; if (!k) return;
-  const laag = k.namen.map(n => n.toLowerCase());
-  const bekend = k.kern.map(n => n.toLowerCase());
-  const extra = k.namen.filter(n => !bekend.includes(n.toLowerCase()));
-  openModal(`<h3>${icI(IC.clipboard)} Koppel aan trainer</h3>
-    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">Onder welke naam staat deze persoon als <b>trainer</b> bij wedstrijden? Hij ziet dan zijn eigen trainerscijfers, en jij en de andere clubbeheerders ook. Andere ploegbeheerders en kijkers niet.</p>
-    ${k.kern.length ? `<div class="place-chips">${k.kern.map((n, i) => `<span class="place-chip ${laag.includes(n.toLowerCase()) ? 'sel' : ''}" onclick="_koppelTrainerTik(${i})">${esc(n)}</span>`).join('')}</div>` : ''}
-    <div class="fg" style="margin-top:12px"><label>Andere schrijfwijzen of namen</label>
-      <input id="tk-extra" type="text" value="${esc(extra.join(', '))}" placeholder="bv. K. Dehaes" autocomplete="off">
-      <div style="font-size:11px;color:var(--txt2);margin-top:5px">Meerdere namen mogen, gescheiden door een komma. Zet erbij elke schrijfwijze die in wedstrijden voorkomt: er wordt op de volledige naam geteld.</div></div>
-    <button class="btn btn-green" style="margin-top:10px" onclick="_koppelTrainerBewaar()">${icI(IC.check)} Bewaren</button>
-    <button class="btn btn-gray" style="margin-top:8px" onclick="showMembersModal()">Annuleren</button>`);
-}
-function _koppelTrainerTik(i) {
-  const k = _trainerKoppel; if (!k) return;
-  const naam = k.kern[i]; if (!naam) return;
-  // Wat in het vrije veld getypt staat gaat niet verloren bij het aantikken van een naam.
-  const veld = document.getElementById('tk-extra');
-  const extraNu = veld ? staffList(veld.value) : [];
-  const bekend = k.kern.map(n => n.toLowerCase());
-  const gekozen = k.namen.filter(n => bekend.includes(n.toLowerCase()));
-  const idx = gekozen.findIndex(n => n.toLowerCase() === naam.toLowerCase());
-  if (idx >= 0) gekozen.splice(idx, 1); else gekozen.push(naam);
-  k.namen = [...gekozen, ...extraNu.filter(n => !bekend.includes(n.toLowerCase()))];
-  _renderKoppelTrainerModal();
-}
-async function _koppelTrainerBewaar() {
-  const k = _trainerKoppel;
-  if (!k || !magTrainersKoppelen() || !fbdb) return;
-  const bekend = k.kern.map(n => n.toLowerCase());
-  const veld = document.getElementById('tk-extra');
-  const alles = [...k.namen.filter(n => bekend.includes(n.toLowerCase())), ...(veld ? staffList(veld.value) : [])];
-  // Dubbels weg, hoofdletters niet aanraken: zo staat de naam er zoals hij in de wedstrijden staat.
-  const uniek = []; alles.forEach(n => { if (!uniek.some(x => x.toLowerCase() === n.toLowerCase())) uniek.push(n); });
-  const tekst = staffJoin(uniek);
-  try {
-    await fbdb.ref('clubs/' + activeClubId + '/trainers/' + k.uid).set(tekst || null);
-    _trainerKoppel = null;
-    delete _trainerWedstrijdenCache[activeClubId + '|' + trainerSt.seizoen];
-    showMembersModal();
-    showToast(tekst ? 'Trainer gekoppeld.' : 'Koppeling verwijderd.', 'ok');
-  } catch (e) {
-    // Meestal: de regels voor deze tak staan nog niet gepubliceerd. Zeg dat, en verzin geen
-    // technische foutmelding — de beheerder kan er zelf niets aan doen.
-    showToast('Koppelen lukt nog niet. Waarschijnlijk staan de nieuwe regels nog niet live — probeer later opnieuw.', 'err');
-  }
-}
 // HET BLOK "TRAINERS" OP HET CLUBSCHERM, PER PLOEG (Tim, 21-11-2026: "iets overzichtelijker, met erbij
 // van welke ploeg(en) ze trainer zijn, en beter per ploeg gerangschikt"). Elke ploeg krijgt haar eigen
 // kopje met de trainers uit haar ploeggegevens. Staat zo'n naam bij een koppeling (op de HELE naam, na
@@ -3937,7 +3890,7 @@ function clubTrainersBlokHtml(clubId, perPloeg, links) {
     ${zonder.length ? `<p style="font-size:12px;color:var(--txt2);margin:12px 0 0">Geen trainer ingevuld bij: ${esc(zonder.map(p => p.naam).join(', '))}.</p>` : ''}
     ${onleesbaar.length ? `<p style="font-size:12px;color:var(--org2);margin:6px 0 0">${icI(IC.warn)} Niet te lezen: ${esc(onleesbaar.map(p => p.naam).join(', '))}.</p>` : ''}
     <button class="btn btn-pale" style="margin-top:10px" onclick="modalTrainersKoppelen('${jsq(clubId)}')">${icI(IC.clipboard)} Trainers koppelen</button>
-    <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Koppel alle ploegbeheerders van de club in één keer. Voor één persoon kan het ook bij de ploeg zelf, onder "Mensen met toegang". De trainer zelf, de clubbeheerders en de eigenaar zien deze cijfers.</p>
+    <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Koppel de ploegbeheerders van de club aan hun trainersnaam. Dat kan alleen hier, door een clubbeheerder. De trainer zelf, de clubbeheerders en de eigenaar zien deze cijfers.</p>
   </div></details>`;
 }
 // Ontkoppelen vanuit het clubscherm.

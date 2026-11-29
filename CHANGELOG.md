@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.28
+
+- Een account aan een **trainer** koppelen kan enkel nog door de clubbeheerder (Clubbeheer → Trainers → "Trainers koppelen"); de knoppen "Koppel aan trainer" en "Trainer wijzigen" staan niet meer op de ledenlijst van een ploeg.
+- Het koppelscherm voor spelers heeft een schakelaar **Per speler | Per account**: eerst een account zoeken (met het vinkje "Nog zonder kind") en dan zeggen welke kinderen eraan hangen, of ze ontkoppelen.
+- Een **ploegbeheerder kan een kind voorstellen** voor een account dat nog geen kind volgt (ledenlijst → "Kind voorstellen"). De clubbeheerder ziet de voorstellen in Clubbeheer → Spelers en keurt ze goed (dat legt de koppeling) of wijst ze af. Daarvoor staat een nieuw knooppunt `spelerVerzoeken` in `database.rules.json`: **de regels moeten nog gepubliceerd worden**; tot dan meldt de app dat voorstellen nog niet kan.
+
 ## v3.0.27
 
 - Carrièreoverzicht van een speler: per **seizoen een uitklapkaart** (nieuwste bovenaan) met dezelfde negen vakjes als het spelerscherm van een ploeg (gespeeld, doelpunten, assists, speeltijd, gemiddelde per wedstrijd, geel · rood, winst, gelijk, verlies) en daaronder de wedstrijden, per ploeg als de speler dat seizoen bij meer dan één speelde. Het totaal "over alle ploegen en seizoenen samen" is weg. Eén seizoen staat open, meer seizoenen staan dicht. De naam staat niet meer dubbel bij één speler.
