@@ -32,6 +32,8 @@
       --bg:#f5f6f5;--card:#fff;--txt:#171717;--txt2:#6b7280;--bdr:#e5e7eb;
       --shadow:0 2px 8px rgba(0,0,0,.1)
     }
+    /* Op een laptop reserveert de pagina altijd plaats voor de schuifbalk, zodat een kort scherm (ploegkeuze) niet 7 px opzij staat ten opzichte van een lang scherm. */
+    html{scrollbar-gutter:stable}
     body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);min-height:100dvh;overflow-x:hidden}
     /* ÉÉN LETTERTYPE (lay-outronde 29-11-2026). Knoppen en invoervelden nemen van zichzelf het systeemlettertype
        van het toestel (Arial) en niet dat van de pagina, waardoor "+ Ploeg volgen" er anders uitzag dan de
@@ -940,6 +942,8 @@
        hebben dezelfde kaart, lager en smaller dan de gewone ploegrij (14 px ingesprongen onder hun kop). Turkooizen rand;
        rood als er iets bezig is. */
     .ts-team-row.kl{padding:9px 12px;border-radius:12px;margin:0 14px 8px;gap:10px;border-left-width:4px;border-left-color:var(--tel)}
+    /* Op een laptop staan de kaartjes niet meer ingesprongen: ze zijn dan even breed als de kaartjes en tegels op de ploegpagina (Tim, 30-11-2026). */
+    @media(min-width:700px){.ts-team-row.kl{margin-left:0;margin-right:0}}
     /* Een KADER per club (Tim, 29-11-2026): clubbalk, Vandaag, Mijn ploegen en Mijn spelers van één club samen, zodat een tweede
        club er duidelijk apart onder staat. Enkel een dunne rand en een heel lichte tint, zodat de kaartjes erin blijven opvallen. */
     .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 16px;background:rgba(127,127,127,.07)}

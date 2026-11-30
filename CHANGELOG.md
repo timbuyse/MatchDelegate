@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.50
+
+- Op een **laptopscherm** staan de kaartjes van het ploegkeuzescherm niet meer ingesprongen, zodat ze even breed zijn als de kaartjes en tegels op de ploegpagina (op een telefoon blijven ze ingesprongen). De pagina **reserveert altijd plaats voor de schuifbalk**, zodat een kort scherm niet 7 px opzij staat ten opzichte van een lang scherm.
+
 ## v3.0.49
 
 - Op een **laptopscherm** is het ploegkeuzescherm even breed als de ploegpagina en de andere schermen (568 px, voorheen 460 px): de kopbalk, de inhoud en de zwevende onderbalk met het vraagteken-menu. De vaste balk op het bewerkscherm van een ploeg is even breed. Op een telefoon verandert er niets.
