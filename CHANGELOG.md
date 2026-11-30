@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.45
+
+- **Statistieken**: de onderdelen (Topschutters, Meeste assists, Posities enzovoort) zijn nu kaartjes: een icoon in een cirkel, de naam in gewone letters met de uitleg klein eronder, het oogje (zichtbaar voor kijkers) als ronde knop en het uitklappijltje. De icoontjes volgen de gekozen pictogramkleur. De knop **Filter** heeft het woord erbij en is 40 px hoog, ook in het spelerdetail. Clubbeheer houdt zijn eigen vorm.
+
 ## v3.0.44
 
 - **Wedstrijdenlijst**: de bovenkant is opnieuw opgebouwd, alles 40 px hoog en met woorden bij de knoppen. Eerst de keuze **Lijst | Kalender**, dan **"+ Nieuwe wedstrijd"** met **"… Meer"** (Kalender importeren, Voorbereiding inlezen, Meerdere aanpassen), dan het zoekveld met de knop **Filter**, en daaronder het kaartje **Gespeeld** met de actieve filters. Het kaartje Gespeeld blijft, zoals sinds v1.66.0. De kalenderweergave heeft dezelfde volgorde.

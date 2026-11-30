@@ -175,6 +175,15 @@
     .stat-acc>summary::after,.vsec>summary::after{margin-left:auto}
     .stat-acc:not([open])>summary::after{transform:rotate(-90deg)}
     .stat-acc>.card{margin-top:10px}
+    /* DE ONDERDELEN VAN DE STATISTIEKEN ALS KAARTJES (Tim, 30-11-2026): een icoon in een cirkel, de naam in gewone letters met de uitleg
+       klein eronder, het oogje (zichtbaar voor kijkers) als ronde knop en het uitklappijltje. Enkel bij .stat-kaart; Clubbeheer houdt zijn eigen vorm. */
+    .stat-acc.stat-kaart{margin-top:8px}
+    .stat-acc.stat-kaart>summary{background:var(--card);border:1px solid var(--bdr);border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.05);padding:10px 12px;gap:12px;text-transform:none;letter-spacing:0;font-size:15px;color:var(--txt)}
+    .stat-ico{width:34px;height:34px;border-radius:50%;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+    .stat-kop{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+    .stat-titel{font-size:15px;font-weight:700;color:var(--txt)}
+    .stat-sub{font-size:11.5px;font-weight:400;color:var(--txt2)}
+    .stat-acc.stat-kaart .stat-eye{margin-left:auto;width:30px;height:30px;padding:0;border:1px solid var(--bdr);border-radius:50%;justify-content:center;flex-shrink:0}
     /* Invouwbare kaart in het wedstrijdverslag (Tim, 01-10-2026). Exact dezelfde kop als .sec — zelfde
        grootte, kleur, hoofdletters en marges — met een pijltje erachter, zodat het verslag er bij een
        opengeklapte kaart uitziet zoals het altijd deed. Dicht: geen onderruimte onder de kop. */

@@ -169,7 +169,7 @@ function statsFilterKnopHtml(seasons, heeftComp) {
   const soort = (!kindFilter || kindFilter === 'all') ? 'Alle wedstrijden' : (kindFilter === 'other' ? 'Andere' : kindFilter);
   const chip = t => `<span class="start-chip on" onclick="modalStatsFilter(${arg})">${esc(t)}</span>`;
   return `<div class="chip-rij">
-    <button class="btn btn-pale btn-sm" style="width:auto;padding:6px 11px;margin:0" title="Filter" onclick="modalStatsFilter(${arg})">${icI(IC.filter)}</button>
+    <button class="btn btn-pale ml-h" style="flex:none" title="Filter" onclick="modalStatsFilter(${arg})">${icI(IC.filter)} Filter</button>
     ${seasonFilter ? chip(seasonFilter) : ''}${chip(soort)}${statsSubteam !== 'all' ? chip('Ploeg ' + statsSubteam) : ''}${statsSnelSoortHtml(heeftComp)}
   </div>`;
 }
@@ -236,7 +236,7 @@ function kindLabelLow() { return (!kindFilter || kindFilter === 'all') ? 'alle w
 function spelerSoortKnopHtml(heeftComp) {
   const soort = (!kindFilter || kindFilter === 'all') ? 'Alle wedstrijden' : (kindFilter === 'other' ? 'Andere' : kindFilter);
   return `<div class="chip-rij">
-    <button class="btn btn-pale btn-sm" style="width:auto;padding:6px 11px;margin:0" title="Filter" onclick="modalStatsFilter([])">${icI(IC.filter)}</button>
+    <button class="btn btn-pale ml-h" style="flex:none" title="Filter" onclick="modalStatsFilter([])">${icI(IC.filter)} Filter</button>
     <span class="start-chip on" onclick="modalStatsFilter([])">${esc(soort)}</span>${statsSnelSoortHtml(heeftComp)}
   </div>`;
 }
@@ -648,7 +648,16 @@ async function loadStats() {
   // Open/dicht-stand van de secties overleven een her-render (bv. na een oog-toggle) — anders
   // klapt elke klik op een oogje alle openstaande secties dicht.
   const _openSecs = new Set([...el.querySelectorAll('details.stat-acc[data-sk][open]')].map(d => d.dataset.sk));
-  const sect = (k, summaryInner, bodyHtml) => { const pub = isPub(k); if (!isMgr && !pub) { hiddenCount++; return ''; } return `<details class="stat-acc" data-sk="${k}"${_openSecs.has(k) ? ' open' : ''}><summary>${summaryInner}${eyeCtrl(k)}</summary><div class="card">${bodyHtml}</div></details>`; };
+  // De kop wordt een kaartje: het icoon in een cirkel, de naam, en een eventuele uitleg tussen haakjes ("(hoe vaak per plek)") klein eronder.
+  const kaartKop = s => {
+    const m = s.match(/^<span class="ic-i">([\s\S]*?)<\/span>\s*([\s\S]*)$/);
+    if (!m) return s;
+    let titel = m[2], sub = '';
+    const sm = titel.match(/\s*<span style="font-weight:400[^>]*>\(([\s\S]*?)\)<\/span>\s*$/);
+    if (sm) { sub = sm[1]; titel = titel.slice(0, sm.index).trim(); }
+    return `<span class="stat-ico ic-i">${m[1]}</span><span class="stat-kop"><span class="stat-titel">${titel}</span>${sub ? `<span class="stat-sub">${sub}</span>` : ''}</span>`;
+  };
+  const sect = (k, summaryInner, bodyHtml) => { const pub = isPub(k); if (!isMgr && !pub) { hiddenCount++; return ''; } return `<details class="stat-acc stat-kaart" data-sk="${k}"${_openSecs.has(k) ? ' open' : ''}><summary>${kaartKop(summaryInner)}${eyeCtrl(k)}</summary><div class="card">${bodyHtml}</div></details>`; };
   // Spelernamen enkel klikbaar (→ individueel spelerdetail) voor beheerders; kijkers krijgen geen detail.
   // data-link zet het chevron achter de rij (zie .stat-row[data-link] in index.html): zonder dat
   // teken was er nergens te zien dat achter een spelersnaam een persoonlijk detail zit.
