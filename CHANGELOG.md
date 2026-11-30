@@ -9,6 +9,17 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.61
+
+**Wedstrijdverslag korter.**
+
+- **Notities:** zonder notities is het één regel, met de knop *Bewerken* rechts ernaast (voorheen een tekst en een knop onder elkaar). Heeft de wedstrijd notities, dan blijft het blok zoals het was.
+- **Keeper(s):** staat nu direct onder *Speelminuten*, vóór de *Events*. Het volgt nog steeds het oogje voor de minuten bij kijkers.
+- **Speelminuten:** de minuten per deel (K1 tot K4) staan klein op dezelfde regel als de balk, in plaats van op een eigen regel eronder. Een speler neemt zo ca. 50 px in plaats van 95. `playerRowHtml` kreeg daarvoor een optionele parameter `kRegel`; het live-scherm en de PDF blijven zoals ze waren.
+- **Events:** naast *Goals*, *Wissels* en *Kaarten* staat een knop *Alles*. Het verslag opent nog steeds op alles; met *Goals* wordt het scherm ruim 2000 px korter.
+
+---
+
 ## v3.0.60
 
 **Ploegkeuze op laptop: oude breedte, tekst iets groter.** Op laptop (vanaf 1000 px) staat de ploegkeuze weer op de oude kolombreedte van 600 px, met de tekst 15% groter (zoom 1.15; in app-eenheden is de kolom 600 / 1.15). Gsm en tablet blijven 110% op de ploegkeuze, alle andere schermen 100%.

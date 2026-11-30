@@ -6400,7 +6400,7 @@ const ELOG_FILTER_GROUPS = {
   sub: { label: 'Wissels', icon: 'swap', types: ['substitution', 'posSwap'] },
   card: { label: 'Kaarten', icon: 'cardY', types: ['yellow_card', 'red_card', 'yellow_card_them', 'red_card_them', 'yellow_card_trainer', 'red_card_trainer'] },
 };
-// null = geen filter actief (alles tonen). Anders: key van ELOG_FILTER_GROUPS — enkel die categorie tonen.
+// null = geen filter actief (alles tonen), en dat is hoe een verslag opent. De chip 'Alles' (v3.0.61) zet dat terug. Anders: key van ELOG_FILTER_GROUPS — enkel die categorie tonen.
 let elogFilter = null;
 // Vanwaar de huidige wedstrijd geopend werd ('home' of 'matches') — zie go(). Bepaalt waar de
 // terugpijl van prep/live/detail naartoe gaat. Zelfde patroon als _settingsFrom.
@@ -6519,7 +6519,7 @@ function renderEventLog(m) {
   const HIDDEN_FOR_VIEWER = new Set(['quarter_start', 'quarter_end', 'posSwap']);
   const GOAL_TYPES = new Set(['goal_us', 'goal_them', 'own_goal', 'own_goal_them', 'penalty_us', 'penalty_them']);
   const activeTypes = elogFilter ? new Set(ELOG_FILTER_GROUPS[elogFilter].types) : null;
-  const filterBar = `<div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${Object.entries(ELOG_FILTER_GROUPS).map(([k, g]) => `<span class="start-chip ${elogFilter===k?'on':''}" onclick="toggleElogFilter('${k}')">${icI(IC[g.icon])} ${g.label}</span>`).join('')}</div>`;
+  const filterBar = `<div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="start-chip ${!elogFilter?'on':''}" onclick="elogFilter=null;render()">Alles</span>${Object.entries(ELOG_FILTER_GROUPS).map(([k, g]) => `<span class="start-chip ${elogFilter===k?'on':''}" onclick="toggleElogFilter('${k}')">${icI(IC[g.icon])} ${g.label}</span>`).join('')}</div>`;
   // De weg terug na een toevoeging of een aanpassing achteraf (zie ingreepBalkHtml in live-match.js).
   // Onder de filterrij, boven het eerste deel: daar kijk je nadat je iets ingaf.
   return filterBar + (elog_vast ? '' : ingreepBalkHtml(m)) + groups.map(g => {

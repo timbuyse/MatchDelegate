@@ -459,7 +459,7 @@ function playerBtnInner(p, kleur) {
   if (!n) return `<span style="font-size:13px;font-weight:900;color:${kleur};line-height:1.15;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${naam}</span>`;
   return `<span style="font-size:22px;font-weight:900;color:${kleur};line-height:1">${esc(n)}</span>` + klein;
 }
-function playerRowHtml(p, minsData, isOff=false, totalMs=0, extraBtn='') {
+function playerRowHtml(p, minsData, isOff=false, totalMs=0, extraBtn='', kRegel='') {
   if (minsData && minsData.absent) {
     const cap = (match && match.captainId === p.id) ? ` ${icI(IC.captain)}` : '';
     return `<div class="prow" style="opacity:.5">
@@ -481,9 +481,14 @@ function playerRowHtml(p, minsData, isOff=false, totalMs=0, extraBtn='') {
   const weg = !!(match && isVertrokken(match, p.id));
   const uitgelegd = weg || !!p.addedDuringMatch;
   const bar = pct !== null ? `<div class="fairbar ${low?'low':mid?'mid':''}" style="max-width:120px"><span style="width:${Math.min(100,pct)}%"></span></div>` : '';
-  return `<div class="prow">
+  // kRegel (v3.0.61): de minuten per deel op dezelfde regel als de balk, zodat een speler in het verslag twee regels
+  // inneemt in plaats van drie. Zonder kRegel (het live-scherm) is alles zoals voordien.
+  const balkEnDelen = kRegel
+    ? `<div style="display:flex;align-items:center;flex-wrap:wrap;column-gap:10px">${bar ? bar.replace('max-width:120px', 'width:90px;flex:0 0 90px') : ''}<span style="font-size:11px;color:var(--txt2);margin-top:4px">${kRegel}</span></div>`
+    : bar;
+  return `<div class="prow"${kRegel ? ' style="padding:8px 0"' : ''}>
     ${numDot(p, 'pnum ' + (isOff?'pnum-off':''))}
-    <div style="flex:1"><div class="pname">${esc(p.name)}${cap}${motm}${bijgekomenChip(p)}${vertrokkenChip(p)}</div>${bar}</div>
+    <div style="flex:1"><div class="pname">${esc(p.name)}${cap}${motm}${bijgekomenChip(p)}${vertrokkenChip(p)}</div>${balkEnDelen}</div>
     <div class="pmins ${(low && !uitgelegd)?'pmins-warn':''}" style="margin-left:6px">${m}'${pct!==null?` · ${pct}%`:' gespeeld'}</div>
     ${extraBtn}
   </div>`;

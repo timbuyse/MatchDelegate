@@ -369,21 +369,16 @@ function renderDetail() {
         const abbr = pAbbr(match);
         // Alfabetisch op familienaam, zoals elke spelerslijst in de app (sortedByName).
         return sortedByName(match.players).map(p => {
-          const row = playerRowHtml(p, mins[p.id], !p.onField, getGameTimeMs(match));
-          if (p.absent) return row;
-          if (!qData) return row;
+          if (p.absent || !qData) return playerRowHtml(p, mins[p.id], !p.onField, getGameTimeMs(match));
           const parts = qData.qNums.map(qNum => {
             const ms = qData.result[p.id]?.[qNum] || 0;
             return `${abbr}${qNum}: ${deelMinTxt(ms)}`;
           });
-          return row + `<div style="font-size:11px;color:var(--txt2);padding:0 0 8px 42px">${parts.join(' · ')}</div>`;
+          // De minuten per deel staan nu op dezelfde regel als de balk (kRegel), niet meer op een eigen regel eronder.
+          return playerRowHtml(p, mins[p.id], !p.onField, getGameTimeMs(match), '', parts.join(' · '));
         }).join('');
       })()}
     </div>`}`, geenMinuten)}
-    ${/* Het getal telt nu wat er ECHT staat (audit 25-08-2026): match.events.length bevat ook de
-         begin- en eindmarkeringen van elk blok, die de tijdlijn niet toont — en voor een kijker
-         vallen er nog meer weg. "Events (24)" boven een lijst van 16 regels klopt niet. */ ''}
-    ${vsec('events', `Events (${aantalEvents})`, `<div class="card">${renderEventLog(match)}</div>`, !aantalEvents)}
     ${(() => {
       // Keeperminuten zijn speelminuten, dus ze volgen het oogje 'minutes' (Tims keuze, 25-08-2026).
       // De sectie Speelminuten hierboven doet dat al; deze stond er voor een kijker altijd, met
@@ -395,6 +390,10 @@ function renderDetail() {
         .map(([pid, ms]) => `<div class="stat-row"><span style="color:var(--txt2);min-width:120px">${esc(pName(match, pid))}</span><span style="font-weight:600">${Math.round(ms / 60000)} min</span></div>`).join('');
       return vsec('keepers', 'Keeper(s)', `<div class="card">${rows}</div>`);
     })()}
+    ${/* Het getal telt nu wat er ECHT staat (audit 25-08-2026): match.events.length bevat ook de
+         begin- en eindmarkeringen van elk blok, die de tijdlijn niet toont — en voor een kijker
+         vallen er nog meer weg. "Events (24)" boven een lijst van 16 regels klopt niet. */ ''}
+    ${vsec('events', `Events (${aantalEvents})`, `<div class="card">${renderEventLog(match)}</div>`, !aantalEvents)}
     ${/* DEZELFDE MAATSTAF ALS DE REST VAN DIT SCHERM (rollentest 24-08-2026). Hier stond nog
          `match.fromCloud && (!isAdmin || viewerMode)`: een eigen formule die enkel afging bij een
          wedstrijd die uit de cloud kwam. Bij een LOKALE wedstrijd bleef deze hele zone dus staan in
@@ -534,8 +533,11 @@ function notitieKaartHtml(m, vast) {
             <div style="${kopStijl}">${esc(s.kop)}</div>
             <p class="notes-txt" style="margin:0">${esc(s.tekst)}</p>
           </div>`).join('')
-        : `<p class="notes-txt" style="color:var(--txt2);margin:0">Geen notities.</p>`}
-      ${vast ? '' : `<button class="btn btn-pale btn-sm no-print" style="margin-top:14px" onclick="modalNotes()">${icI(IC.edit)} Bewerken</button>`}
+        : ''}
+      ${!stukken.length
+        // Geen notities: één regel met de knop ernaast i.p.v. een tekst en een knop onder elkaar (v3.0.61).
+        ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><p class="notes-txt" style="color:var(--txt2);margin:0">Geen notities.</p>${vast ? '' : `<button class="btn btn-pale btn-sm no-print" style="width:auto;margin:0" onclick="modalNotes()">${icI(IC.edit)} Bewerken</button>`}</div>`
+        : (vast ? '' : `<button class="btn btn-pale btn-sm no-print" style="margin-top:14px" onclick="modalNotes()">${icI(IC.edit)} Bewerken</button>`)}
     </div>`);
 }
 // EEN EIGEN KADER, METEEN ONDER DE NOTITIES (Tim, 01-10-2026). Bewust niet mee in de kaart hierboven:
