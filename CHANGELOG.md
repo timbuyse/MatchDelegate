@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.59
+
+**Dubbelcontrole: een losse speler is één keuze.** Een losse speler krijgt in elke wedstrijd een nieuw tijdelijk id, dus het venster "Deze speler bestaat misschien al" toonde dezelfde persoon als evenveel keuzes als wedstrijden, en je kon er maar één koppelen. Nu bundelt het venster losse spelers (gast met `fromName` "Losse speler" en zonder `globalId`) op hun naam: één keuze, met alle wedstrijden van deze ploeg. Spelers met een kern of `globalId` blijven op hun id gebundeld.
+
+---
+
 ## v3.0.58
 
 **Schaal: enkel de ploegkeuze is groter, ook op laptop.** De ploegkeuze staat op laptop (vanaf 1000 px) op 125% met een kolom van 650 px op het scherm, en op gsm en tablet op 110%. Alle andere schermen staan weer op 100% en hun oorspronkelijke breedte (de 125% voor alle schermen van v3.0.57 was te groot). Eén getal per situatie in `index.html` (`--zoom`, gekoppeld aan `html[data-view]`).

@@ -792,7 +792,11 @@ async function dubbelsZoeken(nieuw, bestaand, kern) {
       if (!eigen && !p.guest) return;
       if (p.rosterId && kernIds.has(p.rosterId)) return;
       if (p.globalId && kernGlobals.has(p.globalId)) return;
-      const sleutel = (eigen ? 'e:' : 'a:') + (p.rosterId || ('naam:' + naamNorm(p.name)));
+      // Een LOSSE speler krijgt in élke wedstrijd een nieuw rosterId (hij staat in geen kern). Op het rosterId bundelen
+      // zou dezelfde persoon in vijf wedstrijden tot vijf keuzes maken, en dan kan je er maar één koppelen. Daarom
+      // bundelen we hem op zijn naam; wie wél een kern of globalId heeft, blijft op zijn rosterId gebundeld.
+      const losse = p.guest && !p.globalId && p.fromName === 'Losse speler';
+      const sleutel = (eigen ? 'e:' : 'a:') + ((!losse && p.rosterId) || ('naam:' + naamNorm(p.name)));
       let g = groepen.get(sleutel);
       if (!g) { g = { naam: p.name, herkomst: p.guest ? (p.fromName || '') : '', waar: [] }; groepen.set(sleutel, g); }
       g.waar.push({ matchId: m.id, playerId: p.id, wedstrijd: dubbelWedstrijdLabel(m), eigen, ploeg: eigen ? '' : (m.teamName || 'een andere ploeg') });
