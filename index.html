@@ -958,11 +958,9 @@
     .team-switch-btn{background:var(--org);border:none;color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:7px 16px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.25);flex-shrink:0}
     .team-switch-btn:active{background:var(--org2);transform:scale(.97)}
     .hdr-club-name{font-size:18px;font-weight:900;color:#fff;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    /* De clubnaam onder de ploegnaam heeft ~127px nodig en past op een telefoon niet naast de
-       knoppen Ploeg/Beheer plus het tandwiel — hij werd daar altijd afgekapt. Hij staat toch al
-       voluit in de footer van elke pagina, dus tonen we hem enkel als er echt plaats is. */
-    .hdr-club-sub{display:none;font-size:12px;font-weight:600;color:#fff;opacity:.75;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    @media(min-width:430px){.hdr-club-sub{display:block}}
+    /* De clubnaam staat in het klein onder de ploegnaam, op elke breedte (Tim, 30-11-2026). Met de ronde icoonknopjes is er plaats; een
+       lange clubnaam wordt met puntjes afgekapt. */
+    .hdr-club-sub{display:block;font-size:12px;font-weight:600;color:#fff;opacity:.75;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .invite-code{font-size:28px;font-weight:900;letter-spacing:6px;text-align:center;padding:16px;background:var(--grnp);border-radius:12px;color:var(--grn2);margin:12px 0;font-family:monospace}
     body.dark .auth-box{background:var(--card)}
     body.dark .auth-tab{background:var(--blk2);color:var(--txt)}

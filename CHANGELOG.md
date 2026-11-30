@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.43
+
+- Op het ploegscherm staat de **clubnaam in het klein onder de ploegnaam**, nu op elke schermbreedte (voorheen enkel op brede schermen). Met de ronde icoonknopjes is er plaats; een lange clubnaam wordt met puntjes afgekapt, de ploegnaam krijgt altijd voorrang.
+
 ## v3.0.42
 
 - Kopbalk van het **ploegscherm**: de knoppen zijn nu **ronde icoonknopjes van 30 px**, allemaal gevuld en even groot: Ploeg wisselen (blauw, twee pijltjes), App-beheer (gouden kroontje, enkel de eigenaar), Beheer of Kijken (groen schild of oogje, met het rode getal voor aanvragen) en Instellingen (tandwiel). De woorden staan nog als hulptekst bij de knop. Zo is er bij een eigenaar weer ruimte voor de ploegnaam. Op het ploegkeuzescherm hebben het kroontje en het tandwiel dezelfde stijl. De handleiding is aangepast.
