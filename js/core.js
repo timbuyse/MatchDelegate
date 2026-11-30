@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.62'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.63'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -5189,14 +5189,18 @@ function showGoalBanner(title, matchId, scoredUs) {
 }
 function showLiveBanner(title, matchId) {
   if (view === 'live' && match && match.id === matchId) return; // al op live scherm
+  // COMPACT, LAAG EN MET EEN KRUISJE (Tim, 01-12-2026). De melding stond op drie regels midden onderin en lag over de
+  // tekst van het verslag waar een kijker net las. Nu één regel tegen de onderrand (de titel krijgt puntjes als hij te
+  // lang is), met "Volgen" om de wedstrijd te openen en een kruisje om hem weg te doen. Na 12 seconden verdwijnt hij nog
+  // altijd vanzelf.
   let banner = document.getElementById('live-notify-banner');
   if (!banner) {
     banner = document.createElement('div');
     banner.id = 'live-notify-banner';
-    banner.style.cssText = 'position:fixed;bottom:72px;left:50%;transform:translateX(-50%);background:var(--grn);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:9000;cursor:pointer;display:flex;align-items:center;gap:10px;max-width:320px;text-align:center;animation:splashFade .3s ease';
+    banner.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;box-sizing:border-box;background:var(--grn);color:#fff;padding:7px 7px 7px 14px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:9000;cursor:pointer;display:flex;align-items:center;gap:10px;animation:splashFade .3s ease';
     document.body.appendChild(banner);
   }
-  banner.innerHTML = `<span>${title}</span><span style="font-size:11px;opacity:.8">Tik om te volgen</span>`;
+  banner.innerHTML = `<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title)}</span><span style="font-size:12px;font-weight:600;white-space:nowrap;opacity:.9">Volgen ›</span><button type="button" aria-label="Melding sluiten" style="flex:none;width:30px;height:30px;border:none;border-radius:8px;background:rgba(255,255,255,.22);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0" onclick="event.stopPropagation();document.getElementById('live-notify-banner').remove()">✕</button>`;
   banner.onclick = () => { banner.remove(); go('live', matchId); };
   clearTimeout(banner._t);
   banner._t = setTimeout(() => banner && banner.remove(), 12000);

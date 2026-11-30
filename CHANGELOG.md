@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.63
+
+**Live-melding compact en weg te klikken.** De groene melding "Live: <ploeg> — <tegenstander>" bij een wedstrijd die begint, stond op drie regels midden onderin en lag over de tekst van het verslag dat een kijker las. Nu is het één regel tegen de onderrand: de titel (met puntjes als hij te lang is), *Volgen ›* om de wedstrijd te openen en een kruisje om hem weg te doen. Na 12 seconden verdwijnt hij nog steeds vanzelf. De titel wordt nu ook veilig getoond (`esc`) in plaats van als ruwe tekst. De doelpuntmelding is niet aangepast.
+
+---
+
 ## v3.0.62
 
 **Wedstrijdverslag: geen ploegnamen meer onder de score.** De regel "U11IP – KFC Merelbeke" onder de eindscore is weg: de namen staan al in de kopbalk en de kleur van de score (groen, rood, neutraal) zegt de uitslag. Het scorekaartje is zo'n 20 px lager. De strafschoppenreeks en het blokje *Forfait* blijven onder de score staan.
