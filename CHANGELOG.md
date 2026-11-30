@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.49
+
+- Op een **laptopscherm** is het ploegkeuzescherm even breed als de ploegpagina en de andere schermen (568 px, voorheen 460 px): de kopbalk, de inhoud en de zwevende onderbalk met het vraagteken-menu. De vaste balk op het bewerkscherm van een ploeg is even breed. Op een telefoon verandert er niets.
+
 ## v3.0.48
 
 - **Bewerkscherm van een ploeg**: de spelersrijen nemen **twee regels** in plaats van drie (positie en zijde of rol staan naast elkaar; bij een keeper of spits krijgt de positie de hele breedte). Onderaan staat een **vaste balk** met **Annuleren** en **Ploeg opslaan**. Het **vinkje rechtsboven bewaart nu echt** (hulptekst "Opslaan"). Het was voordien enkel een uitgang waarbij ongeopslagen wijzigingen in het overzicht bleven staan. De terugpijl en **Annuleren** laten de wijzigingen los en vragen eerst een bevestiging als je iets aanpaste.
