@@ -954,7 +954,7 @@ async function loadPlayerDetail() {
   // Het snelkaartje "Competitie" telt hier op de wedstrijden van DEZE speler in dit seizoen: staat
   // hij enkel op bekeravonden, dan is een tik naar de competitie een lege pagina.
   const heeftCompSpeler = allDone.some(m => seasonOf(m) === playerDetailSeason && matchKindOf(m) === 'Competitie');
-  const filterBar = seasons.length ? `<div class="filterbar"><select onchange="setPlayerDetailSeason(this.value)">
+  const filterBar = seasons.length ? `<div class="filterbar"><select class="ml-select" onchange="setPlayerDetailSeason(this.value)">
       ${seasons.map(s => `<option value="${s}" ${playerDetailSeason===s?'selected':''}>Seizoen ${s}</option>`).join('')}
     </select></div>` + spelerSoortKnopHtml(heeftCompSpeler) : '';
   // Een tornooi heeft geen "soort", dus bij een actieve soortfilter hoort dit kadertje er niet bij
@@ -964,6 +964,10 @@ async function loadPlayerDetail() {
   const tournamentBlock = tournamentCount
     ? `<div class="sec">${icI(IC.medal)} Tornooien</div><div class="card"><div class="stat-row"><span style="flex:1">Geselecteerd voor</span><span style="font-weight:800">${tournamentCount} ${tournamentCount===1?'tornooi':'tornooien'}</span></div></div>`
     : '';
+  // DE CARRIÈREKNOP ALS KAARTJE direct onder de grote kaart (Tim, 30-11-2026), in dezelfde stijl als "Mijn spelers" op het ploegkeuzescherm.
+  // Hij staat er voor wie aan deze speler gekoppeld is, en sinds v3.0.2 ook voor de eigenaar en de clubbeheerders (zie openMijnSpeler).
+  const carriereKaart = (resolvedGlobalId && ((mijnSpelerLinks && mijnSpelerLinks[resolvedGlobalId]) || magCarriereVanElkeSpeler()))
+    ? `<div class="ts-team-row kl kl-spelers" style="margin:12px 0 0" onclick="openMijnSpeler('${jsq(resolvedGlobalId)}','${jsq(name)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} Volledige carrière</span><span class="ts-role viewer">alle ploegen en seizoenen</span></span><span class="ts-pijl">›</span></div>` : '';
   // Soortfilter op dezelfde manier als in loadStats: buiten de seizoenslijst gehouden, wél op de
   // wedstrijden zelf. Hij geldt hieronder ook voor de afwezigheidscorrectie en de gastoptredens,
   // anders zouden die uit wedstrijden van een ánder soort blijven meetellen.
@@ -1212,6 +1216,8 @@ async function loadPlayerDetail() {
   const voorkeur = (_pdRoster && typeof normPos === 'function') ? normPos(_pdRoster.pos) : '';
   const vaakst = Object.keys(lijnTel).sort((a, b) => lijnTel[b] - lijnTel[a])[0] || '';
   const posTekst = voorkeur || (vaakst ? 'Meestal ' + vaakst : '');
+  // De naam van de speler in de kopbalk i.p.v. het woord "Speler" (Tim, 30-11-2026).
+  { const h1 = document.querySelector('.hdr h1'); if (h1) h1.innerHTML = icI(IC.shirt) + ' ' + esc(name); }
   el.innerHTML = filterBar + `
     <div class="card">
       <div style="text-align:center;margin-bottom:10px">
@@ -1244,7 +1250,7 @@ async function loadPlayerDetail() {
            wedstrijden op de statistiekenpagina). */ ''}
       <p style="font-size:12px;color:var(--txt2);margin:8px 0 0;text-align:center">Over de ${mp === 1 ? 'wedstrijd' : mp + ' wedstrijden'} waarin hij effectief speelde.${pZonderUitslag ? ` ${pZonderUitslag === 1 ? 'Eén daarvan telt' : pZonderUitslag + ' daarvan tellen'} hier niet mee: geen uitslag bijgehouden.` : ''}</p>` : ''}
     </div>
-    ${tournamentBlock}
+    ${carriereKaart}
     ${/* Zijn eigen ploeg, en dus enkel te zien wanneer je hem opent bij een ploeg waar hij kwam
          helpen. Bewust bovenaan de drie: dat is het antwoord op "wie is deze jongen eigenlijk". */ ''}
     ${ownEntries.length ? `<div class="sec">${icI(IC.players)} Eigen ploeg</div><div class="card">${ownEntries.map(([t, c]) => rijAndere(t, `<span style="flex:1">${esc(t)}</span><span style="font-weight:800">${c} ${c===1?'wedstrijd':'wedstrijden'}</span>`)).join('')}
@@ -1256,7 +1262,6 @@ async function loadPlayerDetail() {
          "eerder bij", want vanaf de oude ploeg bekeken is de nieuwe ploeg de LATERE. */ ''}
     ${/* De knop staat er voor wie aan deze speler gekoppeld is, en sinds v3.0.2 ook voor de eigenaar en de
           clubbeheerders: zij lezen de carrière per ploeg (zie openMijnSpeler). */ ''}
-    ${(resolvedGlobalId && ((mijnSpelerLinks && mijnSpelerLinks[resolvedGlobalId]) || magCarriereVanElkeSpeler())) ? `<button class="btn btn-pale" style="margin:10px 0" onclick="openMijnSpeler('${jsq(resolvedGlobalId)}','${jsq(name)}')">${icI(IC.idCard)} Volledige carrière — alle ploegen</button>` : ''}
     ${careerEntries.length ? `<div class="sec">${icI(IC.swap)} Carrière — andere ploeg</div><div class="card">${careerEntries.map(([t, c]) => {
       const open = magSpelerZien(c.rosterId || null);
       return `<div class="stat-row"${open ? ` style="cursor:pointer" onclick="openPlayerDetailAndere('${jsq(name)}','${jsq(t)}','${jsq(c.rosterId || '')}')"` : ''}><span style="flex:1">${esc(t)}</span><span style="color:var(--txt2);font-size:13px">${c.mp} ${c.mp===1?'wedstrijd':'wedstrijden'}${c.goals?` · ${c.goals} ${icI(IC.ball)}`:''}${c.assists?` · ${c.assists} ${icI(IC.assist)}`:''}</span>${open ? '<span style="color:var(--txt2);margin-left:8px">›</span>' : ''}</div>`;
@@ -1287,7 +1292,8 @@ async function loadPlayerDetail() {
         <small style="color:var(--txt2);display:block">${matchWhen(r.m)} · ${scoreTxt(r.m)}${r.g ? ` · ${icI(IC.goal)}×${r.g}` : ''}${r.a ? ` · ${icI(IC.assist)}×${r.a}` : ''}${r.y ? ` · ${icI(IC.cardY).repeat(r.y)}` : ''}${r.r ? ` · ${icI(IC.cardR).repeat(r.r)}` : ''}</small>
       </span>
       <span style="font-weight:800">${r.pms > 0 ? playedMin(r.pms) + "'" : '–'}</span>
-    </div>`).join('')}</div>`;
+    </div>`).join('')}</div>
+    ${/* Het deeltje Tornooien staat helemaal onderaan (Tim, 30-11-2026). */ ''}${tournamentBlock}`;
 }
 
 // Het kleurenvenster voor de pictogrammen op de tegels (Instellingen → Weergave). Een tik op een kleur bewaart ze

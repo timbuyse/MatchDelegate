@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.46
+
+- **Spelerspagina** (statistieken van één speler): de **naam staat in de kopbalk** i.p.v. "Speler"; de **seizoenskiezer is 40 px** hoog; "Volledige carrière — alle ploegen" is een **kaartje direct onder de grote kaart** met de cijfers (gele rand, zoals Mijn spelers) in plaats van een grijze knop midden in de pagina; en het deel **Tornooien staat helemaal onderaan**.
+
 ## v3.0.45
 
 - **Statistieken**: de onderdelen (Topschutters, Meeste assists, Posities enzovoort) zijn nu kaartjes: een icoon in een cirkel, de naam in gewone letters met de uitleg klein eronder, het oogje (zichtbaar voor kijkers) als ronde knop en het uitklappijltje. De icoontjes volgen de gekozen pictogramkleur. De knop **Filter** heeft het woord erbij en is 40 px hoog, ook in het spelerdetail. Clubbeheer houdt zijn eigen vorm.
