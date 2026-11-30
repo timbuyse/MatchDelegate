@@ -9,6 +9,17 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.54
+
+**Oud-spelers.** Een speler die de club verlaten heeft, kan je nu markeren als *vertrokken uit de club* in plaats van hem gewoon te wissen.
+
+- Op het bewerkscherm van een ploeg staat in het vakje na het wegtikken van een speler naast "Ongedaan maken" ook **Vertrokken uit club…**, met een optionele reden. Pas bij "Ploeg opslaan" gaat hij uit de kern en naar Oud-spelers.
+- Apart scherm **Oud-spelers** met zoekveld (naam, ploeg, reden): onder Spelers in Clubbeheer voor de hele club, en op het bewerkscherm voor één ploeg. Per speler: laatste ploeg, datum, reden, terugzetten en volledige carrière.
+- Terugzetten geeft hem zijn oude id en globalId terug, zodat wedstrijden, carrière en koppelingen weer kloppen. Geef je later iemand met dezelfde naam opnieuw in, dan stelt het dubbelvenster "Terugzetten als …" voor.
+- Datamodel: optioneel veld `oudSpelers` op de ploeg (`{id: {p, at, reden, van}}`), per speler samengevoegd bij het synchroniseren. Geen migratie, geen wijziging aan de Firebase-regels.
+
+---
+
 ## v3.0.53
 
 - Op het scherm **Vandaag in mijn club** staat bij een wedstrijd met **forfait** nu ook op het kaartje een rode regel "Forfait: naam" (de ploeg die forfait gaf), onder de plaats en de stand.

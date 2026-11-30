@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.53'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.54'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -1310,6 +1310,27 @@ function _stempelSpelers(nieuw, oud) {
     }
   });
   return nieuw;
+}
+// ----- Oud-spelers (v3.0.54) -----
+// Een speler die de club verliet, gaat uit de kern maar blijft als record bewaard in `oudSpelers` van de ploeg:
+// { <spelerId>: { p: {id, globalId, naam…}, at: ms, reden } }. Een OPTIONEEL veld, dus geen migratie: een ploeg
+// zonder werkt zoals voordien. Met zijn id en globalId kan hij later teruggezet worden, en dan kloppen zijn
+// wedstrijden, carrière en koppelingen weer.
+function oudSamenvoegen(a, b) {
+  const uit = {};
+  [a, b].forEach(o => Object.keys(o || {}).forEach(id => {
+    const e = o[id];
+    if (!e || !e.p) return;
+    if (!uit[id] || (e.at || 0) > (uit[id].at || 0)) uit[id] = e;
+  }));
+  return uit;
+}
+// De oud-spelers van één ploeg als lijst; wie intussen weer in de kern staat telt niet meer.
+function oudSpelersVan(team) {
+  const inKern = new Set(((team && team.players) || []).map(p => p && p.id).filter(Boolean));
+  return Object.keys((team && team.oudSpelers) || {})
+    .map(id => Object.assign({ id }, team.oudSpelers[id]))
+    .filter(e => e.p && !inKern.has(e.id));
 }
 function saveTeamsV2(arr) {
   const gestempeld = _stempelSpelers(arr, getTeamsV2());
@@ -5215,7 +5236,15 @@ function applyCloudTeams(val) {
       if (perId[id]) { delete perId[id]; moetTerug = true; }
     });
     const spelers = Object.values(perId);
-    return Object.assign({}, ct, { players: spelers }, Object.keys(graven).length ? { deletedPlayers: graven } : {});
+    // Oud-spelers (v3.0.54): per speler samenvoegen, de nieuwste stempel wint. Staat hij intussen weer in de kern
+    // (teruggezet), dan is hij geen oud-speler meer. Wat dit toestel nog heeft en de cloud niet, of omgekeerd,
+    // gaat terug zodat alle toestellen gelijk komen.
+    const oud = oudSamenvoegen(lt.oudSpelers, ct.oudSpelers);
+    Object.keys(oud).forEach(id => { if (perId[id]) delete oud[id]; });
+    if (Object.keys(lt.oudSpelers || {}).some(id => oud[id] && !(ct.oudSpelers || {})[id])
+      || Object.keys(ct.oudSpelers || {}).some(id => !oud[id])) moetTerug = true;
+    return Object.assign({}, ct, { players: spelers }, Object.keys(graven).length ? { deletedPlayers: graven } : {},
+      (ct.oudSpelers || Object.keys(oud).length) ? { oudSpelers: oud } : {});
   });
   // EEN NAAMCORRECTIE VAN EEN ANDER TOESTEL (Tims melding, 29-08-2026). Een wedstrijd bewaart zijn
   // eigen kopie van de naam — bewust, want een gastspeler of iemand die de ploeg verliet heeft geen

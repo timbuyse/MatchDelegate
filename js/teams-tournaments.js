@@ -362,6 +362,7 @@ function renderTeamEdit() {
     <div class="card">${trainerRows}</div>
     <div class="sec">Spelers (${editingTeam.players.length})</div>
     ${teamDelUndoHtml()}
+    ${(() => { const n = editingTeam.isNew ? 0 : oudSpelersVan(teamById(editingTeam.id)).length; return n ? `<button class="btn btn-pale btn-sm" style="margin-bottom:8px" onclick="oudSpelersOpen(null,'${jsq(editingTeam.id)}')">${icI(IC.history)} Oud-spelers van deze ploeg (${n})</button>` : ''; })()}
     ${numToggle}
     ${useNums ? (() => { const nums = editingTeam.players.map(p => (p.number || '').trim()).filter(Boolean); const dup = [...new Set(nums.filter((n, i) => nums.indexOf(n) !== i))]; return dup.length ? `<div class="backup-banner" style="background:var(--rdp);color:var(--rd);border-color:#fca5a5">${icI(IC.warn)} Dubbel rugnummer: ${dup.map(esc).join(', ')}</div>` : ''; })() : ''}
     ${editingTeam.players.length > 1 ? (useNums
@@ -426,15 +427,38 @@ function teamDelUndoLaatste() {
   // Op de oorspronkelijke plaats terug, tenzij de lijst intussen korter is dan die plek.
   const pos = Math.min(laatste.i, editingTeam.players.length);
   editingTeam.players.splice(pos, 0, laatste.p);
+  if (laatste.vertrokken) editingTeam._vertrokken = (editingTeam._vertrokken || []).filter(v => v.p.id !== laatste.p.id);
   render();
+}
+// Vertrokken uit de club (v3.0.54): de speler die je net wegtikte gaat niet verloren maar naar Oud-spelers. Pas bij
+// "Ploeg opslaan" wordt dat bewaard; tot dan werkt "Ongedaan maken" ook hiervoor.
+function teamVertrokkenVraag() {
+  const l = teamDelUndo[teamDelUndo.length - 1]; if (!l || l.vertrokken) return;
+  const naam = (pFirstName(l.p) + ' ' + pLastName(l.p)).trim() || l.p.name || 'Speler';
+  openModal(`<h3>${icI(IC.history)} ${esc(naam)} vertrokken?</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin:-6px 0 12px">Hij verdwijnt uit de kern en komt bij Oud-spelers. Zijn wedstrijden, statistieken en carrière blijven bewaard, en je kan hem later terugzetten.</p>
+    <div class="fg"><label>Reden (niet verplicht)</label><select id="tv-reden"><option value="">Geen reden</option><option>Verhuisd</option><option>Naar een andere club</option><option>Gestopt met voetbal</option><option>Andere reden</option></select></div>
+    <button class="btn btn-org" onclick="teamVertrokkenBevestig()">${icI(IC.check)} Vertrokken uit de club</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+}
+function teamVertrokkenBevestig() {
+  const l = teamDelUndo[teamDelUndo.length - 1]; if (!l || l.vertrokken) { closeModal(); return; }
+  const s = document.getElementById('tv-reden');
+  const p = jclone(l.p);
+  const fn = (pFirstName(p) || '').trim(), ln = (pLastName(p) || '').trim();
+  const rec = { id: p.id, globalId: p.globalId || uid(), firstName: fn, lastName: ln, name: (fn + ' ' + ln).trim() || p.name || '', number: p.number || '', pos: p.pos || '', side: p.side || '' };
+  l.vertrokken = true;
+  editingTeam._vertrokken = (editingTeam._vertrokken || []).concat([{ p: rec, at: Date.now(), reden: s ? s.value : '' }]);
+  closeModal(); render();
 }
 function teamDelUndoHtml() {
   if (!teamDelUndo.length) return '';
   const laatste = teamDelUndo[teamDelUndo.length - 1].p;
   const naam = (pFirstName(laatste) + ' ' + pLastName(laatste)).trim() || laatste.name || 'Speler';
-  return `<div class="nudge" style="margin-bottom:12px">${icI(IC.history)} <b>${esc(naam)}</b> verwijderd${teamDelUndo.length > 1 ? ` (en ${teamDelUndo.length - 1} ${teamDelUndo.length === 2 ? 'andere' : 'andere'})` : ''}.
+  const vertr = teamDelUndo[teamDelUndo.length - 1].vertrokken;
+  return `<div class="nudge" style="margin-bottom:12px">${icI(IC.history)} <b>${esc(naam)}</b> ${vertr ? 'komt straks bij Oud-spelers' : 'verwijderd'}${teamDelUndo.length > 1 ? ` (en ${teamDelUndo.length - 1} ${teamDelUndo.length === 2 ? 'andere' : 'andere'})` : ''}.
     Nog niets opgeslagen — je kan dit terugzetten.
-    <button class="btn btn-orgpale btn-sm" style="margin-top:8px;width:100%" onclick="teamDelUndoLaatste()">Ongedaan maken</button></div>`;
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-orgpale btn-sm" style="flex:1;margin:0" onclick="teamDelUndoLaatste()">Ongedaan maken</button>${vertr ? '' : `<button class="btn btn-orgpale btn-sm" style="flex:1;margin:0" onclick="teamVertrokkenVraag()">Vertrokken uit club…</button>`}</div></div>`;
 }
 function teamSortPlayers(by) {
   editingTeam.players.sort((a, b) => {
@@ -777,7 +801,12 @@ async function dubbelsZoeken(nieuw, bestaand, kern) {
     nieuw.slice(0, k).forEach(p => { if (naamLijktOp(p.name, np.name)) kernTreffers.push({ naam: p.name, waar: 'staat hierboven nog een keer in je lijst' }); });
     zusters.forEach(t => (t.players || []).forEach(p => { if (naamLijktOp(p.name, np.name)) kernTreffers.push({ naam: p.name, waar: 'staat in de kern van ' + (t.name || 'een andere ploeg') }); }));
     const wedTreffers = alleGroepen.filter(g => naamLijktOp(g.naam, np.name));
-    if (kernTreffers.length || wedTreffers.length) uit.push({ speler: np, kernTreffers, wedTreffers });
+    // Oud-spelers (v3.0.54). Enkel die van DEZE ploeg kunnen hier teruggezet worden (met hun eigen id en
+    // globalId, zodat wedstrijden en carrière weer kloppen); die van een zusterploeg staan er ter info bij.
+    const oudTreffers = [];
+    oudSpelersVan(teamById(kern.id)).forEach(e => { if (naamLijktOp(e.p.name, np.name)) oudTreffers.push({ e, naam: e.p.name, eigen: true }); });
+    zusters.forEach(t => oudSpelersVan(t).forEach(e => { if (naamLijktOp(e.p.name, np.name)) oudTreffers.push({ e, naam: e.p.name, eigen: false, ploeg: t.name || 'een andere ploeg' }); }));
+    if (kernTreffers.length || wedTreffers.length || oudTreffers.length) uit.push({ speler: np, kernTreffers, wedTreffers, oudTreffers });
   });
   return uit;
 }
@@ -788,18 +817,24 @@ function dubbelKies(i, val) { if (dubbelSt) dubbelSt.keuze[i] = val; }
 // staat enkel bij een andere ploeg — dan valt hij terug op gewoon toevoegen.
 function dubbelStandaardKeuze(it) {
   if (it.kernTreffers.length) return 'weg';
-  const j = it.wedTreffers.findIndex(g => g.waar.some(w => w.eigen));
+  const o = (it.oudTreffers || []).findIndex(t => t.eigen);
+  if (o >= 0) return 'oud:' + o;
+  const j =it.wedTreffers.findIndex(g => g.waar.some(w => w.eigen));
   return j >= 0 ? 'koppel:' + j : 'nieuw';
 }
 function dubbelTerug() { dubbelSt = null; closeModal(); }
 function dubbelVenster() {
   const kaarten = dubbelSt.items.map((it, i) => {
     const regels = it.kernTreffers.map(t => `<li><b>${esc(t.naam)}</b> — ${esc(t.waar)}</li>`)
+      .concat((it.oudTreffers || []).map(t => `<li><b>${esc(t.naam)}</b> — staat bij Oud-spelers${t.eigen ? '' : ' van ' + esc(t.ploeg)} (vertrokken ${esc(oudDatum(t.e.at))})</li>`))
       .concat(it.wedTreffers.map(g => `<li><b>${esc(g.naam)}</b> — ${esc(dubbelWedZin(g))}</li>`)).join('');
     // Welke keuze klaarstaat, bepaalt dubbelStandaardKeuze — houd die twee gelijk.
     // Koppelen kan ALLEEN in een wedstrijd van deze ploeg — zie de uitleg bij dubbelBronnen.
     const opties = [];
     if (it.kernTreffers.length) opties.push({ v: 'weg', t: 'Niet toevoegen — het is dezelfde speler' });
+    (it.oudTreffers || []).forEach((t, j) => {
+      if (t.eigen) opties.push({ v: 'oud:' + j, t: `Terugzetten als ${t.naam} — met zijn wedstrijden en carrière` });
+    });
     it.wedTreffers.forEach((g, j) => {
       const eigen = g.waar.filter(w => w.eigen);
       if (!eigen.length) return;
@@ -875,6 +910,14 @@ async function dubbelDoorgaan() {
   st.items.forEach((it, i) => {
     const keuze = st.keuze[i] || 'nieuw';
     if (keuze === 'weg') { weg.add(it.speler.id); return; }
+    if (keuze.indexOf('oud:') === 0) {
+      // Terugzetten: de nieuwe rij krijgt het id en globalId van de oud-speler. ploegWegschrijven haalt hem dan
+      // zelf uit Oud-spelers, want wie in de kern staat is geen oud-speler.
+      const t = (it.oudTreffers || [])[parseInt(keuze.slice(4), 10)];
+      const rij = t && st.clean.players.find(p => p.id === it.speler.id);
+      if (rij) { rij.id = t.e.p.id; rij.globalId = t.e.p.globalId || rij.globalId; }
+      return;
+    }
     if (keuze.indexOf('koppel:') === 0) {
       const g = it.wedTreffers[parseInt(keuze.slice(7), 10)];
       // Enkel de wedstrijden van deze ploeg; die van een andere ploeg zijn hier alleen ter info.
@@ -977,6 +1020,17 @@ async function ploegWegschrijven(clean, hernoemd) {
     // (v1.80.0). Die worden door het importscherm bewaard, niet door dit scherm.
     if (Array.isArray(b.kalenderOverslaan) && b.kalenderOverslaan.length) clean.kalenderOverslaan = b.kalenderOverslaan;
   }
+  // Oud-spelers (v3.0.54): wat er al stond blijft staan, plus wie je in dit scherm als vertrokken markeerde.
+  // Zelfde reden als hierboven: `clean` vervangt de ploeg volledig.
+  {
+    const nieuw = {};
+    ((editingTeam && editingTeam._vertrokken) || []).forEach(v => {
+      if (v && v.p && v.p.id && !clean.players.some(p => p.id === v.p.id)) nieuw[v.p.id] = { p: v.p, at: v.at, reden: v.reden || '', van: clean.name };
+    });
+    const oud = oudSamenvoegen(idx >= 0 ? (arr[idx] || {}).oudSpelers : null, nieuw);
+    Object.keys(oud).forEach(id => { if (clean.players.some(p => p.id === id)) delete oud[id]; });
+    if (Object.keys(oud).length) clean.oudSpelers = oud;
+  }
   // Vóór het vervangen: welke trainers kregen een andere naam? Nadien is de oude naam weg.
   const trainerParen = idx >= 0 ? trainerHernoemingen(teamTrainerNames(arr[idx]), teamTrainerNames(clean)) : [];
   const vorigePloegNaam = idx >= 0 ? (arr[idx].name || '') : '';
@@ -1020,6 +1074,7 @@ function spelersTerugzetten(teamId, spelers) {
   const terug = (spelers || []).filter(p => p && p.id && !aanwezig.has(p.id));
   if (!terug.length) { showToast('Ze staan al terug in de ploeg.', 'ok'); return; }
   t.players = (t.players || []).concat(terug);
+  if (t.oudSpelers) { terug.forEach(p => { delete t.oudSpelers[p.id]; }); if (!Object.keys(t.oudSpelers).length) delete t.oudSpelers; }
   saveTeamsV2(arr);
   showToast(terug.length === 1 ? 'Speler teruggezet.' : `${terug.length} spelers teruggezet.`, 'ok');
   render();

@@ -767,6 +767,7 @@ function clubSpelersBlokHtml(clubId, koppelingen, uitnodigingen, verzoeken) {
       ? `${spelers} ${spelers === 1 ? 'speler heeft' : 'spelers hebben'} een gekoppeld account (${koppelingenTotaal} ${koppelingenTotaal === 1 ? 'koppeling' : 'koppelingen'} in totaal). Een gekoppeld account ziet de carrière van zijn kind bij Mijn spelers.`
       : 'Nog geen enkele speler is aan een account gekoppeld.'}${lopend ? ` Er ${lopend === 1 ? 'loopt' : 'lopen'} <b>${lopend}</b> ${lopend === 1 ? 'uitnodigingslink' : 'uitnodigingslinks'} voor spelers; je ziet en trekt ze in bij de speler zelf.` : ''}</p>
     <button class="btn btn-pale" style="margin-top:10px" onclick="_clubBeheerId='${jsq(clubId)}';go('spelerkoppel')">${icI(IC.idCard)} Spelers koppelen</button>
+    <button class="btn btn-pale" style="margin-top:8px" onclick="oudSpelersOpen('${jsq(clubId)}',null)">${icI(IC.history)} Oud-spelers</button>
     <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Kies een speler uit alle ploegen van de club en koppel er een of meer accounts aan, of maak een uitnodigingslink voor een ouder die nog geen account heeft. De koppeling hangt aan de speler en blijft kloppen als hij doorschuift.</p>
   </div></details>`;
 }
@@ -890,3 +891,95 @@ async function spelerZoekOpenPloeg(tid, clubId) {
   await openTeamFromClub(tid);
 }
 function spelerZoekKoppelen(clubId, naam) { _clubBeheerId = clubId; _skStartZoek = naam; go('spelerkoppel'); }
+// ===================== OUD-SPELERS (v3.0.54) =====================
+// Tim, 30-11-2026: spelers die de club verlaten hebben moeten niet verloren gaan, en moeten herkend worden als ze
+// terugkomen of opnieuw ingegeven worden. Het record staat in `oudSpelers` van hun laatste ploeg (zie core.js,
+// oudSamenvoegen/oudSpelersVan), met id en globalId, dus wedstrijden, carrière en koppelingen blijven kloppen.
+// APART SCHERM met zoekveld (Tim: "moet overzichtelijk blijven"): per club voor de eigenaar en clubbeheerders, per
+// ploeg (enkel de eigen lijst) voor wie er niet bij kan. Het zoeken gebeurt op de lijst in het geheugen; enkel de
+// lijst wordt hertekend, zodat het veld zijn focus houdt.
+let _os = { clubId: null, tid: null, lijst: null, q: '', bezig: false };
+let _osZicht = [];
+function oudSpelersOpen(clubId, tid) {
+  _os = { clubId: clubId || null, tid: tid || null, lijst: null, q: '', bezig: false };
+  go('oudspelers');
+}
+function oudDatum(at) { return at ? new Date(at).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''; }
+function renderOudSpelers() {
+  const club = !!_os.clubId;
+  const mag = club ? (isOwner || (myClubs && myClubs[_os.clubId])) : !!_os.tid;
+  const kop = `<div class="hdr"><button class="back" onclick="terug('${club ? 'clubbeheer' : 'teamEdit'}')">‹</button><h1>${icI(IC.history)} Oud-spelers</h1></div>`;
+  if (!mag) return `${kop}<div class="content"><p style="text-align:center;color:var(--txt2)">Geen toegang.</p></div>`;
+  if (_os.lijst === null) setTimeout(oudSpelersLaad, 0);
+  return `${kop}<div class="content">
+    <p style="font-size:13px;color:var(--txt2);margin:0 0 12px">Spelers die de club verlaten hebben. Hun wedstrijden, statistieken en carrière blijven bewaard. Geef je dezelfde speler later opnieuw in, dan herkent de app hem hier.</p>
+    <div class="fg" style="margin:0 0 8px"><input id="os-veld" type="search" inputmode="search" autocomplete="off" placeholder="Zoek op naam, ploeg of reden…" value="${esc(_os.q)}" oninput="oudSpelersZoek(this.value)" aria-label="Zoek een oud-speler"></div>
+    <div id="os-lijst">${oudSpelersLijstHtml()}</div></div>`;
+}
+async function oudSpelersLaad() {
+  if (_os.bezig || _os.lijst !== null) return;
+  _os.bezig = true;
+  try {
+    let lijst = [];
+    if (_os.tid) {
+      const t = teamById(_os.tid);
+      if (t) lijst = oudSpelersVan(t).map(e => Object.assign({}, e, { tid: t.id, tnaam: t.name || '', clubId: '' }));
+    } else if (fbdb) {
+      const leesStil = async pad => { try { return (await fbOnce(fbdb.ref(pad))).val(); } catch (e) { return undefined; } };
+      const tids = Object.keys((await leesStil('clubs/' + _os.clubId + '/teams')) || {});
+      await Promise.all(tids.map(async tid => {
+        if (await leesStil('teams/' + tid + '/info/archived')) return;
+        const v = await leesStil('teams/' + tid + '/roster');
+        const arr = (Array.isArray(v) ? v : Object.values(v || {})).filter(Boolean);
+        const kern = arr.find(x => (x.players || []).length || x.oudSpelers) || arr[0];
+        if (!kern) return;
+        const naamUitInfo = await leesStil('teams/' + tid + '/info/name');
+        oudSpelersVan(kern).forEach(e => lijst.push(Object.assign({}, e, { tid, tnaam: naamUitInfo || kern.name || tid, clubId: _os.clubId })));
+      }));
+    }
+    lijst.sort((a, b) => byLastNameNl({ name: a.p.name || '' }, { name: b.p.name || '' }));
+    _os.lijst = lijst;
+  } catch (e) { _os.lijst = []; }
+  finally { _os.bezig = false; }
+  const el = document.getElementById('os-lijst'); if (el) el.innerHTML = oudSpelersLijstHtml();
+}
+function oudSpelersZoek(v) {
+  _os.q = v || '';
+  const el = document.getElementById('os-lijst'); if (el) el.innerHTML = oudSpelersLijstHtml();
+}
+function oudSpelersLijstHtml() {
+  if (_os.lijst === null) return `<p style="font-size:13px;color:var(--txt2);margin:8px 2px">Laden…</p>`;
+  const delen = naamNorm(_os.q || '').split(' ').filter(Boolean);
+  _osZicht = _os.lijst.filter(e => !delen.length || delen.every(d => naamNorm((e.p.name || '') + ' ' + (e.tnaam || '') + ' ' + (e.reden || '')).includes(d)));
+  if (!_os.lijst.length) return `<div class="card" style="text-align:center;color:var(--txt2);font-size:14px">Nog geen oud-spelers. Haal je op het ploegscherm een speler weg, dan kan je hem daar als <b>vertrokken uit de club</b> markeren.</div>`;
+  if (!_osZicht.length) return `<p style="font-size:13px;color:var(--txt2);margin:8px 2px">Geen oud-speler gevonden voor “${esc(_os.q)}”.</p>`;
+  const toon = _osZicht.slice(0, 40);
+  return `<div class="card" style="padding:2px 14px">${toon.map((e, i) => `<div class="stat-row" style="cursor:pointer;padding:9px 0" data-link="1" onclick="oudSpelerOpen(${i})"><span style="flex:1;min-width:0">${esc(e.p.name || 'Speler')}<small style="display:block;color:var(--txt2)">Laatst bij ${esc(e.tnaam || '?')} · vertrokken ${esc(oudDatum(e.at))}${e.reden ? ' · ' + esc(e.reden) : ''}</small></span></div>`).join('')}</div>
+    <p style="font-size:12px;color:var(--txt2);margin:6px 2px 0">${_osZicht.length > toon.length ? `De eerste ${toon.length} van ${_osZicht.length} — tik meer letters.` : `${_osZicht.length} ${_osZicht.length === 1 ? 'oud-speler' : 'oud-spelers'}${_osZicht.length < _os.lijst.length ? ' van ' + _os.lijst.length : ''}`}</p>`;
+}
+function oudSpelerOpen(i) {
+  const e = _osZicht[i]; if (!e) return;
+  const knoppen = [];
+  if (!_os.tid && !userTeams[e.tid] && !isOwner && !(e.clubId && myClubs && myClubs[e.clubId])) { /* niets te doen */ }
+  else if (canManage() || !cloudReady) knoppen.push(`<button class="btn btn-org" style="margin-top:8px" onclick="oudSpelerTerugzetten(${i})">${icI(IC.history)} Terugzetten in ${esc(e.tnaam || 'de ploeg')}</button>`);
+  if (e.p.globalId && magCarriereVanElkeSpeler()) knoppen.push(`<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();openMijnSpeler('${jsq(e.p.globalId)}','${jsq(e.p.name || '')}')">${icI(IC.idCard)} Volledige carrière</button>`);
+  openModal(`<h3>${icI(IC.idCard)} ${esc(e.p.name || 'Speler')}</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin:-6px 0 6px">Laatst bij ${esc(e.tnaam || '?')} · vertrokken ${esc(oudDatum(e.at))}${e.reden ? ' · ' + esc(e.reden) : ''}</p>
+    ${knoppen.join('')}
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Sluiten</button>`);
+}
+async function oudSpelerTerugzetten(i) {
+  const e = _osZicht[i]; if (!e) return;
+  closeModal();
+  // Enkel de ploeg waarin je nu werkt kan hier teruggeschreven worden: het rooster gaat naar de actieve ploeg. Op
+  // het scherm van één ploeg is `tid` al het id van haar kern; bij de clublijst is het het cloud-id van de ploeg, en
+  // zoeken we de kern in de lokale lijst op via de oud-speler zelf.
+  const kern = _os.tid ? teamById(e.tid) : (e.tid === activeTeamId ? getTeamsV2().find(x => x.oudSpelers && x.oudSpelers[e.id]) : null);
+  if (kern) {
+    _os.lijst = (_os.lijst || []).filter(x => !(x.tid === e.tid && x.id === e.id));
+    spelersTerugzetten(kern.id, [e.p]);
+    return;
+  }
+  showToast(`Open eerst ${e.tnaam || 'die ploeg'}, en zet hem daar terug bij Oud-spelers.`, 'ok');
+  await spelerZoekOpenPloeg(e.tid, e.clubId || _os.clubId || '');
+}
