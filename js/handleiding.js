@@ -93,6 +93,9 @@ const HANDLEIDING_PAGINAS = [
         <li><b>Loopt er niets, dan staat er geen 'Nu bezig'-kaartje.</b> Het komt en gaat vanzelf.</li>
         <li>Eronder staat het kaartje met het aantal wedstrijden van vandaag (bijvoorbeeld <b>'3 geplande, 2 gespeelde wedstrijden'</b>).
           Tik erop voor het volledige scherm, waar ze allemaal onder elkaar staan.</li>
+        <li>Bovenaan dat scherm staat de <b>week als strook</b>, van maandag tot zondag. Onder elke dag staan <b>stipjes</b> voor zijn wedstrijden
+          (oranje gepland, turkoois gespeeld, rood bezig). <b>Tik op een dag</b> om hem te bekijken; met <b>‹ ›</b> blader je per week; <b>'Kies datum'</b> opent de
+          kalender voor een andere dag.</li>
         <li>Het ververst zichzelf: de stand en de stand van zaken lopen mee zolang je kijkt.</li>
       </ul>
       {{img}}

@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.51
+
+- Het scherm **Vandaag in mijn club** heeft een **weekstrook** (maandag tot zondag) in plaats van "‹ Vandaag ›" met een verborgen datumveld. Onder elke dag staan **stipjes** voor zijn wedstrijden (oranje gepland, turkoois gespeeld, rood bezig); een dag tikken kiest hem, de gekozen dag is groen en vandaag heeft een groene rand. Met ‹ › blader je per week, **"Kies datum"** opent de kalender voor een andere dag en "Vandaag" brengt je terug. Het scherm toont nog altijd één dag; de hele week wordt in één keer opgehaald (enkel op dat scherm, het ploegkeuzescherm haalt nog steeds enkel vandaag op), zodat een dag kiezen binnen de week meteen gaat. De handleiding is aangepast.
+
 ## v3.0.50
 
 - Op een **laptopscherm** staan de kaartjes van het ploegkeuzescherm niet meer ingesprongen, zodat ze even breed zijn als de kaartjes en tegels op de ploegpagina (op een telefoon blijven ze ingesprongen). De pagina **reserveert altijd plaats voor de schuifbalk**, zodat een kort scherm niet 7 px opzij staat ten opzichte van een lang scherm.

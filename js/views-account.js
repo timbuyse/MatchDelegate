@@ -4608,6 +4608,9 @@ function speeldagDagTekst(iso) {
 // begon en nog altijd loopt, verschijnt dus niet meer — dat is wat Tim gevraagd heeft.
 function speeldagVenster() {
   const dag = speeldagFocusDag();
+  // OP HET SCHERM "VANDAAG IN MIJN CLUB" (Tim, 30-11-2026) wordt de hele WEEK opgehaald, voor de stipjes in de weekstrook. Het scherm toont
+  // nog altijd één dag: speeldagVerdeling filtert elke groep (ook "Nu bezig") op de gekozen dag. Op het ploegkeuzescherm blijft het één dag.
+  if (view === 'livespeeldag') { const w = speeldagWeekDagen(dag); if (w.length) return { van: w[0], tot: w[6], label: speeldagDagTekst(dag) }; }
   return { van: dag, tot: dag, label: speeldagDagTekst(dag) };
 }
 
@@ -4806,8 +4809,10 @@ function speeldagKiesDag(iso) {
   if (nieuw === _speeldagDag) return;
   _speeldagDag = nieuw;
   // Het oude overzicht hoort niet bij deze dag, dus weg ermee: anders staan er één tel lang de
-  // wedstrijden van gisteren onder de datum van vandaag.
-  _speeldag = null;
+  // wedstrijden van gisteren onder de datum van vandaag. UITZONDERING: een andere dag van DEZELFDE WEEK op het
+  // scherm "Vandaag in mijn club": die week is al opgehaald en speeldagVerdeling toont enkel de gekozen dag.
+  const oud = _speeldag, v = speeldagVenster();
+  if (!(oud && oud.van === v.van && oud.tot === v.tot)) _speeldag = null;
   if (view === 'livespeeldag') render();   // tekent de balk mee, en haalt daarna zelf op
   else { speeldagTeken(); speeldagOphalen(); }
 }
@@ -4816,24 +4821,47 @@ function speeldagKiesDag(iso) {
 // kom je terug uit een wedstrijd die je vanuit dit scherm opende, dan loopt dat langs terug() en
 // blijft de dag waar je was staan. Dat is net wat je dan wil.
 function speeldagOpenScherm() { _speeldagDag = null; go('livespeeldag'); }
-// De balk bovenaan het scherm. Staat BUITEN het blok dat bij elke verversing hertekend wordt.
+// DE WEEKSTROOK (Tim, 30-11-2026): in plaats van "‹ Vandaag ›" met een verborgen datumveld staat er de week als strook, MA tot ZO, elke dag met
+// stipjes voor zijn wedstrijden (oranje gepland, turkoois gespeeld, rood bezig). Een dag tikken kiest hem; ‹ › bladeren per week; "Kies
+// datum" opent de kalender van het toestel voor een dag buiten die week. Het scherm toont nog altijd ÉÉN dag (zie speeldagVerdeling): de
+// week is enkel het ophaalvenster, zodat de stipjes er zijn zonder per dag opnieuw te laden (zie speeldagVenster).
+function speeldagWeekDagen(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  if (isNaN(d)) return [];
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // terug naar maandag
+  return [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(d); x.setDate(d.getDate() + i); return isoDagVan(x); });
+}
+// ISO-weeknummer (de week met de eerste donderdag van het jaar is week 1).
+function speeldagWeekNr(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  const w1 = new Date(d.getFullYear(), 0, 4);
+  return 1 + Math.round(((d - w1) / 86400000 - 3 + ((w1.getDay() + 6) % 7)) / 7);
+}
+// De balk bovenaan het scherm. Staat BUITEN het blok dat bij elke verversing hertekend wordt; speeldagTeken ververst enkel de stipjes (#sd-weekbalk).
 function speeldagDagBalkHtml() {
   const dag = speeldagFocusDag();
-  return `<div class="sd-dagbalk">
-      <button class="sd-dagpijl" onclick="speeldagSchuif(-1)" title="Dag eerder">‹</button>
-      ${/* Een onzichtbaar datumveld over de tekst: tikken opent de kalender van het toestel.
-           showPicker() erbij voor een computer, waar een klik op een leeg veld anders niets doet. */ ''}
-      ${/* HIER HOORT ALTIJD EEN DAG TE STAAN, nooit het label van het ophaalvenster (Tim, 16-10-2026:
-           "nu staat er in plaats van vandaag 'Dit weekend' waar je op de kalender kan klikken. Raar").
-           Dat label was 'Dit weekend' van vrijdag tot zondag, en dit is een DAGkiezer: een weekend kan
-           je hier niet kiezen, de kalender opent gewoon op vandaag. Het klopte ook inhoudelijk niet —
-           enkel 'Nu bezig' kijkt over die drie dagen, 'Al gespeeld' en 'Nog te spelen' blijven strikt
-           bij vandaag (zie speeldagVerdeling). Tot v2.10.0 stond dat label nergens op het scherm. */ ''}
-      <label class="sd-dagnaam">${esc(_speeldagDag ? speeldagDagTekst(dag) : 'Vandaag')}
-        <input type="date" value="${esc(dag)}" onchange="speeldagKiesDag(this.value)"
-          onclick="if(this.showPicker)this.showPicker()"></label>
-      <button class="sd-dagpijl" onclick="speeldagSchuif(1)" title="Dag later">›</button>
-      ${_speeldagDag ? `<button class="sd-dagnu" onclick="speeldagKiesDag('${isoVandaag()}')">Vandaag</button>` : ''}
+  const dagen = speeldagWeekDagen(dag);
+  if (!dagen.length) return '';
+  const vandaag = isoVandaag();
+  const rijen = ((_speeldag && _speeldag.rijen) || []).filter(r => !(typeof matchCancelled === 'function' && matchCancelled(r.m)));
+  const kort = ['MA', 'DI', 'WO', 'DO', 'VR', 'ZA', 'ZO'];
+  const dm = iso => new Date(iso + 'T12:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }).replace('.', '');
+  const cellen = dagen.map((iso, i) => {
+    const stip = rijen.filter(r => r.m.date === iso).slice(0, 3).map(r => `<i class="sd-stip ${r.m.status === 'live' ? 'live' : r.m.status === 'done' ? 'klaar' : 'plan'}"></i>`).join('');
+    return `<button class="sd-dag${iso === dag ? ' kies' : ''}${iso === vandaag ? ' nu' : ''}" onclick="speeldagKiesDag('${iso}')" aria-label="${esc(speeldagDagTekst(iso))}"><span class="sd-dn">${kort[i]}</span><span class="sd-dd">${Number(iso.slice(8))}</span><span class="sd-ds">${stip}</span></button>`;
+  }).join('');
+  const dagTekst = speeldagDagTekst(dag);
+  return `<div id="sd-weekbalk" class="sd-week">
+      <div class="sd-weekkop">
+        <button class="sd-dagpijl" onclick="speeldagSchuif(-7)" title="Week eerder" aria-label="Week eerder">‹</button>
+        <div class="sd-weektitel">Week ${speeldagWeekNr(dag)} · ${dm(dagen[0])} – ${dm(dagen[6])}</div>
+        <button class="sd-dagpijl" onclick="speeldagSchuif(7)" title="Week later" aria-label="Week later">›</button>
+        ${/* Een onzichtbaar datumveld over de knop: tikken opent de kalender van het toestel; showPicker() erbij voor een computer. */ ''}
+        <label class="sd-kies">${icI(IC.calendar)} Kies datum<input type="date" value="${esc(dag)}" onchange="speeldagKiesDag(this.value)" onclick="if(this.showPicker)this.showPicker()"></label>
+      </div>
+      <div class="sd-weekrij">${cellen}</div>
+      <div class="sd-weekdag">${esc(dagTekst.charAt(0).toUpperCase() + dagTekst.slice(1))}${!dagen.includes(vandaag) ? ` <button class="sd-dagnu" onclick="speeldagKiesDag('${vandaag}')">Vandaag</button>` : ''}</div>
     </div>`;
 }
 // Bij het openen van een scherm: enkel echt ophalen wanneer het nodig is. Beide schermen hertekenen
@@ -5146,6 +5174,9 @@ function speeldagTeken() {
   // verandert bij elke verversing — dus hier mee bijwerken.
   const dat = document.getElementById('speeldag-datum');
   if (dat) dat.textContent = speeldagAantalTekst();
+  // De stipjes in de weekstrook komen binnen met de gegevens; de rest van de strook blijft staan.
+  const wb = document.getElementById('sd-weekbalk');
+  if (wb && view === 'livespeeldag') wb.outerHTML = speeldagDagBalkHtml();
 }
 
 // DE DRIE HOOPJES VAN VANDAAG (Tim, 12-10-2026: "ik wil dat dit een 'vandaag' scherm wordt, waarbij
