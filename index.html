@@ -300,6 +300,11 @@
     .cal-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bdr);padding:3px;border-radius:10px;margin-bottom:10px;height:40px;box-sizing:border-box}
     .cal-switch button{height:100%;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:var(--txt2);font-size:14px;font-weight:700;cursor:pointer}
     .cal-switch button.act{background:var(--card);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+    /* BEWERKSCHERM VAN EEN PLOEG (Tim, 30-11-2026): positie en zijde naast elkaar, en een vaste balk onderaan met Annuleren en Opslaan. */
+    .pos-wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    .pos-wrap.zonder-zijde{grid-template-columns:1fr}
+    .bewerk-balk{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:472px;margin:0 auto;z-index:50;background:var(--card);border:1px solid var(--bdr);border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.14);display:flex;gap:8px;padding:8px}
+    .content.bewerk{padding-bottom:96px}
     /* BOVENKANT VAN DE WEDSTRIJDENLIJST (Tim, 30-11-2026, variant A): alles 40 px hoog en met woorden bij de knoppen. Eerst de keuze Lijst/Kalender,
        dan "+ Nieuwe wedstrijd" met "Meer", dan het zoekveld met Filter, dan de kaartjes (Gespeeld en de actieve filters). */
     .ml-rij{display:flex;gap:8px;margin-bottom:10px;align-items:stretch}

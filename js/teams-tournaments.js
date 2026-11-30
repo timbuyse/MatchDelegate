@@ -1,5 +1,6 @@
 // ===================== PLOEGEN BEHEREN =====================
 let editingTeam = null;
+let _teamSnap = null;   // momentopname van editingTeam bij het openen van het bewerkscherm, om wijzigingen te herkennen (annuleerTeamEdit)
 let teamEditMode = false; // beheerder: overzicht (uit) vs. bewerkbare lijst (aan)
 function renderTeamsList() {
   const teams = cloudReady ? getTeamsV2().filter(t => t.fromCloud) : getTeamsV2();
@@ -21,7 +22,30 @@ function renderTeamsList() {
 // houden.
 function newTeam() { if (!canManage()) return; editingTeam = { id: uid(), name: '', responsible: '', trainers: [], players: [], useNumbers: false, isNew: true }; teamEditMode = true; teamDelUndo = []; go('teamEdit'); }
 function openTeam(id) { const t = teamById(id); if (!t) return; editingTeam = JSON.parse(JSON.stringify(t)); teamEditMode = false; teamDelUndo = []; go('teamEdit'); }
-function toggleTeamEditMode() { teamEditMode = !teamEditMode; render(); }
+function toggleTeamEditMode() { teamEditMode = !teamEditMode; _teamSnap = null; render(); }
+// ANNULEREN (Tim, 30-11-2026): de terugpijl en de knop Annuleren laten de wijzigingen los en gaan terug naar het overzicht. Is er iets
+// veranderd, dan vraagt de app eerst of dat echt de bedoeling is. Voordien zette de terugpijl enkel het bewerken uit en bleven de
+// ongeopslagen wijzigingen in het overzicht staan.
+function teamEditGewijzigd() {
+  if (_teamSnap === null) return false;   // het bewerkscherm is nog niet getekend: er kan niets gewijzigd zijn
+  try { return JSON.stringify(editingTeam) !== _teamSnap; } catch (e) { return true; }
+}
+function annuleerTeamEdit() {
+  if (!editingTeam) return;
+  if (!teamEditGewijzigd()) { teamEditWeggooien(true); return; }
+  openModal(`<h3>${icI(IC.warn)} Wijzigingen weggooien?</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:14px;margin-bottom:12px">Je hebt iets aangepast dat nog niet bewaard is.</p>
+    <button class="btn btn-red" onclick="teamEditWeggooien()">Wijzigingen weggooien</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Verder bewerken</button>`);
+}
+function teamEditWeggooien(stil) {
+  if (!stil) closeModal();
+  const orig = editingTeam && teamById(editingTeam.id);
+  if (orig) editingTeam = JSON.parse(JSON.stringify(orig));
+  teamDelUndo = []; _teamSnap = null;
+  teamEditMode = false;
+  render();
+}
 // Het tweede lijstje verschilt per positie: een kant (links/rechts) bij Verdediger en
 // Vleugelspeler, een rol (verdedigend/aanvallend) bij Middenvelder, en niets bij Keeper of Spits.
 // Enkel dat ene blokje herschrijven i.p.v. een volledige herrender (zelfde reden als bij
@@ -42,6 +66,8 @@ function teamPosChange(i, val) {
     const html = teamSideRowHtml(i, p);
     fg.innerHTML = html;
     fg.style.display = html ? '' : 'none';
+    const w = document.getElementById('team-wrap-' + i);
+    if (w) w.classList.toggle('zonder-zijde', !html);
   }
 }
 // Beheerder: ga rechtstreeks naar de spelerslijst van de huidige ploeg (1 roster per ploeg).
@@ -256,11 +282,15 @@ function renderTeamEdit() {
       <input type="text" placeholder="Familienaam" value="${esc(pLastName(p))}" oninput="editingTeam.players[${i}].lastName=this.value" autocomplete="off">
       <button class="delbtn" onclick="teamDelPlayer(${i})">×</button>
     </div>
-    <div class="pirow2" style="grid-template-columns:1fr;margin-bottom:12px">
-      <select onchange="teamPosChange(${i},this.value)"><option value="">Voorkeurspositie…</option>${posKeys.map(k => `<option value="${esc(k)}" ${normPos(p.pos)===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
-    </div>
-    <div class="pirow2" id="team-side-fg-${i}" style="grid-template-columns:1fr;margin-bottom:12px;${teamSideRowHtml(i, p)?'':'display:none'}">
-      ${teamSideRowHtml(i, p)}
+    ${/* POSITIE EN ZIJDE NAAST ELKAAR (Tim, 30-11-2026): twee regels per speler i.p.v. drie. Heeft de positie geen zijde of rol (keeper,
+         spits), dan krijgt de positie de hele breedte (klasse zonder-zijde, zie teamPosChange). */ ''}
+    <div class="pos-wrap${teamSideRowHtml(i, p) ? '' : ' zonder-zijde'}" id="team-wrap-${i}">
+      <div class="pirow2" style="grid-template-columns:1fr;margin:0">
+        <select onchange="teamPosChange(${i},this.value)"><option value="">Voorkeurspositie…</option>${posKeys.map(k => `<option value="${esc(k)}" ${normPos(p.pos)===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
+      </div>
+      <div class="pirow2" id="team-side-fg-${i}" style="grid-template-columns:1fr;margin:0;${teamSideRowHtml(i, p)?'':'display:none'}">
+        ${teamSideRowHtml(i, p)}
+      </div>
     </div>`).join('');
   const colHead = `<div style="display:grid;grid-template-columns:${useNums ? '56px 1fr 1fr 38px' : '1fr 1fr 38px'};gap:6px;font-size:11px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">${useNums ? '<span>Rugnr</span>' : ''}<span>Voornaam</span><span>Familienaam</span><span></span></div>`;
   const numToggle = `<label class="chkrow" style="margin-bottom:10px"><input type="checkbox" ${useNums ? 'checked' : ''} onchange="teamToggleNumbers(this.checked)"> Vaste rugnummers gebruiken</label>
@@ -272,8 +302,11 @@ function renderTeamEdit() {
   const staffRows = (soort, namen, enkel) => {
     const lijst = namen.length ? namen : [''];
     return lijst.map((naam, i) => `<div class="fg" style="margin-bottom:8px"><label>${enkel} ${i+1}${i > 0 ? ' (optioneel)' : ''}</label>
-      <div style="display:flex;gap:6px;align-items:center">
-        <input type="text" placeholder="Naam ${enkel.toLowerCase()}" value="${esc(naam)}" oninput="setStaffName('${soort}',${i},this.value)" autocomplete="off">
+      ${/* VOORNAAM EN FAMILIENAAM APART (Tim, 30-11-2026), zoals bij de spelers. Bewaard blijft één naam, "Voornaam Familienaam", op dezelfde
+           plek als voordien; een bestaande naam wordt gesplitst op het eerste woord (zie staffSplit). */ ''}
+      <div style="display:grid;grid-template-columns:${lijst.length > 1 ? '1fr 1fr auto' : '1fr 1fr'};gap:6px;align-items:center">
+        <input type="text" placeholder="Voornaam" value="${esc(staffSplit(naam)[0])}" oninput="setStaffDeel('${soort}',${i},this)" autocomplete="off" aria-label="Voornaam ${enkel.toLowerCase()}">
+        <input type="text" placeholder="Familienaam" value="${esc(staffSplit(naam)[1])}" oninput="setStaffDeel('${soort}',${i},this)" autocomplete="off" aria-label="Familienaam ${enkel.toLowerCase()}">
         ${lijst.length > 1 ? `<button class="delbtn" style="flex:none" onclick="delStaffName('${soort}',${i})" aria-label="Verwijderen">×</button>` : ''}
       </div></div>`).join('');
   };
@@ -286,12 +319,14 @@ function renderTeamEdit() {
   const dfName = dForms.some(f => f.name === editingTeam.defaultFormation) ? editingTeam.defaultFormation : (dForms[0] ? dForms[0].name : '');
   const dpk = PERIOD_TYPES[editingTeam.defaultPeriodKey] ? editingTeam.defaultPeriodKey : 'kwarten';
   const ddur = Number(editingTeam.defaultQuarterDuration) > 0 ? Number(editingTeam.defaultQuarterDuration) : (DUR_DEFAULT[dpk] || 15);
+  // Momentopname voor annuleerTeamEdit: genomen NA het opbouwen van de lijsten hierboven (die maken _staff aan), zodat een ongewijzigd scherm niet als gewijzigd telt.
+  if (_teamSnap === null) _teamSnap = JSON.stringify(editingTeam);
   // Het potlood staat hier GROEN: dat is de toestand "bewerken staat aan" (Tim, 23-08-2026). In het
   // overzicht is het grijs en zet je het aan; hier zegt het dat je aan het bewerken bent, en met één
   // tik ben je klaar. Bij een nieuwe ploeg niet: daar is er nog geen overzicht om naar terug te keren,
   // en de terugpijl sluit dan het hele scherm.
-  return `<div class="hdr"><button class="back" onclick="${editingTeam.isNew ? 'closeTeamEdit()' : 'toggleTeamEditMode()'}">‹</button><h1>Ploeg bewerken</h1>${editingTeam.isNew ? '' : `<button class="hdr-knop beheer" onclick="toggleTeamEditMode()" aria-label="Klaar met bewerken" title="Klaar met bewerken">${icI(IC.check)}</button>`}</div>
-  <div class="content">
+  return `<div class="hdr"><button class="back" onclick="${editingTeam.isNew ? 'closeTeamEdit()' : 'annuleerTeamEdit()'}">‹</button><h1>Ploeg bewerken</h1>${editingTeam.isNew ? '' : `<button class="hdr-knop beheer" onclick="saveTeamEdit()" aria-label="Opslaan" title="Opslaan">${icI(IC.check)}</button>`}</div>
+  <div class="content bewerk">
     <div class="card">
       <div class="fg"><label>Ploegnaam</label>${(cloudReady && !editingTeam.isNew)
         ? `<input id="t-name" value="${esc(editingTeam.name)}" autocomplete="off" readonly style="opacity:.65;cursor:not-allowed;background:var(--bg2,rgba(0,0,0,.04))"><div style="font-size:12px;color:var(--txt2);margin-top:4px">${isClubAdmin
@@ -337,7 +372,7 @@ function renderTeamEdit() {
         <button class="btn btn-pale btn-sm" onclick="teamAddPlayer()">+ Speler</button>
         <button class="btn btn-pale btn-sm" onclick="teamPasteModal()">${icI(IC.clipboard)} Lijst plakken</button>
       </div></div>
-    <button class="btn btn-green" onclick="saveTeamEdit()">${icI(IC.check)}Ploeg opslaan</button>
+    <div class="bewerk-balk">${editingTeam.isNew ? "" : `<button class="btn btn-pale ml-h" style="flex:none" onclick="annuleerTeamEdit()">Annuleren</button>`}<button class="btn btn-org ml-h" style="flex:1" onclick="saveTeamEdit()">${icI(IC.check)} Ploeg opslaan</button></div>
     ${(editingTeam.isNew || cloudReady) ? '' : `<div class="danger"><button class="btn btn-red" onclick="deleteTeamConfirm()">${icI(IC.trash)} Ploeg verwijderen</button></div>`}
   </div>`;
 }
@@ -1028,6 +1063,17 @@ function setStaffName(soort, i, val) {
   while (namen.length <= i) namen.push('');
   namen[i] = val;
   syncStaffToTeam(soort);
+}
+// Een bestaande naam splitsen voor de twee velden: het eerste woord is de voornaam, de rest de familienaam.
+function staffSplit(naam) {
+  const d = (naam || '').trim().split(/\s+/).filter(Boolean);
+  return [d[0] || '', d.slice(1).join(' ')];
+}
+// Beide velden van één rij samenvoegen tot één naam, en die bewaren zoals voordien (setStaffName).
+function setStaffDeel(soort, i, el) {
+  const velden = el.parentElement.querySelectorAll('input');
+  const naam = [velden[0].value.trim(), velden[1].value.trim()].filter(Boolean).join(' ');
+  setStaffName(soort, i, naam);
 }
 function addStaffName(soort) {
   const namen = staffNames(soort);

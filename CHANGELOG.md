@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.48
+
+- **Bewerkscherm van een ploeg**: de spelersrijen nemen **twee regels** in plaats van drie (positie en zijde of rol staan naast elkaar; bij een keeper of spits krijgt de positie de hele breedte). Onderaan staat een **vaste balk** met **Annuleren** en **Ploeg opslaan**. Het **vinkje rechtsboven bewaart nu echt** (hulptekst "Opslaan"). Het was voordien enkel een uitgang waarbij ongeopslagen wijzigingen in het overzicht bleven staan. De terugpijl en **Annuleren** laten de wijzigingen los en vragen eerst een bevestiging als je iets aanpaste.
+- **Trainers en afgevaardigden** hebben nu een veld **Voornaam** en **Familienaam**, zoals de spelers. Bewaard blijft één naam, "Voornaam Familienaam", op dezelfde plek als voordien (een bestaande naam wordt gesplitst op het eerste woord); het trainer-id blijft behouden.
+
 ## v3.0.47
 
 - **Scherm Ploeg**: bij "Spelers en instellingen" staat een **groene knop "Bewerken"** over de volle breedte in plaats van een donker vierkantje met enkel een potlood. In het bewerkscherm is het groene potlood in de kopbalk een **ronde groene vinkknop** ("Klaar met bewerken"). De handleiding is aangepast.
