@@ -3469,8 +3469,9 @@ let qrScorers = {};
 // het openen wordt het opnieuw bepaald uit de wedstrijd zelf (zie verderop), nooit overgenomen van de
 // vorige keer — anders neem je het per ongeluk mee naar een tweede wedstrijd.
 let qrPlanMin = false;
+let qrForfait = "";   // forfait in het venster Uitslag ingeven: "" (geen), "us" (wij) of "them" (de tegenstander), zie forfaitVan in core.js
 function modalQuickResult() {
-  const m = match; qrScorers = {}; qrPlanMin = false;
+  const m = match; qrScorers = {}; qrPlanMin = false; qrForfait = forfaitVan(m) || "";
   // GESPEELD ZONDER UITSLAG (Tim, 24-08-2026). Bij een vriendschappelijke noteert niemand de score,
   // en dan bleef de wedstrijd voor eeuwig als "niet afgesloten" gevlagd. Hier kan je ze afsluiten
   // met "– . –". Bewust in ditzelfde venster: het is dezelfde vraag ("wat was de uitslag?") en zo is
@@ -3537,6 +3538,11 @@ function modalQuickResult() {
            ingeven, en de knop eronder zegt wat je gaat opslaan. */ ''}
       ${isAway(m) ? qrHen + qrStreep + qrOns : qrOns + qrStreep + qrHen}
     </div>
+    ${/* FORFAIT (Tim, 30-11-2026): bij de uitslag kan je aangeven dat een ploeg forfait gaf. Die ploeg verliest; de score blijft wat je
+         invult (of leeg: dan beslist enkel het forfait). Niet bij een tornooiwedstrijd, daar werkt het met punten. */ ''}
+    ${!m.tournamentId ? `<div class="fg" style="margin:0 0 14px"><label>Forfait (optioneel)</label>
+      <div id="qr-forfait" style="display:flex;gap:6px;flex-wrap:wrap">${qrForfaitKnoppenHtml(m)}</div>
+      <div id="qr-forfait-uitleg" style="font-size:12px;color:var(--txt2);margin-top:6px">${qrForfaitUitleg(m)}</div></div>` : ''}
     ${/* DE SPELERSLIJST DICHTGEKLAPT (Tim, 24-08-2026). Met een volledige kern stond hier een lijst
          van veertien rijen tussen de score en de knoppen — je moest er voorbij scrollen om te zien
          dat er nog knoppen waren, en de knop "zonder uitslag" was daardoor onvindbaar. Ze is
@@ -3558,6 +3564,40 @@ function modalQuickResult() {
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
   qrKnopBij();   // gedempt opschrift zolang de velden leeg zijn
 }
+// FORFAIT ACHTERAF AANGEVEN OF WEGHALEN (Tim, 30-11-2026), vanuit het Bewerken-menu van een afgesloten wedstrijd. Dezelfde keuzes als in het venster
+// Uitslag ingeven; de score blijft zoals hij staat.
+function modalForfait() {
+  const m = match; if (!m || !magWijzigen(m) || m.tournamentId) return;
+  qrForfait = forfaitVan(m) || '';
+  openModal(`<h3>${icI(IC.warn)} Forfait</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">Gaf een ploeg forfait? Die ploeg verliest. De score blijft zoals hij nu staat.</p>
+    <div id="qr-forfait" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${qrForfaitKnoppenHtml(m)}</div>
+    <div id="qr-forfait-uitleg" style="font-size:12px;color:var(--txt2);margin:8px 0 14px;text-align:center">${qrForfaitUitleg(m)}</div>
+    <button class="btn btn-green" onclick="saveForfait()">${icI(IC.check)} Opslaan</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+}
+async function saveForfait() {
+  if (!match || match.tournamentId) return;
+  if (qrForfait) match.forfait = qrForfait; else delete match.forfait;
+  await dbSave(match); closeModal(); go('detail', match.id);
+}
+// De drie keuzes van het forfait: geen, wij, de tegenstander. De naam van de ploeg die forfait geeft staat in het kaartje.
+function qrForfaitKnoppenHtml(m) {
+  const k = (waarde, tekst) => `<span class="start-chip${qrForfait === waarde ? ' on' : ''}" onclick="qrZetForfait('${waarde}')">${esc(tekst)}</span>`;
+  return k('', 'Geen') + k('us', `Forfait: ${tName(m)}`) + k('them', `Forfait: ${m.opponent || 'tegenstander'}`);
+}
+function qrForfaitUitleg(m) {
+  if (!qrForfait) return 'Geeft een ploeg forfait, kies dan welke. Die ploeg verliest.';
+  const naam = qrForfait === 'us' ? tName(m) : (m.opponent || 'De tegenstander');
+  return `<b>${esc(naam)}</b> verliest door het forfait. De score blijft wat je hierboven invult; laat je hem leeg, dan beslist enkel het forfait.`;
+}
+function qrZetForfait(w) {
+  qrForfait = (qrForfait === w) ? '' : w;
+  const a = document.getElementById('qr-forfait'), b = document.getElementById('qr-forfait-uitleg');
+  if (a) a.innerHTML = qrForfaitKnoppenHtml(match);
+  if (b) b.innerHTML = qrForfaitUitleg(match);
+  qrKnopBij();
+}
 function qrAdj(id, d) { qrScorers[id] = Math.max(0, (qrScorers[id] || 0) + d); const el = document.getElementById('qr-c-' + id); if (el) el.textContent = qrScorers[id]; }
 // De uitslag in het opschrift van de opslaanknop meelaten lopen met wat je intikt. Zolang er geen
 // twee cijfers staan, blijft het opschrift zonder uitslag — dan valt er ook niets op te slaan en
@@ -3570,8 +3610,12 @@ function qrKnopBij() {
   const b = document.getElementById('qr-opslaan'); if (!b) return;
   const { us, them } = qrLeesScore();
   const compleet = us != null && them != null;
-  b.innerHTML = `${icI(IC.check)}Opslaan als gespeeld met uitslag${compleet ? `: ${isAway(match) ? `${them}-${us}` : `${us}-${them}`}` : ''}`;
-  b.style.opacity = compleet ? '' : '.6';
+  // Met een forfait is een score niet verplicht: dan beslist het forfait en staat de knop gewoon "Opslaan met forfait".
+  const metForfait = !!qrForfait && !match.tournamentId;
+  b.innerHTML = (metForfait && !compleet)
+    ? `${icI(IC.check)}Opslaan met forfait`
+    : `${icI(IC.check)}Opslaan als gespeeld met uitslag${compleet ? `: ${isAway(match) ? `${them}-${us}` : `${us}-${them}`}` : ''}${metForfait ? ' (forfait)' : ''}`;
+  b.style.opacity = (compleet || metForfait) ? '' : '.6';
 }
 // (confirmZonderUitslag is in v1.8.0 verdwenen: de knop op het wedstrijdscherm opent nu gewoon
 // modalQuickResult, waar "met uitslag" en "zonder uitslag" naast elkaar staan.)
@@ -3607,6 +3651,7 @@ async function saveQuickResult(zonderUitslag) {
     match.events = (match.events || []).filter(e => !e.quick);
     recomputeScore(match);
     match.geenUitslag = true;
+    if (qrForfait && !match.tournamentId) match.forfait = qrForfait; else delete match.forfait;
     _zetPlanMinuten(match, qrPlanMin);
     match.status = 'done'; match.quarterStatus = 'done';
     schrijfDaad('uitslag');   // ook zonder score is dit "ik heb deze wedstrijd afgewerkt"
@@ -3616,6 +3661,8 @@ async function saveQuickResult(zonderUitslag) {
   // Leeg is géén 0 (v1.6.0): zolang je niet allebei de cijfers ingaf, is er geen uitslag om op te
   // slaan. Wie er echt geen wil, heeft de knop eronder.
   const gelezen = qrLeesScore();
+  // Een forfait zonder score: dan beslist enkel het forfait, en gaat het langs de weg "zonder uitslag" (die zet het forfait mee).
+  if ((gelezen.us == null || gelezen.them == null) && qrForfait && !match.tournamentId) { saveQuickResult(true); return; }
   if (gelezen.us == null || gelezen.them == null) {
     showToast('Vul beide scores in — of kies "Opslaan als gespeeld zonder uitslag".', 'err'); return;
   }
@@ -3632,6 +3679,7 @@ async function saveQuickResult(zonderUitslag) {
   // Er is nu wél een uitslag: de vlag hoort weg. Zo is dit ook de weg terug van "– . –" naar een
   // gewone score, zonder aparte knop.
   delete match.geenUitslag;
+  if (qrForfait && !match.tournamentId) match.forfait = qrForfait; else delete match.forfait;   // zie forfaitVan in core.js
   _zetPlanMinuten(match, qrPlanMin);
   match.status = 'done'; match.quarterStatus = 'done';
   // GEBRUIKSCIJFERS (v2.13.0): een uitslag ingeven is de andere manier waarop iemand de app echt

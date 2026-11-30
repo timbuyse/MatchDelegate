@@ -2952,6 +2952,7 @@ function shareWhatsApp(m) {
     const zin = shootoutZin(m); if (zin) lines.push(`🏆 ${zin}`);
   }
   lines.push(`📍 ${statusTxt}`);
+  if (forfaitVan(m)) lines.push(`⚠️ Forfait: ${forfaitNaam(m)}`);
   if (goalLines.length || ownGoalLines.length) {
     lines.push('');
     lines.push('Doelpunten:');
@@ -2993,6 +2994,7 @@ async function shareReport() {
   const ycLine = tally(e => e.type === 'yellow_card' && !_opDeel.has(e.id), 'playerId');
   const rcLine = tally(e => e.type === 'red_card', 'playerId');
   const lines = [`${isAway(m)?m.opponent:tName(m)} ${scoreTxt(m)} ${isAway(m)?tName(m):m.opponent}`, `${matchWhen(m)} · ${m.location}${m.competition ? ' · ' + m.competition : ''}`];
+  if (forfaitVan(m)) lines.push(`⚠️ Forfait: ${forfaitNaam(m)}`);   // zie forfaitVan in core.js
   // DE STRAFSCHOPPENREEKS HOORT ER OOK IN (audit 25-08-2026). Dit is de deelknop op het VERSLAG, en
   // die was de vijfde weergaveplek: v1.2.1 zette de regel al op het beginscherm, het verslag, de PDF
   // en "Deel score" (shareWhatsApp), maar hier bleef het `scoreTxt` alleen. Een op strafschoppen

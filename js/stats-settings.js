@@ -486,6 +486,9 @@ async function loadStats() {
       // hierboven blijven die van de wedstrijd zelf — een strafschop uit de reeks is geen doelpunt.
       { const r = matchResultaat(m); if (r === 'W') w++; else if (r === 'V') l++; else d++; }
       if (heeftShootout(m)) { reeksen++; if (shootoutWinnaar(m) === 'us') reeksenGewonnen++; }
+    } else if (forfaitVan(m)) {
+      // Een forfait ZONDER score is wél een uitslag (Tim, 30-11-2026): winst of verlies, geen doelpunten, en niet "zonder uitslag".
+      if (forfaitVan(m) === 'them') w++; else l++;
     } else zonderUitslag++;
     const mins = calcMinutes(m);
     // Zelfde regel als in het tornooiverslag: een wedstrijd zonder geregistreerde speeltijd ("Snel

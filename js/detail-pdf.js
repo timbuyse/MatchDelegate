@@ -139,6 +139,7 @@ function renderDetail() {
            zou de kleur van de uitslag overschrijven. */ ''}
       <div style="font-size:50px;font-weight:900;color:${resultaatKleur(match) || 'var(--txt)'}">${scoreHtml(match,'')}</div>
       <div style="font-size:14px;color:var(--txt2)">${esc(isAway(match)?match.opponent:tName(match))} – ${esc(isAway(match)?tName(match):match.opponent)}</div>
+      ${forfaitVan(match) ? `<div style="margin-top:8px"><span class="badge badge-forfait" style="margin:0">${icI(IC.warn)} Forfait: ${esc(forfaitNaam(match))}</span></div>` : ""}
       ${/* De strafschoppenreeks staat ONDER de eindscore, niet erin: de wedstrijd eindigde op die
            stand, de reeks bepaalt enkel wie wint (zie shootoutSchoten in core.js). */ ''}
       ${/* toonShootout, niet heeftShootout (24-08-2026): enkel bij een gelijke stand. Na een
@@ -593,6 +594,9 @@ function modalDetailEditMenu() {
          als die knop: een afgesloten wedstrijd mét uitslag en nog zonder reeks. */ ''}
     ${(m.status === 'done' && !geenUitslag(m) && !heeftShootout(m))
       ? menuItemHtml(IC.penalty, 'Strafschoppen', 'Een gelijkspel beslissen met een strafschoppenreeks, of de reeks alsnog ingeven.', 'shootoutVanuitVerslag()') : ''}
+    ${/* FORFAIT (Tim, 30-11-2026): achteraf aangeven welke ploeg forfait gaf, of het weer weghalen. Niet bij een tornooiwedstrijd. */ ''}
+    ${(m.status === 'done' && !m.tournamentId)
+      ? menuItemHtml(IC.warn, 'Forfait', 'Aangeven dat een ploeg forfait gaf (die ploeg verliest), of het forfait weer weghalen.', 'modalForfait()') : ''}
     ${menuItemHtml(IC.log, 'Event toevoegen', 'Een doelpunt, kaart of andere gebeurtenis die je tijdens de wedstrijd gemist hebt.', 'modalAddPostEvent()')}
     ${/* Dezelfde ingang als bij een geplande wedstrijd (zie modalEditMatchMenu en import-vv.js).
          Juist hier hoort ze thuis: een wedstrijd die niemand volgde, wordt achteraf afgesloten en
@@ -2629,6 +2633,12 @@ async function exportPDF() {
   doc.text(geenUitslag(m) ? SCORE_GEEN
     : (isAway(m) ? `${m.scoreThem} – ${m.scoreUs}` : `${m.scoreUs} – ${m.scoreThem}`), PW / 2, L.y + 24, { align: 'center' });
   L.y += 46;
+  // Een forfait staat onder de score (Tim, 30-11-2026): wie forfait gaf.
+  if (forfaitVan(m)) {
+    doc.setFont(undefined, 'bold'); doc.setFontSize(12); doc.setTextColor(185, 28, 28);
+    doc.text(`Forfait: ${forfaitNaam(m)}`, PW / 2, L.y - 8, { align: 'center' });
+    doc.setTextColor(23, 23, 23); L.y += 12;
+  }
   // Strafschoppenreeks onder de score: de stand en wie ze won. De score zelf blijft de uitslag van
   // de wedstrijd — zie shootoutSchoten in core.js.
   if (toonShootout(m)) {   // enkel bij een gelijke stand — zie toonShootout in core.js

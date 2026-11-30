@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.51'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.52'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -704,8 +704,16 @@ function uitslagTxt(m) {
 // seizoensstatistiek. Internationaal telt zo'n wedstrijd meestal als gelijkspel, maar bij de jeugd
 // is de reeks wél de beslissing van de dag. De SCORE blijft ongemoeid (1-1 blijft 1-1), dus
 // doelpuntensaldo en topschutters kloppen gewoon.
+// FORFAIT (Tim, 30-11-2026): `m.forfait` is 'us' (wij geven forfait) of 'them' (de tegenstander geeft forfait); afwezig = geen forfait. Een
+// OPTIONEEL veld, dus bestaande wedstrijden veranderen niet. De ploeg die forfait geeft, VERLIEST, ongeacht de score: die vult de beheerder zelf in
+// (of niet), en blijft zoals ingevuld voor het doelpuntensaldo. Het forfait gaat voor alles, ook voor een wedstrijd zonder uitslag, want
+// dit IS de uitslag.
+function forfaitVan(m) { return (m && (m.forfait === 'us' || m.forfait === 'them')) ? m.forfait : null; }
+function forfaitNaam(m) { const f = forfaitVan(m); return f === 'us' ? (m.teamName || 'Onze ploeg') : f === 'them' ? (m.opponent || 'Tegenstander') : ''; }
 function matchResultaat(m) {
   if (!m) return 'G';
+  if (forfaitVan(m) === 'us') return 'V';
+  if (forfaitVan(m) === 'them') return 'W';
   // Geen uitslag bijgehouden = geen W, geen G, geen V. NULL en niet 'G', want een gelijkspel is een
   // uitspraak en dit is er net géén. Elke teller die op deze functie steunt, moet null overslaan —
   // zie de optellingen in stats-settings.js en views-account.js.
