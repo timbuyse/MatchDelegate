@@ -417,9 +417,24 @@ function teamAddPlayer() { editingTeam.players.push({ id: uid(), globalId: uid()
 let teamDelUndo = [];
 function teamDelPlayer(i) {
   const p = editingTeam.players[i];
-  if (p) teamDelUndo.push({ i, p });
+  // Een lege of nieuwe rij weghalen vraagt niets; een echte speler van een bestaande ploeg wel (v3.0.55): is hij
+  // vertrokken uit de club, of wil je hem enkel uit de kern halen?
+  const naam = p ? (pFirstName(p) + " " + pLastName(p)).trim() || p.name || "" : "";
+  if (!p || !naam || editingTeam.isNew) { teamDelDirect(i, null); return; }
+  teamDelVraag(i);
+}
+function teamDelDirect(i, vertrokkenReden) {
+  const p = editingTeam.players[i]; if (!p) return;
+  const l = { i, p };
+  if (vertrokkenReden !== null) {
+    const q = jclone(p);
+    const fn = (pFirstName(q) || "").trim(), ln = (pLastName(q) || "").trim();
+    l.vertrokken = true;
+    editingTeam._vertrokken = (editingTeam._vertrokken || []).concat([{ p: { id: q.id, globalId: q.globalId || uid(), firstName: fn, lastName: ln, name: (fn + " " + ln).trim() || q.name || "", number: q.number || "", pos: q.pos || "", side: q.side || "" }, at: Date.now(), reden: vertrokkenReden }]);
+  }
+  teamDelUndo.push(l);
   editingTeam.players.splice(i, 1);
-  render();
+  closeModal(); render();
 }
 function teamDelUndoLaatste() {
   const laatste = teamDelUndo.pop();
@@ -430,26 +445,17 @@ function teamDelUndoLaatste() {
   if (laatste.vertrokken) editingTeam._vertrokken = (editingTeam._vertrokken || []).filter(v => v.p.id !== laatste.p.id);
   render();
 }
-// Vertrokken uit de club (v3.0.54): de speler die je net wegtikte gaat niet verloren maar naar Oud-spelers. Pas bij
-// "Ploeg opslaan" wordt dat bewaard; tot dan werkt "Ongedaan maken" ook hiervoor.
-function teamVertrokkenVraag() {
-  const l = teamDelUndo[teamDelUndo.length - 1]; if (!l || l.vertrokken) return;
-  const naam = (pFirstName(l.p) + ' ' + pLastName(l.p)).trim() || l.p.name || 'Speler';
-  openModal(`<h3>${icI(IC.history)} ${esc(naam)} vertrokken?</h3>
-    <p style="text-align:center;color:var(--txt2);font-size:13px;margin:-6px 0 12px">Hij verdwijnt uit de kern en komt bij Oud-spelers. Zijn wedstrijden, statistieken en carrière blijven bewaard, en je kan hem later terugzetten.</p>
+// Vertrokken uit de club (v3.0.54, als pop-up sinds v3.0.55): de speler gaat niet verloren maar naar Oud-spelers. Pas
+// bij "Ploeg opslaan" wordt dat bewaard; tot dan werkt "Ongedaan maken" ook hiervoor.
+function teamDelVraag(i) {
+  const p = editingTeam.players[i]; if (!p) return;
+  const naam = (pFirstName(p) + ' ' + pLastName(p)).trim() || p.name || 'Speler';
+  openModal(`<h3>${icI(IC.history)} ${esc(naam)} weghalen</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin:-6px 0 12px">Heeft hij de club verlaten? Dan komt hij bij Oud-spelers, met zijn wedstrijden, statistieken en carrière nog intact, en kan je hem later terugzetten.</p>
     <div class="fg"><label>Reden (niet verplicht)</label><select id="tv-reden"><option value="">Geen reden</option><option>Verhuisd</option><option>Naar een andere club</option><option>Gestopt met voetbal</option><option>Andere reden</option></select></div>
-    <button class="btn btn-org" onclick="teamVertrokkenBevestig()">${icI(IC.check)} Vertrokken uit de club</button>
+    <button class="btn btn-org" onclick="teamDelDirect(${i}, (document.getElementById('tv-reden') || {}).value || '')">${icI(IC.check)} Vertrokken uit de club</button>
+    <button class="btn btn-pale" style="margin-top:8px" onclick="teamDelDirect(${i}, null)">Enkel uit de kern halen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
-}
-function teamVertrokkenBevestig() {
-  const l = teamDelUndo[teamDelUndo.length - 1]; if (!l || l.vertrokken) { closeModal(); return; }
-  const s = document.getElementById('tv-reden');
-  const p = jclone(l.p);
-  const fn = (pFirstName(p) || '').trim(), ln = (pLastName(p) || '').trim();
-  const rec = { id: p.id, globalId: p.globalId || uid(), firstName: fn, lastName: ln, name: (fn + ' ' + ln).trim() || p.name || '', number: p.number || '', pos: p.pos || '', side: p.side || '' };
-  l.vertrokken = true;
-  editingTeam._vertrokken = (editingTeam._vertrokken || []).concat([{ p: rec, at: Date.now(), reden: s ? s.value : '' }]);
-  closeModal(); render();
 }
 function teamDelUndoHtml() {
   if (!teamDelUndo.length) return '';
@@ -458,7 +464,7 @@ function teamDelUndoHtml() {
   const vertr = teamDelUndo[teamDelUndo.length - 1].vertrokken;
   return `<div class="nudge" style="margin-bottom:12px">${icI(IC.history)} <b>${esc(naam)}</b> ${vertr ? 'komt straks bij Oud-spelers' : 'verwijderd'}${teamDelUndo.length > 1 ? ` (en ${teamDelUndo.length - 1} ${teamDelUndo.length === 2 ? 'andere' : 'andere'})` : ''}.
     Nog niets opgeslagen — je kan dit terugzetten.
-    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-orgpale btn-sm" style="flex:1;margin:0" onclick="teamDelUndoLaatste()">Ongedaan maken</button>${vertr ? '' : `<button class="btn btn-orgpale btn-sm" style="flex:1;margin:0" onclick="teamVertrokkenVraag()">Vertrokken uit club…</button>`}</div></div>`;
+    <button class="btn btn-orgpale btn-sm" style="margin-top:8px;width:100%" onclick="teamDelUndoLaatste()">Ongedaan maken</button></div>`;
 }
 function teamSortPlayers(by) {
   editingTeam.players.sort((a, b) => {

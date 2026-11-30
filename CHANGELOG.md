@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.55
+
+**Vertrokken uit de club als pop-up.** Tik je op het rode kruisje bij een speler op het ploegbewerkscherm, dan komt er meteen een pop-up: *Vertrokken uit de club* (met optionele reden, de speler gaat naar Oud-spelers) of *Enkel uit de kern halen* (gewone verwijdering). Het blauwe vakje onder de kop Spelers blijft enkel nog voor "Ongedaan maken". Een lege rij of een speler in een nieuwe ploeg verdwijnt nog zonder vraag.
+
+---
+
 ## v3.0.54
 
 **Oud-spelers.** Een speler die de club verlaten heeft, kan je nu markeren als *vertrokken uit de club* in plaats van hem gewoon te wissen.
