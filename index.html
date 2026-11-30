@@ -1065,13 +1065,12 @@
     .hdl-nav{display:flex;justify-content:space-between;align-items:center;margin-top:28px;gap:8px}
     .hdl-nav .btn{min-width:100px}
     @media(min-width:600px){.hdl-tabs{flex-direction:row;flex-wrap:wrap;gap:6px}.hdl-tab{font-size:13px;padding:6px 12px}}
-    /* SCHAAL (Tim, 30-11-2026: "het staat te klein" op laptop; op gsm enkel de ploegkeuze iets groter, de andere schermen
-       waren prima). `zoom` vergroot de hele app evenredig: tekst, knoppen, kaartjes, kopbalk, vaste onderbalk. ÉÉN getal per
-       situatie: --zoom (gsm en tablet 1, enkel op de ploegkeuze 1.1, laptop vanaf 1000 px 1.25 op elk scherm). De
-       ploegkeuze herken je aan html[data-view], dat render() zet. Valkuil: bij `zoom` schalen ook vh/dvh/vw mee (50vh wordt
-       55 of 62,5 % van het scherm), daarom delen de regels hieronder die eenheden opnieuw door --zoom. Inline vh in
-       venstertjes (lijstjes van 34 tot 60vh) vangt de max-hoogte van .modal op. Op laptop is de kolom 650 px op het
-       scherm = 520 px in app-eenheden (650 / 1.25); die staat los van de schaal, zodat hij apart bijgesteld kan worden. */
+    /* SCHAAL (Tim, 30-11-2026: de ploegkeuze mocht groter, de andere schermen waren prima zoals ze waren). `zoom` vergroot een
+       scherm evenredig: tekst, knoppen, kaartjes, kopbalk, vaste onderbalk. ÉÉN getal per situatie: --zoom is 1 op elk scherm,
+       behalve op de ploegkeuze: daar 1.1 op gsm en tablet, en 1.25 op laptop (vanaf 1000 px) met een kolom van 650 px op het
+       scherm = 520 px in app-eenheden (650 / 1.25). De ploegkeuze herken je aan html[data-view], dat render() zet. Valkuil: bij
+       `zoom` schalen ook vh/dvh/vw mee (50vh wordt 55 of 62,5 % van het scherm), daarom delen de regels hieronder die
+       eenheden opnieuw door --zoom. Inline vh in venstertjes (lijstjes van 34 tot 60vh) vangt de max-hoogte van .modal op. */
     :root{--zoom:1}
     html[data-view="teamselect"]{--zoom:1.1}
     html{zoom:var(--zoom)}
@@ -1083,12 +1082,12 @@
     .toast-actie{width:calc(100vw / var(--zoom) - 32px)}
     .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 284px))}
     @media (min-width:1000px){
-      :root,:root[data-view]{--zoom:1.25}
-      .content,.steps{max-width:520px}
-      .ts-content{max-width:528px}
-      .hdr,.ts-hdr{width:min(calc(100% - 28px),488px)}
-      .bewerk-balk,.ob-bar{max-width:488px}
-      .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 244px))}
+      html[data-view="teamselect"]{--zoom:1.25}
+      html[data-view="teamselect"] :is(.content,.steps){max-width:520px}
+      html[data-view="teamselect"] .ts-content{max-width:528px}
+      html[data-view="teamselect"] :is(.hdr,.ts-hdr){width:min(calc(100% - 28px),488px)}
+      html[data-view="teamselect"] :is(.bewerk-balk,.ob-bar){max-width:488px}
+      html[data-view="teamselect"] .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 244px))}
     }
   </style>
 </head>

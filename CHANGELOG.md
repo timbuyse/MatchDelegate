@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.58
+
+**Schaal: enkel de ploegkeuze is groter, ook op laptop.** De ploegkeuze staat op laptop (vanaf 1000 px) op 125% met een kolom van 650 px op het scherm, en op gsm en tablet op 110%. Alle andere schermen staan weer op 100% en hun oorspronkelijke breedte (de 125% voor alle schermen van v3.0.57 was te groot). Eén getal per situatie in `index.html` (`--zoom`, gekoppeld aan `html[data-view]`).
+
+---
+
 ## v3.0.57
 
 **Schaal: groter op laptop, de ploegkeuze iets groter op gsm.** Op een laptop (vanaf 1000 px breed) staat de hele app op 125%, met een kolom van 650 px op het scherm (520 px in app-eenheden). Op gsm en tablet blijft alles op 100%, behalve het ploegkeuzescherm: dat is 10% groter. Het gaat om één CSS-getal per situatie (`--zoom` in `index.html`); `render()` zet `html[data-view]` zodat de schaal per scherm kan verschillen. Omdat `zoom` ook `vh`, `dvh` en `vw` mee schaalt, delen de regels voor paginahoogte, pop-ups, toasts, startanimatie en het onderbalkmenu die eenheden opnieuw door `--zoom`.
