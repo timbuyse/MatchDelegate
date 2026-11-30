@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.57
+
+**Schaal: groter op laptop, de ploegkeuze iets groter op gsm.** Op een laptop (vanaf 1000 px breed) staat de hele app op 125%, met een kolom van 650 px op het scherm (520 px in app-eenheden). Op gsm en tablet blijft alles op 100%, behalve het ploegkeuzescherm: dat is 10% groter. Het gaat om één CSS-getal per situatie (`--zoom` in `index.html`); `render()` zet `html[data-view]` zodat de schaal per scherm kan verschillen. Omdat `zoom` ook `vh`, `dvh` en `vw` mee schaalt, delen de regels voor paginahoogte, pop-ups, toasts, startanimatie en het onderbalkmenu die eenheden opnieuw door `--zoom`.
+
+---
+
 ## v3.0.56
 
 **Ploegwisselknop wordt een huisje.** Op het ploegscherm deed de blauwe wisselknop hetzelfde als het huisje op de andere pagina's (naar de ploegkeuze). Is de ploegkeuze je startscherm, dan is die knop nu ook een huisje, met de hulptekst "Naar het startscherm". Heb je het ploegscherm als startscherm gekozen, dan blijft het wisselicoon met "Van ploeg wisselen", want dan doen de twee knoppen iets anders.

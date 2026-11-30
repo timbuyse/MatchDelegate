@@ -6930,6 +6930,8 @@ window.addEventListener('popstate', async e => {
 // dezelfde HTML als vóór de handleiding overgeslagen worden en bleef die pagina staan.
 let _laatsteHtml = null;
 function render() {
+  // De schaal op een gsm hangt van het scherm af (index.html, --zoom): enkel de ploegkeuze is daar groter.
+  document.documentElement.dataset.view = view;
   // Op het ploegkeuzescherm staat de voettekst in de zwevende onderbalk (onderbalkHtml), niet meer als losse regel.
   const html = views[view]() + (view === 'teamselect' ? '' : '<div class="credit"><a href="https://matchdelegate.be" target="_blank" rel="noopener">MatchDelegate</a> · App created by <b>Tim Buyse</b></div>');
   if (html === _laatsteHtml) return;
