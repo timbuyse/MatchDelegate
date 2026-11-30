@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.41'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.42'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -5584,6 +5584,9 @@ function updateCloudChip() {
   // (zie openSquad/teamScherm) leidt de chip naar het beheerdeel: mensen met toegang en de ploeg als
   // geheel. De verwarring waar v1.1.0 bang voor was, is intussen weg: Clubbeheer en App-beheer zijn
   // eigen schermen met hun eigen naam.
-  el.innerHTML = effectiveAdmin ? `${icI(IC.shield)} Beheer${coBadge}` : icI(IC.eye) + (isAdmin && viewerMode ? 'Kijkmodus' : 'Kijken');
-  el.className = 'cloud-chip ' + (effectiveAdmin ? 'admin' : 'viewer');
+  // Sinds 30-11-2026 een ronde icoonknop (hdr-knop) in de kopbalk; de naam staat in de hulptekst.
+  const naam = effectiveAdmin ? 'Beheer' : (isAdmin && viewerMode ? 'Kijkmodus' : 'Kijken');
+  el.innerHTML = (effectiveAdmin ? icI(IC.shield) : icI(IC.eye)) + coBadge;
+  el.title = naam; el.setAttribute('aria-label', naam);
+  el.className = 'hdr-knop ' + (effectiveAdmin ? 'beheer' : 'kijk');
 }

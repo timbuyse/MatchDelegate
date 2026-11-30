@@ -5545,8 +5545,8 @@ function renderTeamSelect() {
            een vierde knop de ploegnaam onleesbaar maakt.
            Enkel bij `isOwner`: is er nog géén eigenaar, dan blijft de weg onderaan staan, want daar
            hoort de uitleg bij die je bij een claim nodig hebt. Zo is er altijd precies één ingang. */ ''}
-      ${isOwner ? `<span class="cloud-chip owner" onclick="_beheerFrom='teamselect';go('beheer')" title="App-beheer">${icI(IC.crown)}</span>` : ''}
-      <button class="hdr-gear" onclick="_settingsFrom=view;go('settings')" title="Instellingen">${icI(IC.gear)}</button>
+      ${isOwner ? `<span class="hdr-knop kroon" onclick="_beheerFrom='teamselect';go('beheer')" title="App-beheer" aria-label="App-beheer">${icI(IC.crown)}</span>` : ''}
+      <button class="hdr-knop tandwiel" onclick="_settingsFrom=view;go('settings')" title="Instellingen" aria-label="Instellingen">${icI(IC.gear)}</button>
     </div>
     <div class="ts-content">
       ${/* DE SPEELDAG BOVENAAN (Tim, 02-10-2026). Het enige scherm van de app dat over alle ploegen
@@ -7403,7 +7403,7 @@ const views = {
     const clubName = canSwitch ? esc(activeClubName || '') : '';
     const kroon = (isOwner && !isGuest);   // zie de noot bij het kroontje hieronder
     const switchBtn = canSwitch
-      ? `<button class="team-switch-btn" onclick="go('teamselect')" title="Van ploeg wisselen">${icI(IC.swap)} Ploeg</button>`
+      ? `<button class="hdr-knop wissel" onclick="go('teamselect')" title="Van ploeg wisselen" aria-label="Van ploeg wisselen">${icI(IC.swap)}</button>`
       : '';
     return `<div class="hdr hdr-home" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden">
@@ -7412,17 +7412,17 @@ const views = {
           <div class="hdr-club-name">${teamName}</div>
           ${clubName ? `<div class="hdr-club-sub">${clubName}</div>` : ''}
         </div>` : ''}
-        ${switchBtn ? `<span style="margin-left:6px">${switchBtn}</span>` : ''}
       </div>
-      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        ${switchBtn}
         ${/* HET KROONTJE VOOR DE EIGENAAR (Tim, 24-11-2026). Op 01-09-2026 was gemeten dat een vierde
              knop hier de ploegnaam van 49 naar 10 px kneep, en toen bleef het kroontje op het
              ploegkeuzescherm. Tim wil het toch als aparte knop, en zijn eigen telefoon is breed genoeg:
              hij vroeg uitdrukkelijk om GEEN inkorting (25-11-2026). Op een smalle telefoon (375 px) is de
              ploegnaam van de eigenaar daardoor afgekapt (gemeten: 10 van 49 px); dat is bewust aanvaard. */ ''}
-        ${kroon ? `<span class="cloud-chip owner" onclick="_beheerFrom='home';go('beheer')" title="App-beheer">${icI(IC.crown)}</span>` : ''}
-        <span id="cloud-chip" class="cloud-chip" style="display:none" onclick="openCloudChip()"></span>
-        <button class="hdr-gear" onclick="_settingsFrom=view;go('settings')" title="Instellingen">${icI(IC.gear)}</button>
+        ${kroon ? `<span class="hdr-knop kroon" onclick="_beheerFrom='home';go('beheer')" title="App-beheer" aria-label="App-beheer">${icI(IC.crown)}</span>` : ''}
+        <span id="cloud-chip" class="hdr-knop beheer" style="display:none" onclick="openCloudChip()"></span>
+        <button class="hdr-knop tandwiel" onclick="_settingsFrom=view;go('settings')" title="Instellingen" aria-label="Instellingen">${icI(IC.gear)}</button>
       </div>
     </div>
       <div class="content" id="home-content">${_bewaard}</div>`;

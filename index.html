@@ -52,7 +52,7 @@
     .hdr-thuis:hover{opacity:1}
     .hdr-thuis svg{width:24px;height:24px;display:block}
     .hdr-logo{width:30px;height:30px;border-radius:7px;flex-shrink:0}
-    .hdr-home{justify-content:center;padding:14px 20px}
+    .hdr-home{justify-content:center;padding:14px 14px}
     .hdr-fulllogo{height:44px;width:auto}
     /* DE VOETTEKST HANGT BUITEN HET SCHERM (zie render() in views-account.js: ze wordt achter de
        view-HTML geplakt, niet erin). Op een gewoon scherm (.hdr + .content) is dat prima: dat is zo
@@ -771,6 +771,15 @@
        noot bij .hdr-club-sub). Goudkleurig zodat het geen derde groene of witte chip wordt. */
     .cloud-chip.owner{background:rgba(0,0,0,.35);color:#f7c948;border:1px solid rgba(247,201,72,.55);padding:5px 9px;line-height:1}
     .req-badge{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:5px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;text-align:center;vertical-align:middle}
+    /* RONDE ICOONKNOPJES IN DE KOPBALK (Tim, 30-11-2026, variant 1): Ploeg wisselen, App-beheer (kroontje), Beheer/Kijken en Instellingen
+       zijn allemaal een cirkel van 30 px met een icoon, zodat de ploegnaam er bij een eigenaar weer naast past. */
+    .hdr-knop{position:relative;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;padding:0;border:1px solid transparent;color:#fff;background:none;font-size:15px;line-height:1;user-select:none;z-index:2}
+    .hdr-knop.wissel{background:var(--org)}
+    .hdr-knop.beheer{background:var(--grn)}
+    .hdr-knop.kijk{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45)}
+    .hdr-knop.kroon{background:rgba(0,0,0,.35);color:#f7c948;border-color:rgba(247,201,72,.55)}
+    .hdr-knop.tandwiel{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35)}
+    .hdr-knop .req-badge{position:absolute;top:-5px;right:-5px;margin:0}
     .viewer-banner{background:#eef4ff;border:1px solid #c7dafc;color:#1d4ed8;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;text-align:center;margin-bottom:12px}
     /* Auth / team-select schermen */
     .auth-wrap{min-height:calc(100dvh - var(--credit-h));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--bg);gap:12px}
