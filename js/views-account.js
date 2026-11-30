@@ -8513,7 +8513,7 @@ async function loadMatches() {
     [IC.clipboard, 'Voorbereiding inlezen', 'psdStartLos()'],
     ...(all.length > 1 ? [[IC.edit, 'Meerdere aanpassen', 'bulkStart()']] : []),
   ] : [];
-  const nieuwBtn = canManage() ? `<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn btn-org" style="flex:1;margin:0" onclick="newMatch()">${icI(IC.ball)} + Nieuwe wedstrijd</button><button class="btn btn-pale" style="width:54px;margin:0;flex:none;font-size:22px;line-height:1" onclick="matchesMeerVenster()" title="Meer" aria-label="Meer acties">⋯</button></div>` : '';
+  const nieuwBtn = canManage() ? `<div class="ml-rij"><button class="btn btn-org ml-h" style="flex:1" onclick="newMatch()">${icI(IC.plus)} Nieuwe wedstrijd</button><button class="btn btn-pale ml-h" style="flex:none" onclick="matchesMeerVenster()" title="Kalender importeren, voorbereiding inlezen, meerdere aanpassen" aria-label="Meer acties">${icI(IC.more)} Meer</button></div>` : '';
   const maakBtns = nieuwBtn;
   if (!all.length) {
     // Ook hier stond "tik dan +" terwijl die knop (met de andere twee) enkel voor een beheerder
@@ -8589,7 +8589,7 @@ async function loadMatches() {
   const scanBtn = (typeof vvScanZinvol === 'function' && vvScanZinvol(all))
     ? `<button class="btn btn-orgpale btn-sm" style="margin:0 0 12px" onclick="vvScanStart()">${icI(IC.link)} Bij de bond nakijken</button>` : '';
   if (matchesWeergave === 'kalender') {
-    el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + nieuwBtn + scanBtn + filterBar + schakelaar + renderKalender(list);
+    el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + renderKalender(list);
     return;
   }
   // Het filterteken met de actieve filters ernaast als kaartjes. Zonder filter staat het woord
@@ -8606,14 +8606,17 @@ async function loadMatches() {
   // wedstrijden zijn, want een knop die gegarandeerd een lege lijst oplevert helpt niemand.
   const gespeeldKnop = perPloeg.some(m => m.status === 'done')
     ? `<span class="start-chip${matchFilter.status === 'done' ? ' on' : ''}" onclick="toggleGespeeldFilter()">${icI(IC.done)} Gespeeld</span>` : '';
-  const filterBtn = (perPloeg.length > 3 || n > 0)
+  // Het zoekveld en de knop Filter staan samen op één rij (40 px); daaronder "Gespeeld", de actieve filters en de teller.
+  const filterToon = (perPloeg.length > 3 || n > 0);
+  const filterKnop = filterToon ? `<button class="btn btn-pale ml-h" style="flex:none" title="Filter" onclick="modalMatchFilter()">${icI(IC.filter)} Filter</button>` : '';
+  const filterBtn = filterToon
     ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-        <button class="btn btn-pale btn-sm" style="width:auto;padding:6px 11px;margin:0" title="Filter" onclick="modalMatchFilter()">${icI(IC.filter)}${n ? '' : ' Filter'}</button>
         ${gespeeldKnop}
         ${matchFilterChipsHtml()}
         ${n ? `<span style="font-size:12px;color:var(--txt2)">${list.length} van ${perPloeg.length}</span>` : ''}
       </div>` : '';
-  el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + nieuwBtn + scanBtn + filterBar + schakelaar + filterBtn + searchBar + `<div id="match-list">${items}</div>`;
+  const zoekRij = (searchBar || filterKnop) ? `<div class="ml-rij">${searchBar}${filterKnop}</div>` : '';
+  el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + zoekRij + filterBtn + `<div id="match-list">${items}</div>`;
   if (homeSearch) filterHomeItems(homeSearch);
 }
 let homeSearch = '';

@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.44
+
+- **Wedstrijdenlijst**: de bovenkant is opnieuw opgebouwd, alles 40 px hoog en met woorden bij de knoppen. Eerst de keuze **Lijst | Kalender**, dan **"+ Nieuwe wedstrijd"** met **"… Meer"** (Kalender importeren, Voorbereiding inlezen, Meerdere aanpassen), dan het zoekveld met de knop **Filter**, en daaronder het kaartje **Gespeeld** met de actieve filters. Het kaartje Gespeeld blijft, zoals sinds v1.66.0. De kalenderweergave heeft dezelfde volgorde.
+
 ## v3.0.43
 
 - Op het ploegscherm staat de **clubnaam in het klein onder de ploegnaam**, nu op elke schermbreedte (voorheen enkel op brede schermen). Met de ronde icoonknopjes is er plaats; een lange clubnaam wordt met puntjes afgekapt, de ploegnaam krijgt altijd voorrang.

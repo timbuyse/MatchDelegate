@@ -288,9 +288,15 @@
     /* Kalenderweergave van de wedstrijden. Een cel is op een telefoon te smal voor tekst, dus in
        het rooster staan enkel stipjes; de wedstrijden zelf komen onder de kalender te staan zodra
        je een dag aantikt. */
-    .cal-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bdr);padding:3px;border-radius:10px;margin-bottom:12px}
-    .cal-switch button{padding:8px 10px;border:none;border-radius:8px;background:transparent;color:var(--txt2);font-size:14px;font-weight:700;cursor:pointer}
+    .cal-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bdr);padding:3px;border-radius:10px;margin-bottom:10px;height:40px;box-sizing:border-box}
+    .cal-switch button{height:100%;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:var(--txt2);font-size:14px;font-weight:700;cursor:pointer}
     .cal-switch button.act{background:var(--card);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+    /* BOVENKANT VAN DE WEDSTRIJDENLIJST (Tim, 30-11-2026, variant A): alles 40 px hoog en met woorden bij de knoppen. Eerst de keuze Lijst/Kalender,
+       dan "+ Nieuwe wedstrijd" met "Meer", dan het zoekveld met Filter, dan de kaartjes (Gespeeld en de actieve filters). */
+    .ml-rij{display:flex;gap:8px;margin-bottom:10px;align-items:stretch}
+    .btn.ml-h{height:40px;min-height:40px;padding:0 14px;font-size:14px;border-radius:12px;width:auto;margin:0}
+    .ml-rij .searchbar{flex:1;min-width:0}
+    .ml-rij .searchbar input{height:40px;padding:0 12px;margin:0;border-width:1px;border-radius:12px;font-size:14px}
     .cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
     .cal-nav b{font-size:16px;text-transform:capitalize}
     .cal-nav button{width:38px;height:38px;border-radius:10px;border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:18px;cursor:pointer}
