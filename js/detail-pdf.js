@@ -138,7 +138,7 @@ function renderDetail() {
            en dat las als winst. Daarom ook scoreHtml zonder klasse: de groene 'grn' op ons cijfer
            zou de kleur van de uitslag overschrijven. */ ''}
       <div style="font-size:50px;font-weight:900;color:${resultaatKleur(match) || 'var(--txt)'}">${scoreHtml(match,'')}</div>
-      <div style="font-size:14px;color:var(--txt2)">${esc(isAway(match)?match.opponent:tName(match))} – ${esc(isAway(match)?tName(match):match.opponent)}</div>
+      ${/* De ploegnamen onder de score zijn weg (Tim, 30-11-2026): ze staan al in de kopbalk, en de kleur van de score zegt de uitslag. */ ''}
       ${forfaitVan(match) ? `<div style="margin-top:8px"><span class="badge badge-forfait" style="margin:0">${icI(IC.warn)} Forfait: ${esc(forfaitNaam(match))}</span></div>` : ""}
       ${/* De strafschoppenreeks staat ONDER de eindscore, niet erin: de wedstrijd eindigde op die
            stand, de reeks bepaalt enkel wie wint (zie shootoutSchoten in core.js). */ ''}

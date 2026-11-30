@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.62
+
+**Wedstrijdverslag: geen ploegnamen meer onder de score.** De regel "U11IP – KFC Merelbeke" onder de eindscore is weg: de namen staan al in de kopbalk en de kleur van de score (groen, rood, neutraal) zegt de uitslag. Het scorekaartje is zo'n 20 px lager. De strafschoppenreeks en het blokje *Forfait* blijven onder de score staan.
+
+---
+
 ## v3.0.61
 
 **Wedstrijdverslag korter.**
