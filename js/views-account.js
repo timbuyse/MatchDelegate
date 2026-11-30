@@ -5098,6 +5098,7 @@ function speeldagKaartHtml(rij) {
   const mag = speeldagMagOpenen(rij);
   return `<div class="sd-kaart" style="border-left-color:${kleur}${mag ? '' : ';cursor:default'}" onclick="speeldagOpen('${m.id}','${rij.tid}')">
       ${ploeg}${tegen}<div class="sd-onder">${toestand}${stand}</div>
+      ${forfaitVan(m) ? `<div class="sd-forfait">Forfait: ${esc(forfaitNaam(m))}</div>` : ''}
     </div>`;
 }
 // HET KADERTJE OP 'JOUW PLOEGEN'. Enkel wat er nu loopt, plus — voor wie een club beheert — één regel

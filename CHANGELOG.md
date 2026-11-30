@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.53
+
+- Op het scherm **Vandaag in mijn club** staat bij een wedstrijd met **forfait** nu ook op het kaartje een rode regel "Forfait: naam" (de ploeg die forfait gaf), onder de plaats en de stand.
+
 ## v3.0.52
 
 - **Forfait**: bij de uitslag kan je aangeven dat een ploeg **forfait** gaf, met de ploeg die forfait geeft. In het venster *Uitslag ingeven* staat een blok "Forfait (optioneel)" (Geen, onze ploeg, de tegenstander); achteraf kan het via *Bewerken → Forfait*. De ploeg die forfait geeft **verliest**, de andere wint; de score blijft wat je zelf invult en mag leeg blijven (dan beslist enkel het forfait, en telt de wedstrijd als winst of verlies en niet als "zonder uitslag"). Een rood kaartje "Forfait: naam" staat op de wedstrijdkaart en in het verslag, en een regel in de pdf en in het bericht met de uitslag. Niet bij een tornooiwedstrijd. Bewaard als één optioneel veld `forfait` (`us` of `them`) op de wedstrijd; bestaande wedstrijden veranderen niet. `matchResultaat` blijft de enige bron voor winst, gelijk en verlies. De handleiding is aangepast.
