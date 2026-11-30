@@ -1067,8 +1067,8 @@
     @media(min-width:600px){.hdl-tabs{flex-direction:row;flex-wrap:wrap;gap:6px}.hdl-tab{font-size:13px;padding:6px 12px}}
     /* SCHAAL (Tim, 30-11-2026: de ploegkeuze mocht groter, de andere schermen waren prima zoals ze waren). `zoom` vergroot een
        scherm evenredig: tekst, knoppen, kaartjes, kopbalk, vaste onderbalk. ÉÉN getal per situatie: --zoom is 1 op elk scherm,
-       behalve op de ploegkeuze: daar 1.1 op gsm en tablet, en 1.25 op laptop (vanaf 1000 px) met een kolom van 650 px op het
-       scherm = 520 px in app-eenheden (650 / 1.25). De ploegkeuze herken je aan html[data-view], dat render() zet. Valkuil: bij
+       behalve op de ploegkeuze: daar 1.1 op gsm en tablet, en 1.15 op laptop (vanaf 1000 px), met de kolom op de oude 600 px op het
+       scherm (600 / 1.15 in app-eenheden). De ploegkeuze herken je aan html[data-view], dat render() zet. Valkuil: bij
        `zoom` schalen ook vh/dvh/vw mee (50vh wordt 55 of 62,5 % van het scherm), daarom delen de regels hieronder die
        eenheden opnieuw door --zoom. Inline vh in venstertjes (lijstjes van 34 tot 60vh) vangt de max-hoogte van .modal op. */
     :root{--zoom:1}
@@ -1082,12 +1082,12 @@
     .toast-actie{width:calc(100vw / var(--zoom) - 32px)}
     .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 284px))}
     @media (min-width:1000px){
-      html[data-view="teamselect"]{--zoom:1.25}
-      html[data-view="teamselect"] :is(.content,.steps){max-width:520px}
-      html[data-view="teamselect"] .ts-content{max-width:528px}
-      html[data-view="teamselect"] :is(.hdr,.ts-hdr){width:min(calc(100% - 28px),488px)}
-      html[data-view="teamselect"] :is(.bewerk-balk,.ob-bar){max-width:488px}
-      html[data-view="teamselect"] .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 244px))}
+      html[data-view="teamselect"]{--zoom:1.15}
+      html[data-view="teamselect"] :is(.content,.steps){max-width:calc(600px / var(--zoom))}
+      html[data-view="teamselect"] .ts-content{max-width:calc(608px / var(--zoom))}
+      html[data-view="teamselect"] :is(.hdr,.ts-hdr){width:min(calc(100% - 28px),calc(568px / var(--zoom)))}
+      html[data-view="teamselect"] :is(.bewerk-balk,.ob-bar){max-width:calc(568px / var(--zoom))}
+      html[data-view="teamselect"] .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 284px / var(--zoom)))}
     }
   </style>
 </head>

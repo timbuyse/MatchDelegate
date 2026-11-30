@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.60
+
+**Ploegkeuze op laptop: oude breedte, tekst iets groter.** Op laptop (vanaf 1000 px) staat de ploegkeuze weer op de oude kolombreedte van 600 px, met de tekst 15% groter (zoom 1.15; in app-eenheden is de kolom 600 / 1.15). Gsm en tablet blijven 110% op de ploegkeuze, alle andere schermen 100%.
+
+---
+
 ## v3.0.59
 
 **Dubbelcontrole: een losse speler is één keuze.** Een losse speler krijgt in elke wedstrijd een nieuw tijdelijk id, dus het venster "Deze speler bestaat misschien al" toonde dezelfde persoon als evenveel keuzes als wedstrijden, en je kon er maar één koppelen. Nu bundelt het venster losse spelers (gast met `fromName` "Losse speler" en zonder `globalId`) op hun naam: één keuze, met alle wedstrijden van deze ploeg. Spelers met een kern of `globalId` blijven op hun id gebundeld.
