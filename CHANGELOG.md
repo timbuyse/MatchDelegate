@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.47
+
+- **Scherm Ploeg**: bij "Spelers en instellingen" staat een **groene knop "Bewerken"** over de volle breedte in plaats van een donker vierkantje met enkel een potlood. In het bewerkscherm is het groene potlood in de kopbalk een **ronde groene vinkknop** ("Klaar met bewerken"). De handleiding is aangepast.
+
 ## v3.0.46
 
 - **Spelerspagina** (statistieken van één speler): de **naam staat in de kopbalk** i.p.v. "Speler"; de **seizoenskiezer is 40 px** hoog; "Volledige carrière — alle ploegen" is een **kaartje direct onder de grote kaart** met de cijfers (gele rand, zoals Mijn spelers) in plaats van een grijze knop midden in de pagina; en het deel **Tornooien staat helemaal onderaan**.

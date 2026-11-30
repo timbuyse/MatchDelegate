@@ -218,14 +218,11 @@ function renderTeamOverview() {
   <div class="content">
     <div class="sec">De ploeg</div>
     <div class="card">
-      <div style="display:flex;align-items:center;gap:10px">
-        <div style="flex:1"><b style="font-size:15px">Spelers en instellingen</b><div style="font-size:12px;color:var(--txt2)">Spelers, rugnummers, trainers en de standaardinstellingen aanpassen.</div></div>
-        ${/* Een potlood in plaats van een chip met het woord "Aan" (Tim, 23-08-2026): "Aan" las als een
-             schakelaar die al aanstond, terwijl het de knop is waarmee je begint te bewerken. Het
-             potlood kleurt groen zodra bewerken aanstaat. */ ''}
-        <button class="lc-btn" onclick="toggleTeamEditMode()" aria-label="Bewerken" title="Bewerken"
-          style="${teamEditMode ? 'background:var(--grn);color:#fff;border-color:var(--grn)' : ''}">${icI(IC.edit)}</button>
-      </div>
+      <b style="font-size:15px">Spelers en instellingen</b>
+      <div style="font-size:12px;color:var(--txt2);margin-bottom:10px">Spelers, rugnummers, trainers en de standaardinstellingen aanpassen.</div>
+      ${/* Een groene knop MET HET WOORD (Tim, 30-11-2026), over de volle breedte; vroeger een donker vierkantje met enkel een potlood.
+           Staat bewerken aan, dan is het "Klaar" (lichte knop met een vinkje): zo is het altijd duidelijk in welke stand je zit. */ ''}
+      <button class="btn ${teamEditMode ? 'btn-pale' : 'btn-org'} ml-h" style="width:100%" onclick="toggleTeamEditMode()" aria-pressed="${teamEditMode ? 'true' : 'false'}">${teamEditMode ? icI(IC.check) + ' Klaar met bewerken' : icI(IC.edit) + ' Bewerken'}</button>
     </div>
     <div class="card">
       <div class="stat-row"><span style="color:var(--txt2);min-width:140px">Standaardopstelling</span><span style="font-weight:600">${esc(oForm)} <span style="color:var(--txt2);font-weight:400">(${esc(oDmt)})</span></span></div>
@@ -293,7 +290,7 @@ function renderTeamEdit() {
   // overzicht is het grijs en zet je het aan; hier zegt het dat je aan het bewerken bent, en met één
   // tik ben je klaar. Bij een nieuwe ploeg niet: daar is er nog geen overzicht om naar terug te keren,
   // en de terugpijl sluit dan het hele scherm.
-  return `<div class="hdr"><button class="back" onclick="${editingTeam.isNew ? 'closeTeamEdit()' : 'toggleTeamEditMode()'}">‹</button><h1>Ploeg bewerken</h1>${editingTeam.isNew ? '' : `<button class="lc-btn" onclick="toggleTeamEditMode()" aria-label="Klaar met bewerken" title="Klaar met bewerken" style="background:var(--grn);color:#fff;border-color:var(--grn)">${icI(IC.edit)}</button>`}</div>
+  return `<div class="hdr"><button class="back" onclick="${editingTeam.isNew ? 'closeTeamEdit()' : 'toggleTeamEditMode()'}">‹</button><h1>Ploeg bewerken</h1>${editingTeam.isNew ? '' : `<button class="hdr-knop beheer" onclick="toggleTeamEditMode()" aria-label="Klaar met bewerken" title="Klaar met bewerken">${icI(IC.check)}</button>`}</div>
   <div class="content">
     <div class="card">
       <div class="fg"><label>Ploegnaam</label>${(cloudReady && !editingTeam.isNew)

@@ -184,7 +184,7 @@ const HANDLEIDING_PAGINAS = [
     titel: 'Ploeg & spelers beheren',
     img: 'handleiding/screenshots/10_ploeg_bewerken.png',
     inhoud: `
-      <p>Via de tegel <b>'Ploeg'</b> op het homescherm kom je op het <b>ploegscherm</b>: de spelers en wat standaard klaarstaat bij een nieuwe wedstrijd. Tik bovenaan op het <b>potlood</b> om iets te wijzigen — het kleurt groen zolang je aan het bewerken bent:</p>
+      <p>Via de tegel <b>'Ploeg'</b> op het homescherm kom je op het <b>ploegscherm</b>: de spelers en wat standaard klaarstaat bij een nieuwe wedstrijd. Tik bovenaan op de groene knop <b>'Bewerken'</b> om iets te wijzigen — zolang je aan het bewerken bent, staat er <b>'Klaar met bewerken'</b>:</p>
       <ul class="hdl-list">
         <li><b>Ploegnaam</b>.</li>
         <li><b>Afgevaardigden</b> en <b>trainers</b> — zoveel als je er hebt. Vul een naam in en tik op <b>'+ Nog een trainer'</b> of <b>'+ Nog een afgevaardigde'</b> voor de volgende; met het rode kruisje haal je er één weg. Wie hier staat, kan je per wedstrijd en per tornooi aanvinken.</li>
