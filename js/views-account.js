@@ -7434,8 +7434,13 @@ const views = {
     const teamName = canSwitch ? esc(teamNames[activeTeamId] || 'Ploeg') : '';
     const clubName = canSwitch ? esc(activeClubName || '') : '';
     const kroon = (isOwner && !isGuest);   // zie de noot bij het kroontje hieronder
+    // Is de ploegkeuze het startscherm (thuisDoel), dan is dit exact het huisje van de andere pagina's: dan ook als
+    // huisje tonen (Tim, 30-11-2026). Is het ploegscherm het startscherm, dan wisselt de knop echt van ploeg.
+    const naarStart = thuisDoel() === 'teamselect';
     const switchBtn = canSwitch
-      ? `<button class="hdr-knop wissel" onclick="go('teamselect')" title="Van ploeg wisselen" aria-label="Van ploeg wisselen">${icI(IC.swap)}</button>`
+      ? (naarStart
+        ? `<button class="hdr-knop wissel" onclick="go('teamselect')" title="Naar het startscherm" aria-label="Naar het startscherm">${icI(IC.home)}</button>`
+        : `<button class="hdr-knop wissel" onclick="go('teamselect')" title="Van ploeg wisselen" aria-label="Van ploeg wisselen">${icI(IC.swap)}</button>`)
       : '';
     return `<div class="hdr hdr-home" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden">

@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.56
+
+**Ploegwisselknop wordt een huisje.** Op het ploegscherm deed de blauwe wisselknop hetzelfde als het huisje op de andere pagina's (naar de ploegkeuze). Is de ploegkeuze je startscherm, dan is die knop nu ook een huisje, met de hulptekst "Naar het startscherm". Heb je het ploegscherm als startscherm gekozen, dan blijft het wisselicoon met "Van ploeg wisselen", want dan doen de twee knoppen iets anders.
+
+---
+
 ## v3.0.55
 
 **Vertrokken uit de club als pop-up.** Tik je op het rode kruisje bij een speler op het ploegbewerkscherm, dan komt er meteen een pop-up: *Vertrokken uit de club* (met optionele reden, de speler gaat naar Oud-spelers) of *Enkel uit de kern halen* (gewone verwijdering). Het blauwe vakje onder de kop Spelers blijft enkel nog voor "Ongedaan maken". Een lege rij of een speler in een nieuwe ploeg verdwijnt nog zonder vraag.
