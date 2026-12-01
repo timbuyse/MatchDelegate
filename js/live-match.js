@@ -328,8 +328,10 @@ function renderLive() {
       // dat op een afgesloten wedstrijd is nooit wat iemand bedoelt. Rechtzetten kan nog altijd via
       // het verslag (audit 24-08-2026).
       if (ro || isDone) return '';
-      const gespeeld = Math.round((((mins[pid] || {}).ms) || 0) / 60000);
-      return `<button class="evt-del" style="margin-left:6px;flex-shrink:0" onclick="modalMarkAbsent('${pid}')" title="${gespeeld > 0 ? 'Van het veld' : 'Niet aanwezig'}">×</button>`;
+      // GEEN KRUISJES MEER IN DE LIJST (Tim, 01-12-2026): tien roze vierkantjes onder elkaar waren te opvallend, en een tik per
+      // ongeluk kostte je een speler. Een speler die de wedstrijd verlaat, registreer je nog altijd via Meer > "Speler verlaat
+      // de wedstrijd" (en een blessure via de knop Blessure); modalMarkAbsent blijft bestaan voor andere plekken.
+      return '';
     };
     // DE LIJST ONDER HET VELD (Tims keuze, 24-08-2026). In de pauze stond hieronder nog de volledige
     // spelerslijst van het blok dat net gespeeld is, mét een kruisje per speler, en daaronder de
@@ -350,6 +352,9 @@ function renderLive() {
         ${(ro || isDone) ? '' : `<hr><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <button class="btn btn-pale btn-sm" style="margin:0" onclick="_vervangId=null;modalAddPlayerLive()">${icI(IC.plus)} Speler bijzetten</button>
           <button class="btn btn-pale btn-sm" style="margin:0" onclick="modalVervangSpeler()">${icI(IC.edit)} Speler vervangen</button>
+          ${/* SPELER WEGHALEN (Tim, 01-12-2026): vervangt de kruisjes in de lijsten hierboven. Je kiest eerst de speler en krijgt dan
+               hetzelfde venster als vroeger bij het kruisje (modalMarkAbsent): van het veld, niet aanwezig of vertrokken. */ ''}
+          <button class="btn btn-pale btn-sm" style="margin:0;grid-column:1/-1" onclick="modalSpelerWeghalen()">${icI(IC.close)} Speler weghalen</button>
         </div>`}`;
     tabContent = `
       ${miniScore}
@@ -2784,6 +2789,7 @@ function _renderPrModal() {
     <div class="place-chips">${nogTeDoen.map(p => `<span class="place-chip ${_pr.sel && _pr.sel.id === p.id ? 'sel' : ''}" onclick="_prTap('field','${p.id}')">${numSpan(p, 'pcn')}${esc(fieldName(match, p.id))}</span>`).join('')}</div>` : ''}
     <p style="font-size:12px;color:var(--txt2);margin:12px 0 0">Wie er speelt verandert hier niet — enkel waar ze staan. Voor een wissel gebruik je het potloodje bij die wissel zelf.</p>
     <button class="btn btn-green" style="margin-top:10px" onclick="_savePosSwapReeks()">${icI(IC.check)} Opslaan</button>
+    <button class="btn btn-pale" style="margin-top:8px;color:var(--rd)" onclick="_pr=null;confirmDeleteEvents(['${ids.join("','")}'])">${icI(IC.trash)} Positiewisselingen verwijderen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="_pr=null;closeModal()">Annuleren</button>`);
 }
 // De nieuwe ruils op de gekozen speeltijd — dezelfde als voordien, tenzij de minuut verzet is.
@@ -3594,6 +3600,7 @@ function modalEditEvent(id) {
     ${fields}${wijzeVeld}
     <button class="btn btn-green" onclick="saveEditEvent('${id}')">${icI(IC.check)}Opslaan</button>
     ${startopstellingKnopHtml(e)}
+    <button class="btn btn-pale" style="margin-top:8px;color:var(--rd)" onclick="confirmDeleteEvent('${id}')">${icI(IC.trash)} Event verwijderen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
 }
 // ---- "Dit hoorde bij de opstelling van dit deel" ----
@@ -4080,6 +4087,16 @@ function modalVervangSpeler() {
   openModal(`<h3>${icI(IC.edit)} Speler vervangen</h3>
     <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">Per ongeluk een verkeerde naam gekozen? Tik de speler aan die <b>weg moet</b>; daarna kies je wie zijn plaats inneemt.</p>
     ${pgGrid((match.players || []).map(p => pgBtn(p, 'addp-pb', `kiesVervangSpeler('${p.id}')`, `<span style="font-size:9px;color:var(--txt2)">${status(p)}</span>`)).join(''))}
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Annuleren</button>`);
+}
+// Speler weghalen: eerst de speler kiezen, daarna het bekende venster van modalMarkAbsent (van het veld / niet aanwezig / vertrokken).
+function modalSpelerWeghalen() {
+  if (!canLive() || !match || slotWeigert()) return;
+  const status = p => (p.onField ? 'op het veld' : 'bank');
+  const kies = (match.players || []).filter(p => !p.absent && !isVertrokken(match, p.id));
+  openModal(`<h3>${icI(IC.close)} Speler weghalen</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">Tik de speler aan die <b>weg</b> gaat: hij is er niet, of hij vertrekt tijdens de wedstrijd.</p>
+    ${kies.length ? pgGrid(kies.map(p => pgBtn(p, 'addp-pb', `modalMarkAbsent('${p.id}')`, `<span style="font-size:9px;color:var(--txt2)">${status(p)}</span>`)).join('')) : '<p style="text-align:center;color:var(--txt2);font-size:14px">Er is niemand meer om weg te halen.</p>'}
     <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Annuleren</button>`);
 }
 function kiesVervangSpeler(id) {

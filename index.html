@@ -558,7 +558,7 @@
     .fairbar span{display:block;height:100%;background:var(--grn)}
     .fairbar.mid span{background:var(--orn)}
     .fairbar.low span{background:var(--rd)}
-    .evt-edit{background:var(--grnp);border:none;color:var(--grn2);width:36px;height:36px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0}
+    .evt-edit{background:none;border:1px solid var(--bdr);color:var(--txt2);width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;padding:0}   /* een kleine grijze lijnknop (Tim, 01-12-2026, variant C); het kruisje per event is weg */
     /* De kleine variant, enkel op de kaart per kwart: daar staat het pennetje naast de duur van een
        blok en duwt het op 36px de doelpuntenkolom weg. Zie de uitleg bij die kaart in detail-pdf.js. */
     .evt-edit-klein{width:28px;height:28px;font-size:13px;border-radius:7px}
@@ -990,7 +990,7 @@
     .ob-bar{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:568px;margin:0 auto;height:52px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.14);display:flex;align-items:center;gap:10px;padding:0 8px;z-index:50}
     .ob-tekst{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--txt2);line-height:1.25}
     .ob-tekst b{color:var(--txt)}
-    .ob-tekst a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+    .ob-tekst a{color:inherit;text-decoration:none}
     .ob-rond{width:36px;height:36px;border-radius:50%;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:17px;font-weight:800;cursor:pointer;padding:0;font-family:inherit}
     .ob-leeg{visibility:hidden}
     .ob-wolk{position:fixed;inset:0;z-index:60;background:transparent}

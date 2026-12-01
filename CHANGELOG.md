@@ -9,6 +9,16 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.68
+
+**Livescherm: minder knoppen, en een kleine opruiming op de homepage.**
+
+- **Speler weghalen:** de roze ×-knoppen in de lijsten *Op het veld* en *Bank* van het tabblad Opstelling zijn weg. Onderaan staat naast *Speler bijzetten* en *Speler vervangen* een derde knop **Speler weghalen**: je kiest de speler en krijgt dan hetzelfde venster als vroeger bij het kruisje (van het veld, niet aanwezig of vertrokken, geblesseerd). De handleiding is aangepast.
+- **Events in het Verloop en het wedstrijdverslag:** elk event heeft nog alleen een klein, rond, grijs potlood; het kruisje per event is weg. **Event verwijderen** staat onderaan het bewerkvenster (en **Positiewisselingen verwijderen** bij een samengevoegde reeks), met dezelfde bevestiging als voorheen. Een reeks positiewisselingen in de rust, die geen potlood heeft, behoudt haar kruisje.
+- **Homepage:** onderaan staat nog alleen "App created by Tim Buyse" (zonder "MatchDelegate" en zonder onderlijning), zodat het op één regel past.
+
+---
+
 ## v3.0.67
 
 **Livescherm opgeruimd.**

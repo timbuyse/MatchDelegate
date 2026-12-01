@@ -191,7 +191,7 @@ const HANDLEIDING_PAGINAS = [
       <ul class="hdl-list">
         <li><b>Ploegnaam</b>.</li>
         <li><b>Afgevaardigden</b> en <b>trainers</b> — zoveel als je er hebt. Vul een naam in en tik op <b>'+ Nog een trainer'</b> of <b>'+ Nog een afgevaardigde'</b> voor de volgende; met het rode kruisje haal je er één weg. Wie hier staat, kan je per wedstrijd en per tornooi aanvinken.</li>
-        <li><b>Spelers</b> — rugnummer, voornaam, familienaam en voorkeurspositie. Sorteer op nummer of naam. Verwijder via het rode kruisje. Heeft de speler de club <b>verlaten</b>? Tik dan in het blauwe vakje dat meteen verschijnt op <b>'Vertrokken uit club…'</b>, kies eventueel een reden en sla de ploeg op: hij gaat uit de kern en komt bij <b>Oud-spelers</b>, met zijn wedstrijden, statistieken en carrière nog intact. Dat scherm vind je onder het blokje <b>Spelers</b> van Clubbeheer en via 'Oud-spelers van deze ploeg' op het bewerkscherm. Je kan er zoeken en een speler <b>terugzetten</b>. Geef je later iemand met dezelfde naam opnieuw in, dan stelt de app voor om hem terug te zetten.</li>
+        <li><b>Spelers</b> — rugnummer, voornaam, familienaam en voorkeurspositie. Sorteer op nummer of naam. Verwijder via het rode kruisje: er opent een venster. Heeft de speler de club <b>verlaten</b>? Kies dan <b>'Vertrokken uit de club'</b>, eventueel met een reden, en sla de ploeg op: hij gaat uit de kern en komt bij <b>Oud-spelers</b>, met zijn wedstrijden, statistieken en carrière nog intact. Dat scherm vind je onder het blokje <b>Spelers</b> van Clubbeheer en via 'Oud-spelers van deze ploeg' op het bewerkscherm. Je kan er zoeken en een speler <b>terugzetten</b>. Geef je later iemand met dezelfde naam opnieuw in, dan stelt de app voor om hem terug te zetten.</li>
         <li><b>Kant bij een verdediger</b> — kies je <b>Verdediging</b> als voorkeurspositie, dan kan je er <b>Centraal</b>, <b>Links</b> of <b>Rechts</b> bij zetten. Dat staat bij zijn naam in de selectie, zodat je hem bij de opstelling op de juiste flank zet.</li>
         <li><b>Standaard voor nieuwe wedstrijden</b> — stel per ploeg in met welke <b>vorm</b> (bv. 8v8) en welke <b>formatie</b> je meestal speelt, en ook het <b>aantal blokken</b> en de <b>duur per blok</b>. Een U8 speelt geen vier kwarten van een kwartier, en zo hoef je dat niet bij elke wedstrijd opnieuw bij te stellen. Staat jouw speelduur niet in de lijst, kies dan <b>'Vrij…'</b> en tik het aantal minuten in.</li>
       </ul>
@@ -583,15 +583,15 @@ const HANDLEIDING_PAGINAS = [
           venster zegt telkens waar ze landt.</li>
         <li>De puntjes tonen de wedstrijddelen. De timer loopt per deel.</li>
         <li>Navigeer onderaan tussen <b>Wedstrijd</b>, <b>Opstelling</b> en <b>Verloop</b>.</li>
-        <li>Komt een geselecteerde speler niet opdagen? Tik in het tabblad <b>Opstelling</b> op het
-          kruisje naast zijn naam en kies <b>'Niet aanwezig'</b>. Hij krijgt dan geen speelminuten en
-          telt als gemiste wedstrijd; via <b>'Herstel'</b> draai je het terug.</li>
-        <li>Gaat een speler onderweg <b>weg</b> — naar huis, of naar het tweede veld waar je ploeg op
-          hetzelfde uur speelt? Kies dan bij datzelfde kruisje <b>'Vertrokken'</b>. Speelde hij al,
-          dan stopt zijn teller op dat moment, blijven zijn gespeelde minuten staan en kan je meteen
-          iemand inbrengen. Speelde hij nog niet, dan komt hij bij <b>'Niet aanwezig'</b> te staan met
-          de vermelding <b>speelt elders</b>, en telt die wedstrijd niet als gemist — hij voetbalde
-          immers wel, alleen niet hier.</li>
+        <li>Komt een geselecteerde speler niet opdagen, of gaat hij onderweg <b>weg</b> — naar huis, of
+          naar het tweede veld waar je ploeg op hetzelfde uur speelt? Onderaan het tabblad
+          <b>Opstelling</b> staat <b>'Speler weghalen'</b>. Kies de speler en dan wat er aan de hand is:
+          <b>'Niet aanwezig'</b> (hij krijgt geen speelminuten en telt als gemiste wedstrijd; via
+          <b>'Herstel'</b> draai je het terug), of <b>'Vertrokken'</b>. Speelde hij al, dan stopt zijn teller
+          op dat moment, blijven zijn gespeelde minuten staan en kan je meteen iemand inbrengen. Speelde hij
+          nog niet, dan komt hij bij 'Niet aanwezig' te staan met de vermelding <b>speelt elders</b>, en telt
+          die wedstrijd niet als gemist. Dezelfde keuze vind je ook bij <b>Meer</b> ('Speler verlaat de
+          wedstrijd') en, bij een blessure, achter de knop <b>Blessure</b>.</li>
         <li>Komt er iemand <b>bij</b> — een laatkomer, of iemand die van dat tweede veld komt
           bijspringen? Onderaan het tabblad <b>Opstelling</b> staat <b>'Speler bijzetten'</b>. Kies
           hem uit je ploeg (of voeg hem toe als losse speler); hij komt op de <b>bank</b> en je brengt
@@ -669,7 +669,7 @@ const HANDLEIDING_PAGINAS = [
     img: 'handleiding/screenshots/11_wedstrijd_detail_2.png',
     img2: 'handleiding/screenshots/12_wedstrijd_detail_2.png',
     inhoud: `
-      <p>Open een gespeelde wedstrijd voor de volledige samenvatting: eindscore, wedstrijdinfo, opstelling en alle events. Per event kan je bewerken (potlood) of verwijderen (rood kruisje).</p>
+      <p>Open een gespeelde wedstrijd voor de volledige samenvatting: eindscore, wedstrijdinfo, opstelling en alle events. Per event tik je op het potlood: in dat venster kan je het event bewerken of onderaan verwijderen.</p>
       <p class="hdl-tip">Voegde je net iets toe, paste je net iets aan, of verwijderde je iets? Bovenaan de eventlijst staat dan <b>'Net toegevoegd'</b>, <b>'Net aangepast'</b> of <b>'Net verwijderd'</b>, met een knop om het in één tik terug te draaien. Bij een aanpassing komt de gebeurtenis weer te staan zoals ze ervoor stond; bij een verwijdering komt ze gewoon terug in het verloop, met de score en de opstelling erbij. Die knop geldt voor je laatste ingreep en verdwijnt zodra je de app opnieuw opent.</p>
       <p class="hdl-tip">Wiste je een <b>tweede gele kaart</b>, dan ging de automatisch gegeven rode mee — die komen samen terug.</p>
       <div class="sec">Twee gebeurtenissen op dezelfde minuut</div>
@@ -810,8 +810,7 @@ const HANDLEIDING_PAGINAS = [
       <p class="hdl-tip">De wedstrijden staan altijd op <b>uur</b>, van eerst te spelen naar laatst — in welke volgorde je ze ook toevoegt. Wat al <b>gespeeld</b> is, schuift naar onderaan onder een eigen kopje, zodat bovenaan staat wat er nog komt. Vul je bij een wedstrijd geen uur in, dan komt die achteraan die dag.</p>
       <div class="sec">Iemand gaat vroeger naar huis</div>
       <p>Gaat een speler tijdens de dag weg — naar huis, of geblesseerd — meld hem dan meteen af voor
-        de <b>rest van het tornooi</b>. Waar je hem ook van het veld haalt (het <b>×</b> naast zijn
-        naam, <b>Meer</b>, of <b>Event toevoegen</b>), er staat telkens een vinkje
+        de <b>rest van het tornooi</b>. Waar je hem ook van het veld haalt (<b>Speler weghalen</b>, <b>Meer</b> of <b>Event toevoegen</b>), er staat telkens een vinkje
         <b>'Ook niet beschikbaar voor de rest van het tornooi'</b>. Zonder dat vinkje geldt de
         afmelding enkel voor die ene wedstrijd en staat hij bij de volgende gewoon weer in de
         selectie.</p>

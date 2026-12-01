@@ -5396,7 +5396,7 @@ function onderbalkHtml() {
     : '<span class="ob-rond ob-leeg" aria-hidden="true"></span>';
   const item = (icoon, tekst, actie) => `<button type="button" class="ob-item" onclick="onderbalkMenu();${actie}">${icI(icoon)} ${tekst}</button>`;
   return `<div class="ob-bar">${zoek}
-      <span class="ob-tekst"><a href="https://matchdelegate.be" target="_blank" rel="noopener">MatchDelegate</a> · App created by <b>Tim Buyse</b></span>
+      <span class="ob-tekst"><a href="https://matchdelegate.be" target="_blank" rel="noopener">App created by <b>Tim Buyse</b></a></span>
       <button type="button" class="ob-rond" onclick="onderbalkMenu()" title="Hulp en contact" aria-label="Hulp en contact" aria-haspopup="true">?</button>
     </div>
     <div id="ob-wolk" class="ob-wolk" style="display:none" onclick="onderbalkMenu()"><div class="ob-menu" onclick="event.stopPropagation()">
@@ -6563,8 +6563,10 @@ function renderEventLog(m) {
       const reeksIds = e.type === 'posSwapReeks' ? e.events.map(x => x.id).join("','") : '';
       const knoppen = elog_vast ? ''
         : (e.type === 'posSwapReeks'
-          ? `${e.atBreak ? '' : `<button class="evt-edit no-print" onclick="modalPosSwapReeks(['${reeksIds}'])" title="Rechtzetten">${icI(IC.edit)}</button>`}<button class="evt-del no-print" onclick="confirmDeleteEvents(['${reeksIds}'])" title="Verwijderen">×</button>`
-          : `${omhoogKnopHtml(m, e)}<button class="evt-edit no-print" onclick="modalEditEvent('${e.id}')" title="Bewerken">${icI(IC.edit)}</button><button class="evt-del no-print" onclick="confirmDeleteEvent('${e.id}')" title="Verwijderen">×</button>`);
+          ? `${e.atBreak ? '' : `<button class="evt-edit no-print" onclick="modalPosSwapReeks(['${reeksIds}'])" title="Rechtzetten">${icI(IC.edit)}</button>`}${e.atBreak ? `<button class="evt-del no-print" onclick="confirmDeleteEvents(['${reeksIds}'])" title="Verwijderen">×</button>` : ''}`
+          : `${omhoogKnopHtml(m, e)}<button class="evt-edit no-print" onclick="modalEditEvent('${e.id}')" title="Bewerken">${icI(IC.edit)}</button>`);
+      // GEEN KRUISJE PER EVENT MEER (Tim, 01-12-2026, variant C): enkel het potlood. Verwijderen staat onderaan het bewerkvenster
+      // (modalEditEvent, modalPosSwapReeks), met dezelfde bevestiging als vroeger.
       return `<li${goalStyle}><span class="emin">${e.atBreak ? 'rust' : eventMinTijd(e, m)}</span><span class="etxt">${evtLabel(e, m)}</span>${knoppen}</li>`;
     };
     const items = pauzeItems.map(li).join('') + startRegel + (list.length
