@@ -530,6 +530,9 @@
     body.dark{--bg:#0b1220;--card:#161f2e;--txt:#e8eaed;--txt2:#9aa6b2;--bdr:#2a3445;--ico-def:#ffffff}
     body.dark .fg input,body.dark .fg select,body.dark .fg textarea,body.dark .pirow input,body.dark .pirow select,body.dark .pirow2 input,body.dark .pirow2 select,body.dark .pn-inp,body.dark .filterbar select,body.dark .start-chip,body.dark .team-chip,body.dark .place-chip{background:#0f1828;color:var(--txt)}
     body.dark .evtbtn{background:#0f1828}
+    /* De tabbalk onderaan het livescherm (Wedstrijd / Opstelling / Verloop) had een vaste witte achtergrond zonder donkere tegenhanger
+       (Tim, 01-12-2026): in donkere modus bleef het een witte balk onder een donker scherm. Nu de kaartkleur. */
+    body.dark .ltabs{background:var(--card)}
     body.dark .mopt{background:#0f1828}
     /* Elke keuzebalk in de app (thuis/uit, eigen ploeg/tegenstander, welk kwart …) hield in donkere
        modus de harde witte achtergrond van `.tgl button` hierboven, met var(--txt2) erop: gemeten

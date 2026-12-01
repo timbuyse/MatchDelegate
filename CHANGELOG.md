@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.69
+
+**Donkere modus: tabbalk van het livescherm.** De tabbalk onderaan het livescherm (Wedstrijd, Opstelling, Verloop) had een vaste witte achtergrond zonder donkere tegenhanger, dus bleef hij in de donkere modus wit onder een donker scherm. Nu gebruikt hij de kaartkleur.
+
+---
+
 ## v3.0.68
 
 **Livescherm: minder knoppen, en een kleine opruiming op de homepage.**
