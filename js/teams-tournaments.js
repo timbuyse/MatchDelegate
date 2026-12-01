@@ -2451,10 +2451,50 @@ function trnSquadVoorPloeg(t, label) { return tournamentSquadMee(t).filter(s => 
 // Stap 1 van een tornooiwedstrijd: ploeg gewijzigd. Bij een nieuwe wedstrijd zit er nog niets
 // opgesteld; de pool wordt dan herbouwd uit de spelers van die ploeg. Bij herbewerken enkel het label
 // zetten — daar staat een selectie die je niet stil mag weggooien.
+// De naam van de andere ploeg als tegenstander: "U11IP Zwart".
+function trnOnderlingTegenstander() {
+  const t = tournamentById(wiz.tournamentId) || {}, team = teamById(t.teamId);
+  return ((team ? team.name : t.teamName) || '') + ' ' + trnAndereLabel();
+}
+function trnOnderlingToggle(aan) {
+  if (!wiz) return;
+  wiz.onderling = !!aan;
+  const inp = document.getElementById('n-opp'); if (!inp) return;
+  if (aan) { wiz.opponent = trnOnderlingTegenstander().trim(); inp.value = wiz.opponent; inp.readOnly = true; }
+  else { inp.readOnly = false; if (inp.value === trnOnderlingTegenstander().trim()) inp.value = ''; wiz.opponent = inp.value; }
+}
+// Bij een onderlinge wedstrijd (Groen tegen Zwart) ook de wedstrijd van de ANDERE ploeg aanmaken: zelfde gegevens, andere ploeg als tegenstander
+// (omgekeerd thuis/uit), de standaardselectie van die ploeg en geen opstelling. De twee verwijzen naar elkaar (`onderlingId`).
+async function maakOnderlingeSpiegel(m) {
+  const t = tournamentById(m.tournamentId); if (!t || (t.subteams || []).length !== 2) return null;
+  const ander = t.subteams.find(x => x !== m.subteam); if (!ander) return null;
+  const team = teamById(t.teamId);
+  const spiegel = jclone(m);
+  Object.assign(spiegel, {
+    id: uid(), createdAt: Date.now(), subteam: ander, opponent: (m.teamName || '') + ' ' + (m.subteam || ''),
+    tornooiUit: m.tornooiUit === true ? undefined : true,
+    status: 'planned', scoreUs: 0, scoreThem: 0, events: [], quarters: [], currentQuarter: 0, quarterStatus: 'not_started',
+    notes: '', motmId: null, captainId: null, lineupPending: true,
+    players: trnSquadVoorPloeg(t, ander).map(s => Object.assign({
+      id: uid(), rosterId: s.srcId || null, globalId: s.globalId || null, name: s.name || 'Speler', number: s.number || '',
+      line: posLine(s.pos) || 'Middenveld', posNum: '', onField: false, starting: false, guest: !!s.guest,
+    }, s.guest ? { fromName: s.fromName || '' } : {})),
+    absentPlayers: tournamentSquadList(t).filter(s => s.sel === 'absent').map(s => ({ name: s.name, rosterId: s.srcId || null, reason: s.absentReason || '' })),
+    onderlingId: m.id,
+  });
+  if (spiegel.tornooiUit === undefined) delete spiegel.tornooiUit;
+  delete spiegel.plannedLineups; delete spiegel.startLineup; delete spiegel.shootout; delete spiegel.forfait;
+  m.onderlingId = spiegel.id;
+  await dbSave(spiegel);
+  await dbSave(m);
+  showToast(`Ook de wedstrijd van ${ander} tegen ${m.subteam} is aangemaakt.`, 'ok');
+  return spiegel;
+}
 function trnSetUit(uit, btn) { if (!wiz) return; wiz.tornooiUit = !!uit; document.querySelectorAll('#n-uit-tgl button').forEach(b => b.classList.remove('act')); if (btn) btn.classList.add('act'); }
 function trnWizSubteamChange() {
   const el = document.getElementById('n-subteam'); if (!el || !wiz) return;
   wiz.subteam = el.value;
+  if (wiz.onderling) { const inp = document.getElementById('n-opp'); wiz.opponent = trnOnderlingTegenstander().trim(); if (inp) inp.value = wiz.opponent; }
   const t = tournamentById(wiz.tournamentId);
   if (!t || wiz.editId) return;
   const sq = tournamentSquadMee(t);
@@ -2919,6 +2959,14 @@ function renderTrnMatchStep1() {
       if (subs.length !== 2) return '';
       const cur = subs.includes(wiz.subteam) ? wiz.subteam : subs[0];
       return `<div class="fg"><label>Ploeg</label><select id="n-subteam" onchange="trnWizSubteamChange()">${subs.map(s => `<option value="${esc(s)}" ${cur===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>`;
+    })()}
+    ${/* ONDERLINGE WEDSTRIJD (Tim, 01-12-2026): spelen onze twee ploegen tegen elkaar, dan maakt de app bij het opslaan ook de wedstrijd
+         voor de andere ploeg aan (met haar eigen standaardselectie), zodat beide ploegen hun wedstrijd en spelers krijgen. */ ''}
+    ${(() => {
+      const t = tournamentById(wiz.tournamentId) || {};
+      if ((t.subteams || []).length !== 2 || wiz.editId) return '';
+      return `<div class="fg"><label class="chkrow" style="margin-top:0;font-size:14px;color:var(--txt);text-transform:none;letter-spacing:0"><input id="n-onderling" type="checkbox" ${wiz.onderling ? 'checked' : ''} onchange="trnOnderlingToggle(this.checked)"> Tegen onze andere ploeg</label>
+        <div style="font-size:11px;color:var(--txt2);padding-top:2px">De app maakt dan ook de wedstrijd voor die ploeg aan, met haar eigen selectie.</div></div>`;
     })()}
     ${/* THUIS OF UIT IN EEN TORNOOI (Tim, 01-12-2026). Standaard thuis (onze ploeg eerst); bij uit staat de tegenstander vooraan in de titel
          en de score. Optioneel veld tornooiUit, zie isAway in core.js. */ ''}

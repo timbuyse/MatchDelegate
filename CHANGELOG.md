@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.76
+
+**Onderlinge tornooiwedstrijd (Groen tegen Zwart).** In stap 1 van een nieuwe tornooiwedstrijd met twee ploegen staat het vinkje *Tegen onze andere ploeg*. De tegenstander wordt dan "U11IP Zwart" (vast, en hij volgt een gewisselde ploeg), en bij het opslaan maakt de app **ook de wedstrijd van de andere ploeg** aan: zelfde datum, uur, formaat en duur, de eerste ploeg als tegenstander, omgekeerd thuis/uit, de standaardselectie van die ploeg op de bank en nog geen opstelling (`maakOnderlingeSpiegel` in teams-tournaments.js). De twee wedstrijden verwijzen naar elkaar (`onderlingId`, optioneel veld). Het vinkje staat er niet bij het herbewerken. De score wordt nog niet gespiegeld: ze blijven twee losse wedstrijden.
+
+---
+
 ## v3.0.75
 
 **Selectie van een tornooiwedstrijd: duidelijker.**

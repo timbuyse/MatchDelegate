@@ -1478,7 +1478,9 @@ async function finishWizard(startNow, zonderOpstelling, formatieBevestigd, veldM
   syncTournamentStaff(m);
   // Blokken kunnen op stap 1 verlaagd zijn: dan valt het plan van de blokken die niet meer bestaan weg.
   const planWeg = knipPlanBovenAantal(m);
+  const onderling = !!(wiz && wiz.onderling && !wiz.editId && m.tournamentId);
   wiz = null; await dbSave(m); match = m;
+  if (onderling) await maakOnderlingeSpiegel(m);
   if (planWeg.length) showToast(`Minder ${pPlural(m)} — weggevallen: ${planWeg.join(' · ')}.`, 'ok');
   if (m.tournamentId) currentTournament = tournamentById(m.tournamentId);
   // Een wedstrijd die al liep blijft live (zie m.status hierboven) en hoort dus terug in het
@@ -2257,7 +2259,9 @@ async function finishStep1Only(alGelezen) {
   if (m.tournamentId) currentTournament = tournamentById(m.tournamentId);
   // Blokken kunnen op stap 1 verlaagd zijn: dan valt het plan van de blokken die niet meer bestaan weg.
   const planWeg = knipPlanBovenAantal(m);
+  const onderling = !!(wiz && wiz.onderling && !wiz.editId && m.tournamentId);
   wiz = null; await dbSave(m); match = m;
+  if (onderling) await maakOnderlingeSpiegel(m);
   if (planWeg.length) showToast(`Minder ${pPlural(m)} — weggevallen: ${planWeg.join(' · ')}.`, 'ok');
   await go('prep', m.id);
 }
