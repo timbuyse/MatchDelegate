@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.70'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.71'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -4071,6 +4071,7 @@ function spelerRijen(m) {
   const opgegaan = (typeof tweedeGeelIds === 'function') ? tweedeGeelIds(m) : new Set();
   const uitslag = !geenUitslag(m);
   const res = uitslag ? matchResultaat(m) : '';
+  const geenMinutenGemeten = !Object.values(mins || {}).some(v => v && v.ms > 0);
   (m.players || []).forEach(p => {
     if (!p || !p.globalId || p.absent) return;
     let g = 0, a = 0, yc = 0, rc = 0;
@@ -4087,6 +4088,11 @@ function spelerRijen(m) {
       ms: spms, g, a, yc, rc, gast: p.guest ? 1 : 0,
       k: (typeof matchKindOf === 'function') ? matchKindOf(m) : '',
     };
+    // GESELECTEERD ZONDER GEMETEN MINUTEN (Tim, 01-12-2026): een wedstrijd met selectie en score maar zonder speelminuten voor
+    // IEMAND (bv. overgenomen van het bondsblad) is voor de speler geen "niet gespeeld": hij zat in de selectie. `nm: 1` zegt
+    // dat de minuten van deze wedstrijd niet gemeten zijn, zodat de carrière hem toch als gespeeld telt (zonder minuten).
+    // Enkel bij een rij waar het geldt; een oudere rij zonder dit veld leest als vroeger.
+    if (geenMinutenGemeten) uit[p.globalId].nm = 1;
     // STRAFSCHOPPEN EN DOELMAN (Tim, 29-11-2026): twee extra velden die enkel bij een rij komen als ze iets zeggen,
     // zodat een gewone rij even klein blijft en oudere rijen (zonder deze velden) gewoon "nul" lezen. Zelfde regels
     // als het spelerscherm van een ploeg (loadPlayerDetail): `pg` strafschoppen genomen (ook uit een reeks na de

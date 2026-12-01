@@ -9,6 +9,14 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.71
+
+**Carrière: geselecteerd zonder gemeten minuten telt als gespeeld.** Een wedstrijd met selectie en score maar zonder speelminuten voor iemand (bv. overgenomen van het bondsblad) stond in de spelerscarrière als *niet gespeeld* met 0 minuten, omdat "gespeeld" enkel telde met minuten. `spelerRijen` (core.js) zet nu bij zo'n wedstrijd op elke rij van een niet-afwezige speler het optionele veld `nm: 1` (geen migratie nodig; een oudere rij leest als vroeger). In het carrièreoverzicht (`carSom`) telt een rij met `nm` mee als **gespeeld** en voor winst, gelijk en verlies; de **speeltijd** en het **gemiddelde per match** rekenen enkel de wedstrijden mét minuten (`mm`), en zonder één gemeten wedstrijd staat er een streepje. Bij de wedstrijd zelf staat "–" in plaats van "0'". Een speler die echt op de bank zat in een wedstrijd waar wel minuten gemeten zijn, blijft 0 minuten en niet gespeeld.
+
+Na deze versie: *Spelercarrières bijwerken* (eigenaar) draaien, zodat de bestaande rijen het veld krijgen.
+
+---
+
 ## v3.0.70
 
 **Tornooipagina opgeruimd.**

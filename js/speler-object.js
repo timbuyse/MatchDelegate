@@ -64,16 +64,19 @@ function carriereKleur(res) { return res === 'W' ? 'var(--grn)' : res === 'V' ? 
 // die velden leest als nul.
 function carSom(l) {
   const w0 = l.filter(r => !r.trn);
-  const gespeeld = w0.filter(r => (r.ms || 0) > 0);
+  // GESPEELD = minuten gemeten OF geselecteerd in een wedstrijd waarvan de minuten niet gemeten zijn (`nm`, zie spelerRijen in
+  // core.js; Tim, 01-12-2026). De speeltijd en het gemiddelde tellen enkel de wedstrijden mét minuten (`mm`).
+  const gespeeld = w0.filter(r => (r.ms || 0) > 0 || r.nm);
+  const metMin = w0.filter(r => (r.ms || 0) > 0);
   const som = k => w0.reduce((x, r) => x + (r[k] || 0), 0);
   const res = gespeeld.map(carriereRes);
-  return { mp: gespeeld.length, g: som('g'), a: som('a'), ms: som('ms'), yc: som('yc'), rc: som('rc'),
+  return { mp: gespeeld.length, mm: metMin.length, g: som('g'), a: som('a'), ms: som('ms'), yc: som('yc'), rc: som('rc'),
     pg: som('pg'), ps: som('ps'), kp: som('kp'), cs: som('cs'), tr: l.filter(r => r.trn).length,
     w: res.filter(x => x === 'W').length, gl: res.filter(x => x === 'G').length, v: res.filter(x => x === 'V').length };
 }
 function carWedstrijdRijHtml(r) {
   const res = carriereRes(r);
-  return `<div class="stat-row carr-rij"><span class="carr-wie">${esc(fmtDateShortCarriere(r.d).slice(0, 5))} · ${esc(r.o || '—')}${r.gast ? ' <small style="color:var(--txt2)">(gast)</small>' : ''}</span><span class="carr-stand" style="color:${carriereKleur(res)}">${r.u == null ? '—' : esc(r.u + '-' + r.v)}</span><span class="carr-kol">${Math.round((r.ms || 0) / 60000)}'</span><span class="carr-ga">${r.g ? `<span>${r.g} ${icI(IC.ball)}</span>` : ''}${r.a ? `<span>${r.a} ${icI(IC.assist)}</span>` : ''}</span></div>`;
+  return `<div class="stat-row carr-rij"><span class="carr-wie">${esc(fmtDateShortCarriere(r.d).slice(0, 5))} · ${esc(r.o || '—')}${r.gast ? ' <small style="color:var(--txt2)">(gast)</small>' : ''}</span><span class="carr-stand" style="color:${carriereKleur(res)}">${r.u == null ? '—' : esc(r.u + '-' + r.v)}</span><span class="carr-kol">${(!r.ms && r.nm) ? '–' : Math.round((r.ms || 0) / 60000) + "'"}</span><span class="carr-ga">${r.g ? `<span>${r.g} ${icI(IC.ball)}</span>` : ''}${r.a ? `<span>${r.a} ${icI(IC.assist)}</span>` : ''}</span></div>`;
 }
 // `metTitel`: de naam boven de seizoenen. Enkel nodig wanneer er meer dan één speler op het scherm staat; bij één
 // speler staat de naam al in de kopbalk en stond hij er dubbel (Tim, 29-11-2026).
@@ -101,7 +104,7 @@ function carriereSpelerHtml(gid, link, rijenPerPloeg, metTitel) {
     ].join('');
     const vakken = s.mp
       ? `<div class="stat-big">${vak(s.mp, 'Gespeeld')}${vak(s.g, 'Doelpunten')}${vak(s.a, 'Assists')}</div>
-         <div class="stat-big" style="margin-top:10px">${vak(Math.round(s.ms / 60000) + "'", 'Speeltijd')}${vak(Math.round(s.ms / s.mp / 60000) + "'", 'Gem./match')}${vak(`${s.yc} · ${s.rc}`, 'Geel · rood')}</div>
+         <div class="stat-big" style="margin-top:10px">${vak(s.mm ? Math.round(s.ms / 60000) + "'" : '–', 'Speeltijd')}${vak(s.mm ? Math.round(s.ms / s.mm / 60000) + "'" : '–', 'Gem./match')}${vak(`${s.yc} · ${s.rc}`, 'Geel · rood')}</div>
          <div class="stat-big" style="margin-top:10px">${vak(s.w, 'Winst', 'color:var(--grn)')}${vak(s.gl, 'Gelijk')}${vak(s.v, 'Verlies', 'color:var(--rd)')}</div>`
       : `<p style="margin:0;font-size:13px;color:var(--txt2);text-align:center">In dit seizoen nog niet gespeeld.</p>`;
     const wedstrijden = ploegen.map(t => {
