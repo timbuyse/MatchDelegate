@@ -47,6 +47,8 @@
     .hdr-sub{font-size:12px;opacity:.7}
     .back{background:none;border:none;color:#fff;font-size:26px;cursor:pointer;padding:2px 4px;line-height:1}
     .hdr-btn{background:var(--org);border:none;color:#fff;font-size:13px;font-weight:700;padding:7px 13px;border-radius:8px;cursor:pointer}
+    /* Een tekstknop in de kopbalk in dezelfde lijnstijl als de ronde knoppen (Tim, 01-12-2026): donker, doorzichtig, blauw randje en tekst. */
+    .hdr-btn-lijn{background:rgba(0,0,0,.35);border:1px solid rgba(59,130,246,.6);color:#3b82f6;font-size:13px;font-weight:700;padding:5px 13px;border-radius:15px;cursor:pointer;flex-shrink:0;font-family:inherit}
     /* Het huisje rechts in de kopbalk (zie zetThuisKnop in views-account.js). Vlak, zonder vulkleur:
        het is een uitweg, geen hoofdknop, en naast een oranje knop als .hdr-btn mag het niet om
        aandacht vechten. flex-shrink:0 zodat een lange titel het niet platduwt. */
@@ -373,8 +375,11 @@
     .qbtn{padding:14px 10px;border-radius:10px;border:none;font-size:14px;font-weight:700;cursor:pointer;min-height:50px}
     .qbtn:active{transform:scale(.96)}
     .qbtn-start{background:var(--grn);color:#fff}
-    .qbtn-pause{background:var(--ylp);color:var(--yl)}
-    .qbtn-end{background:var(--rdp);color:var(--rd)}
+    /* PAUZE EN EINDE MET EEN ZACHTE KLEURTINT (Tim, 01-12-2026, variant A): de eerdere vlakken waren te fel (felgeel en felrood). Nu een
+       zacht crèmegeel met bruine tekst voor Pauze en een zachtrood met donkerrode tekst voor Einde (match, deel); donker: dezelfde
+       kleuren als doorzichtige tint met lichtere tekst. */
+    .qbtn-pause{background:#fbe9c4;color:#8a4b0b}
+    .qbtn-end{background:#f8dcdc;color:#a52a2a}
     .qbtn-resume{background:var(--blp);color:var(--bl)}
     .qbtn:disabled{opacity:.35;pointer-events:none}
   /* Een uitgeschakelde gewone knop: zichtbaar blijven zodat je weet dát hij bestaat, maar duidelijk
@@ -386,14 +391,10 @@
     .evtbtn:active{transform:scale(.93)}
     .evtbtn .ei{font-size:26px;display:block;margin-bottom:3px}
     .evtbtn .el{font-size:11px;font-weight:700;color:var(--txt2)}
-    .evtbtn.eg{border-color:var(--grnb);background:var(--grnp)}
-    .evtbtn.ec{border-color:var(--orgb);background:var(--orgp)}
-    .evtbtn.es{border-color:#bcd0ee;background:var(--blp)}
-    .evtbtn.eyel{border-color:#fde047;background:var(--ylp)}
-    .evtbtn.ered{border-color:#fca5a5;background:var(--rdp)}
-    .evtbtn.epen{border-color:var(--grnb);background:#fff}
-    .evtbtn.efk{border-color:var(--bdr);background:#fff}
-    .evtbtn.einj{border-color:#d8b4fe;background:#faf5ff}
+    /* ALLE ACTIEKNOPPEN NEUTRAAL (Tim, 01-12-2026, variant B). Goal, Wissel, Hoekschop, Gele kaart, Blessure, Vrije trap, Rode kaart,
+       Penalty en Meer hadden elk een eigen kleurvlak en -rand (zeven verschillende looks). Nu zijn ze allemaal de gewone kaartstijl;
+       enkel de gele en rode kaart houden hun gekleurde icoon. De klassen eg/es/ec/eyel/einj/efk/ered/epen blijven op de knoppen
+       staan (voor de leesbaarheid van de code), ze hebben alleen geen eigen stijl meer. */
     .seg button.absent{background:var(--rd);color:#fff}
     .today-banner{background:var(--blk);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px;border-left:5px solid var(--org)}
     .today-banner h3{font-size:14px;font-weight:700;color:var(--org);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
@@ -544,6 +545,8 @@
     body.dark .mi-score{color:var(--txt)}
     /* Bleke knoppen in donker: neutraal, gelijk aan .btn-gray (Tim, 29-11-2026, variant A). */
     body.dark .btn-gray,body.dark .btn-pale,body.dark .btn-orgpale{background:#243049;color:var(--txt)}
+    body.dark .qbtn-pause{background:rgba(251,191,36,.16);color:#fbbf24}
+    body.dark .qbtn-end{background:rgba(248,113,113,.16);color:#fca5a5}
     body.dark .btn-red{background:#3a1e1e;color:#fca5a5}
     body.dark .file-btn{background:#243049;color:var(--txt)}
     /* Back-up-herinnering */

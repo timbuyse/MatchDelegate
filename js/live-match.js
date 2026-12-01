@@ -309,13 +309,6 @@ function renderLive() {
            afgelopen is, dus de knop werkt daar gewoon. Corrigeren moest anders via Verloop en het
            potloodje, twee tabbladen verder. Niet ná het eindsignaal: dan hoort het via het verslag. */ ''}
       ${(!ro && !isDone && hasUndo()) ? `<button class="btn btn-orgpale" onclick="confirmUndoLast()">${icI(IC.undo)} Laatste actie ongedaan maken</button>` : ''}
-      ${/* "Oei, dit was niet de bedoeling": een bescheiden knop onderaan, niet tussen de knoppen die
-            je tijdens het spel nodig hebt. Enkel zolang de wedstrijd niet afgesloten is, en niet in
-            het vastgelopen-kader (daar staat ze al). Bij een wedstrijd waar nog niets gebeurd is,
-            volstaat "Toch nog niet gestart" hierboven. */ ''}
-      ${(!ro && !isDone && (match.quarters || []).length && !vastgelopenLive(match))
-        ? `<button class="btn btn-gray btn-sm" style="width:100%;margin-top:10px" onclick="confirmResetMatch()">${icI(IC.undo)} Opnieuw beginnen</button>`
-        : ''}
       ${/* "Deel score" enkel ná de wedstrijd: tijdens het spel stond die knop in de weg van de
            knoppen die je dan echt nodig hebt, en de stand delen doe je toch achteraf. */ ''}
       ${isDone ? `<button class="btn btn-pale" onclick="go('detail','${match.id}')">${icI(IC.chart)} Wedstrijd bekijken</button>
@@ -391,7 +384,13 @@ function renderLive() {
     tabContent = miniScore + (match.events.length
       ? `<div class="card">${renderEventLog(match)}</div>`
       : `<div class="empty"><div class="ei">${IC.clipboard}</div><p>Nog geen events.</p></div>`)
-      + ((ro || isDone) ? '' : `<button class="btn btn-red" style="margin-top:12px" onclick="endMatch()">${icI(IC.finish)} Wedstrijd afsluiten</button>`);
+      + ((ro || isDone) ? '' : `<button class="btn btn-red" style="margin-top:12px" onclick="endMatch()">${icI(IC.finish)} Wedstrijd afsluiten</button>`)
+      // "Opnieuw beginnen" staat sinds 01-12-2026 hier, naast Wedstrijd afsluiten (Tim): op het tabblad Wedstrijd stond hij vlak
+      // onder "Laatste actie ongedaan maken", een knop die je vaak nodig hebt. Zelfde voorwaarde als voordien; het
+      // bevestigingsvenster (confirmResetMatch) is ongewijzigd.
+      + ((!ro && !isDone && (match.quarters || []).length && !vastgelopenLive(match))
+        ? `<button class="btn btn-gray btn-sm" style="width:100%;margin-top:10px" onclick="confirmResetMatch()">${icI(IC.undo)} Opnieuw beginnen</button>`
+        : '');
   }
 
   return `
@@ -399,7 +398,10 @@ function renderLive() {
     ${/* esc() en geen lege delen (audit 25-08-2026): bij een tornooiwedstrijd erft location een door
          de gebruiker getypte tekst, en overal elders in dit bestand staat esc(). Zonder locatie las
          de kop bovendien "undefined · …". */ ''}
-    <div><h1>${matchTitle(match)}</h1><div class="hdr-sub">${[match.location, matchWhen(match), match.matchType].filter(Boolean).map(esc).join(' · ')}</div></div>
+    ${/* DE TITEL IS ENKEL DE TEGENSTANDER (Tim, 01-12-2026, voorstel B): "U11IP (Zwart) vs KFC Merelbeke" stond op twee regels
+         en maakte de kopbalk hoger dan op elk ander scherm. Onze ploeg (met label), thuis/uit, de datum en de vorm staan in
+         de regel eronder. Enkel op dit scherm; het verslag en de lijsten houden matchTitle. */ ''}
+    <div style="min-width:0;flex:1"><h1 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(match.opponent || matchTitle(match))}</h1><div class="hdr-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${[tName(match) + (match.subteam ? ` (${match.subteam})` : ''), match.location, match.date ? new Date(match.date + 'T00:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }).replace('.', '') : '', match.matchType].filter(Boolean).map(esc).join(' · ')}</div></div>
     ${/* "Afsluiten" stond hier — pal naast de plek waar je duim de hele wedstrijd komt. Eén mistik
          en de wedstrijd is dicht. Nu staat hier het onschuldige "Info" (wedstrijdinfo bewerken) en
          is Afsluiten verhuisd naar onderaan het tabblad Verloop, bewust wat weggestoken. */ ''}
@@ -421,7 +423,7 @@ function renderLive() {
         : 'Wie ziet deze wedstrijd? — tik om een kijker uit te sluiten';
       return `<button class="hdr-gear" title="${t}" aria-label="${t}" style="${nBuiten ? 'color:#f7c948;opacity:1' : ''}" onclick="modalWieZietWedstrijd('${match.id}')">${icI(nBuiten ? IC.eyeOff : IC.eye)}</button>`;
     })() : ''}
-    ${(!isDone && !ro) ? `<button class="hdr-btn" onclick="modalEditMatchInfo()">Info</button>` : ''}
+    ${(!isDone && !ro) ? `<button class="hdr-btn-lijn" onclick="modalEditMatchInfo()">Info</button>` : ''}
   </div>
   ${/* ER IS NOG IEMAND BEZIG (Tims keuze, 25-08-2026). Zie andereBeheerderActief in core.js: er kwam
        net een wijziging binnen van een ánder toestel op deze lopende wedstrijd. De klok en de

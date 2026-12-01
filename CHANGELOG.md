@@ -9,6 +9,17 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.67
+
+**Livescherm opgeruimd.**
+
+- **Kopbalk:** de titel is enkel de tegenstander ("KFC Merelbeke"); onze ploeg met het label, thuis/uit, de datum en de vorm staan in de regel eronder. Zo past de kopbalk op één regel (88 px) en is hij net zo hoog als op de andere schermen. *Info* is een lijnknop (blauw randje en tekst op donker), zoals de ronde knoppen. Alleen op het livescherm; het verslag en de lijsten houden hun titel.
+- **Opnieuw beginnen** staat niet meer op het tabblad *Wedstrijd* (vlak onder *Laatste actie ongedaan maken*) maar op *Verloop*, onder *Wedstrijd afsluiten*. Voorwaarden en bevestigingsvenster zijn ongewijzigd.
+- **Raster met acties:** alle negen knoppen zijn neutraal (kaartstijl); enkel de gele en rode kaart houden hun gekleurde icoon. Voorheen had elke knop een eigen kleurvlak.
+- **Pauze en Einde match (en Einde kwart):** een zachte kleurtint in plaats van het felle geel en rood: crèmegeel met bruine tekst, zachtrood met donkerrode tekst. In het donker dezelfde kleuren als doorzichtige tint met lichtere tekst.
+
+---
+
 ## v3.0.66
 
 **Kopbalktitel overal even groot.** De titel in de kopbalk van het ploegscherm (de ploegnaam) was 18 px; op alle andere schermen was hij 17 px. Nu is hij overal 17 px, behalve op de homepage (ploegkeuze), die op 18 px blijft.
