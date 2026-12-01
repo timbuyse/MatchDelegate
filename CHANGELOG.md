@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.64
+
+**Homepage (ploegkeuze): twee teksten.** Onder de kaart *Vandaag in mijn club* staat nu "Clubwedstrijden bekijken" in plaats van "Alles van vandaag bekijken" (zonder club: "Wedstrijden van mijn ploegen bekijken"). Bij *Mijn spelers* staat enkel nog de spelersnaam; het ondertitelregeltje "Carrière bekijken" is weg.
+
+---
+
 ## v3.0.63
 
 **Live-melding compact en weg te klikken.** De groene melding "Live: <ploeg> — <tegenstander>" bij een wedstrijd die begint, stond op drie regels midden onderin en lag over de tekst van het verslag dat een kijker las. Nu is het één regel tegen de onderrand: de titel (met puntjes als hij te lang is), *Volgen ›* om de wedstrijd te openen en een kruisje om hem weg te doen. Na 12 seconden verdwijnt hij nog steeds vanzelf. De titel wordt nu ook veilig getoond (`esc`) in plaats van als ruwe tekst. De doelpuntmelding is niet aangepast.

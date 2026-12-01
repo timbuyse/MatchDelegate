@@ -5129,7 +5129,7 @@ function speeldagHtml() {
   // enige weg naar dat scherm — je kon er dus net niet bij wanneer je wou nakijken of er iets was.
   // Ook vóór het eerste ophalen staat de regel er al, zodat de ingang niet onder je vinger inspringt.
   const STIL_TEKST = 'Bekijk uitslagen per dag';
-  const doorRegel = (tekst, gepland) => kaartje(tekst, tekst === STIL_TEKST ? '' : 'Alles van vandaag bekijken', false, gepland);
+  const doorRegel = (tekst, gepland) => kaartje(tekst, tekst === STIL_TEKST ? '' : (clubbreed ? 'Clubwedstrijden bekijken' : 'Wedstrijden van mijn ploegen bekijken'), false, gepland);   // Tim, 01-12-2026: niet 'alles van vandaag'
   const alles = doorRegel(speeldagDoorTekst());
   if (!st) return kader(false, alles);
   // ALLES WAT GEEN NIEUWS IS, ZWIJGT VOOR WIE GEEN CLUB BEHEERT. Een kijker die wacht en een kijker bij
@@ -5608,7 +5608,7 @@ function renderTeamSelect() {
         if (isGuest || !links.length) return '';
         return `<div class="sec" style="margin-top:14px;margin-bottom:8px">Mijn spelers</div>
         ${/* Dezelfde compacte kaart als Vandaag en Mijn ploegen (Tim, 29-11-2026), per kind één. */ ''}
-        ${links.map(([gid, l]) => `<div class="ts-team-row kl kl-spelers" onclick="openMijnSpeler('${jsq(gid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span><span class="ts-role viewer">Carrière bekijken</span></span><span class="ts-pijl">›</span></div>`).join('')}`;
+        ${links.map(([gid, l]) => `<div class="ts-team-row kl kl-spelers" onclick="openMijnSpeler('${jsq(gid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span></span><span class="ts-pijl">›</span></div>`).join('')}`;
         })();
         // Het VLAK rond een club enkel bij meerdere clubs (Tim, 29-11-2026: in de lichte stand "wat vreemd" bij één club): één club
         // krijgt dezelfde indeling en ruimte, maar zonder achtergrond (klasse 'enkel'). Staat er ook een club zonder ploeg onder
