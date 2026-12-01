@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.66
+
+**Kopbalktitel overal even groot.** De titel in de kopbalk van het ploegscherm (de ploegnaam) was 18 px; op alle andere schermen was hij 17 px. Nu is hij overal 17 px, behalve op de homepage (ploegkeuze), die op 18 px blijft.
+
+---
+
 ## v3.0.65
 
 **Kopbalk: even groot op elk scherm, en knoppen in lijnen.**
