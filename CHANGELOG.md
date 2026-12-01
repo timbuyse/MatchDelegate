@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.74
+
+**Tornooi met twee ploegen: de geplande wedstrijden volgen een gewijzigde indeling.** Wijzig je achteraf bij een tornooi wie bij welke ploeg hoort (of wie meegaat), dan vraagt de app na het opslaan *Ook de geplande wedstrijden?*, met per ploeg het aantal geplande wedstrijden en wie erbij of eruit gaat. Bij *Ja* verdwijnt een speler die eruit gaat uit die wedstrijd (ook uit het plan per deel, en als kapitein) en komt een speler die erbij komt op de bank van de wedstrijd van zijn nieuwe ploeg. Een lopende of gespeelde wedstrijd blijft ongewijzigd. Is ook de standaardduur gewijzigd, dan volgt die vraag daarna (`trnSelectieVerschil`, `vraagSelectieToepassen`, `pasSelectieToe` in teams-tournaments.js).
+
+---
+
 ## v3.0.73
 
 **Tornooien: thuis of uit, geen kloonknop in het overzicht, terug naar het tornooi.**

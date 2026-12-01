@@ -2537,10 +2537,67 @@ async function saveTournamentWiz() {
   const nieuwe = tournamentPeriods(obj);
   const duurGewijzigd = !trnWiz.isNew
     && (vorige.numQuarters !== nieuwe.numQuarters || vorige.quarterDuration !== nieuwe.quarterDuration || vorige.periodKey !== nieuwe.periodKey);
+  // Is de selectie PER PLOEG gewijzigd (twee ploegen: wie bij Groen of Zwart hoort)? Dan vragen we achteraf of de al geplande
+  // wedstrijden van die ploeg mee moeten (Tim, 01-12-2026). Ook vóór het opslaan bepalen, want daarna is de oude indeling weg.
+  const selectieVerschil = trnWiz.isNew ? [] : trnSelectieVerschil(tournamentById(trnWiz.id), obj);
   saveTournament(obj); // upsert lokaal + enkel dit ene tornooi naar de cloud
   currentTournament = obj; trnWiz = null;
   await go('tournament');
-  if (duurGewijzigd) vraagDuurToepassen(obj);
+  _trnNaSelectie = duurGewijzigd ? () => vraagDuurToepassen(obj) : null;
+  if (selectieVerschil.length) vraagSelectieToepassen(obj, selectieVerschil);
+  else trnVolgendeVraag();
+}
+let _trnNaSelectie = null;
+function trnVolgendeVraag() { const f = _trnNaSelectie; _trnNaSelectie = null; if (f) f(); }
+// Per ploeg (label) wie erbij kwam en wie wegviel in de selectie van het tornooi. Enkel bij twee ploegen.
+function trnSelectieVerschil(oud, nieuw) {
+  if (!oud || !nieuw || (nieuw.subteams || []).length !== 2) return [];
+  const sleutel = s => String(s.srcId || s.pid || (s.name || '').trim());
+  return nieuw.subteams.map(label => {
+    const o = new Map(trnSquadVoorPloeg(oud, label).map(s => [sleutel(s), s]));
+    const n = new Map(trnSquadVoorPloeg(nieuw, label).map(s => [sleutel(s), s]));
+    return { label, toe: [...n].filter(([k]) => !o.has(k)).map(([, s]) => s), weg: [...o].filter(([k]) => !n.has(k)).map(([, s]) => s) };
+  }).filter(v => v.toe.length || v.weg.length);
+}
+// Geplande wedstrijden van de ploeg die nog niets gespeeld hebben: enkel die kunnen mee. Een lopende of gespeelde wedstrijd blijft zoals ze is.
+async function vraagSelectieToepassen(t, verschil) {
+  const gepland = (await dbAll()).filter(m => m.tournamentId === t.id && m.status === 'planned');
+  const lijst = verschil.map(v => Object.assign({}, v, { wedstrijden: gepland.filter(m => m.subteam === v.label) })).filter(v => v.wedstrijden.length);
+  if (!lijst.length) { trnVolgendeVraag(); return; }
+  window._trnSelectieLijst = lijst;
+  const naam = s => esc((s.name || '').trim() || 'Speler');
+  openModal(`<h3>${icI(IC.players)} Ook de geplande wedstrijden?</h3>
+    <p style="text-align:center;color:var(--txt2);margin-bottom:10px">Je wijzigde wie bij welke ploeg hoort. De geplande wedstrijden hebben nog de oude selectie:</p>
+    ${lijst.map(v => `<div style="text-align:left;font-size:13px;color:var(--txt2);margin-bottom:10px"><b style="color:var(--txt)">${esc(v.label)}</b> · ${v.wedstrijden.length === 1 ? '1 geplande wedstrijd' : v.wedstrijden.length + ' geplande wedstrijden'}
+      ${v.toe.length ? `<br>erbij: ${v.toe.map(naam).join(', ')}` : ''}${v.weg.length ? `<br>eruit: ${v.weg.map(naam).join(', ')}` : ''}</div>`).join('')}
+    <button class="btn btn-green" onclick="pasSelectieToe('${t.id}')">${icI(IC.check)} Ja, pas de geplande wedstrijden aan</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal();trnVolgendeVraag()">Nee, laten staan</button>`);
+}
+async function pasSelectieToe(trnId) {
+  const lijst = window._trnSelectieLijst || []; window._trnSelectieLijst = null;
+  let aangepast = 0;
+  for (const v of lijst) {
+    for (const m0 of v.wedstrijden) {
+      const m = (await dbGet(m0.id)) || m0;
+      if (!m || m.status !== 'planned') continue;
+      const ids = new Set();
+      v.weg.forEach(s => (m.players || []).forEach(p => { if ((s.srcId && p.rosterId === s.srcId) || (!s.srcId && (p.name || '').trim() === (s.name || '').trim())) ids.add(p.id); }));
+      if (ids.size) {
+        m.players = (m.players || []).filter(p => !ids.has(p.id));
+        if (m.plannedLineups) Object.keys(m.plannedLineups).forEach(k => { m.plannedLineups[k] = (m.plannedLineups[k] || []).filter(e => !ids.has(e.id)); });
+        if (m.captainId && ids.has(m.captainId)) m.captainId = null;
+      }
+      v.toe.forEach(s => {
+        if ((m.players || []).some(p => (s.srcId && p.rosterId === s.srcId) || (!s.srcId && (p.name || '').trim() === (s.name || '').trim()))) return;
+        m.players = (m.players || []).concat([{ id: uid(), rosterId: s.srcId || null, globalId: s.globalId || null, name: s.name || 'Speler', number: s.number || '', line: posLine(s.pos) || 'Middenveld', posNum: '', onField: false, starting: false, guest: !!s.guest, ...(s.guest ? { fromName: s.fromName || '' } : {}) }]);
+      });
+      await dbSave(m); aangepast++;
+    }
+  }
+  closeModal();
+  showToast(aangepast === 1 ? 'Eén geplande wedstrijd aangepast.' : `${aangepast} geplande wedstrijden aangepast.`, 'ok');
+  render();
+  trnVolgendeVraag();
 }
 // De standaardduur van het tornooi is net gewijzigd: aanbieden om de al GEPLANDE wedstrijden mee te
 // zetten. Enkel geplande — bij een lopende of gespeelde wedstrijd zijn de blokken al afgewerkt en
