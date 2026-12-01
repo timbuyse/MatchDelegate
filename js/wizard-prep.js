@@ -1449,7 +1449,7 @@ async function finishWizard(startNow, zonderOpstelling, formatieBevestigd, veldM
     m.captainId = capId;
     m.status = startNow ? 'live' : 'planned';
   }
-  if (wiz.tournamentId) m.tournamentId = wiz.tournamentId;
+  if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; }
   // Het vlaggetje enkel zetten zolang er geen opstelling is; zodra je de opstelling ingeeft (of ze
   // er al lag) hoort het weg, anders blijft het prep-scherm de planning verbergen.
   if (zonderOpstelling) m.lineupPending = true; else delete m.lineupPending;
@@ -1581,7 +1581,7 @@ async function editMatchWizard(m) {
   // Tornooimatch: in tornooi-modus blijven (eigen stap 1 zonder ploegselector) en het aantal
   // blokken behouden — anders werd een 1-blok-tornooimatch bij herbewerken stil 3 delen en kon
   // een ploegwissel de match inconsistent maken met het tornooi.
-  if (m.tournamentId) { wiz.trnMode = true; wiz.tournamentId = m.tournamentId; wiz.numQuarters = m.numQuarters; }
+  if (m.tournamentId) { wiz.trnMode = true; wiz.tournamentId = m.tournamentId; wiz.numQuarters = m.numQuarters; wiz.tornooiUit = m.tornooiUit === true; }
   // Bewaar de bestaande kapitein (de eerste pool-entries volgen de volgorde van m.players)
   wiz.pool.forEach((pp, i) => { if (m.players[i] && m.players[i].id === m.captainId) wiz.captainPid = pp.pid; });
   // De bestaande opstelling terugzetten op het rooster. Wie na v0.34.0 bewaard werd, draagt zijn code
@@ -2248,7 +2248,7 @@ async function finishStep1Only(alGelezen) {
     quarters: [], currentQuarter: 0, quarterStatus: 'not_started', scoreUs: 0, scoreThem: 0, events: [],
     formation: '', players: [], absentPlayers: [], status: 'planned',
   }, common);
-  if (wiz.tournamentId) m.tournamentId = wiz.tournamentId;
+  if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; }
   syncTournamentStaff(m);
   if (m.tournamentId) currentTournament = tournamentById(m.tournamentId);
   // Blokken kunnen op stap 1 verlaagd zijn: dan valt het plan van de blokken die niet meer bestaan weg.

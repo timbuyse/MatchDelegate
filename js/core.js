@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.72'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.73'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -546,7 +546,9 @@ function ploegNaamVgl(a, b) {
 // Een TORNOOIWEDSTRIJD is neutraal terrein: er is geen thuisploeg, en de locatie van zo'n wedstrijd
 // is de locatie van het tornooi ("Sportpark Aalter"), dus zou alles als uitwedstrijd gelezen worden
 // en stond je eigen score overal tweede — een 3-1 winst las als "1-3". Eigen ploeg dus altijd eerst.
-function isAway(m) { return !!(m && !m.tournamentId && m.location && m.location.toLowerCase() !== 'thuis'); }
+// Een tornooiwedstrijd is standaard neutraal (eigen ploeg eerst). Sinds 01-12-2026 kan je er per wedstrijd "Uit" kiezen:
+// `tornooiUit: true`, optioneel veld; dan staat de tegenstander vooraan, zoals bij een uitwedstrijd.
+function isAway(m) { return !!(m && (m.tournamentId ? m.tornooiUit === true : (m.location && m.location.toLowerCase() !== 'thuis'))); }
 function matchTitle(m) {
   const own = esc(tName(m)) + (m.subteam ? ` (${esc(m.subteam)})` : ''), opp = esc(m.opponent || '');
   return isAway(m) ? `${opp} vs ${own}` : `${own} vs ${opp}`;

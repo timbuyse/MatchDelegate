@@ -1200,7 +1200,10 @@ async function deleteCurrentMatch() {
   }
   const kopieGemaakt = !!(cloudReady && fbdb && activeTeamId && isAdmin);
   const tid = activeTeamId, mid = m.id, opp = m.opponent || 'Wedstrijd';
-  await dbDel(m.id); match = null; closeModal(); go('home');
+  // Een wedstrijd uit een tornooi verwijderen brengt je terug naar dat tornooi, niet naar het ploegscherm (Tim, 01-12-2026).
+  const trnId = m.tournamentId;
+  await dbDel(m.id); match = null; closeModal();
+  if (trnId && tournamentById(trnId)) goTournament(trnId); else go('home');
   // Meteen terugdraaien kan: de kopie staat in de prullenmand (v3.0.6).
   if (kopieGemaakt) showToastActie(`"${opp}" verwijderd`, 'Ongedaan maken', () => wedstrijdTerugzetten(tid, mid));
 }

@@ -1417,7 +1417,8 @@ async function loadTournamentDetail() {
   // met twee kopjes waarvan één leeg leest als een defect.
   // Een GEANNULEERDE wedstrijd is niet gespeeld en zakt dus niet: die blijft op zijn uur staan, waar
   // je hem verwacht.
-  const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true, zonderLocatie: true })}${(canManage() && !gesloten) ? `<button class="btn btn-orgpale btn-sm" style="margin:-6px 0 10px;width:100%" onclick="cloneTournamentMatch('${m.id}','${t.id}')">${icI(IC.copy)} Kloon als nieuwe wedstrijd</button>` : ''}</div>`;
+  // De knop "Kloon als nieuwe wedstrijd" onder elke wedstrijd is weg (Tim, 01-12-2026); cloneTournamentMatch blijft bestaan.
+  const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true, zonderLocatie: true })}</div>`;
   const kop = (tekst, n) => `<div class="sec">${tekst} (${n})</div>`;
   const matchList = !matches.length
     ? kop('Wedstrijden', 0) + `<div class="empty" style="padding:20px 0"><div class="ei" style="font-size:36px">${IC.ball}</div><p>Nog geen wedstrijden.${canManage() && !noSquad && !gesloten ? ' Voeg er een toe!' : ''}</p></div>`
@@ -2444,6 +2445,7 @@ function trnSquadVoorPloeg(t, label) { return tournamentSquadMee(t).filter(s => 
 // Stap 1 van een tornooiwedstrijd: ploeg gewijzigd. Bij een nieuwe wedstrijd zit er nog niets
 // opgesteld; de pool wordt dan herbouwd uit de spelers van die ploeg. Bij herbewerken enkel het label
 // zetten — daar staat een selectie die je niet stil mag weggooien.
+function trnSetUit(uit, btn) { if (!wiz) return; wiz.tornooiUit = !!uit; document.querySelectorAll('#n-uit-tgl button').forEach(b => b.classList.remove('act')); if (btn) btn.classList.add('act'); }
 function trnWizSubteamChange() {
   const el = document.getElementById('n-subteam'); if (!el || !wiz) return;
   wiz.subteam = el.value;
@@ -2809,6 +2811,7 @@ async function cloneTournamentMatch(matchId, trnId) {
     responsible: src.responsible || t.responsible || '',
     pool, poolTeamId: t.teamId, formationIndex: fi, selPlace: null,
     subteam: src.subteam || '',
+    tornooiUit: src.tornooiUit === true,
   };
   // Basisspelers terugplaatsen op hun roosterplek, met dezelfde regel als overal (poolPlekTerug in
   // core.js). Hier stond een exacte match op x/y in de formatie, die sinds v0.34.0 nooit meer lukt:
@@ -2854,6 +2857,13 @@ function renderTrnMatchStep1() {
       const cur = subs.includes(wiz.subteam) ? wiz.subteam : subs[0];
       return `<div class="fg"><label>Ploeg</label><select id="n-subteam" onchange="trnWizSubteamChange()">${subs.map(s => `<option value="${esc(s)}" ${cur===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>`;
     })()}
+    ${/* THUIS OF UIT IN EEN TORNOOI (Tim, 01-12-2026). Standaard thuis (onze ploeg eerst); bij uit staat de tegenstander vooraan in de titel
+         en de score. Optioneel veld tornooiUit, zie isAway in core.js. */ ''}
+    <div class="fg"><label>Wij spelen</label>
+      <div class="tgl" id="n-uit-tgl">
+        <button type="button" class="${wiz.tornooiUit ? '' : 'act'}" onclick="trnSetUit(false,this)">${icI(IC.home)} Thuis</button>
+        <button type="button" class="${wiz.tornooiUit ? 'act' : ''}" onclick="trnSetUit(true,this)">${icI(IC.plane)} Uit</button>
+      </div></div>
     ${trnStandaardHint(t => t.matchType ? (t.matchType || '').replace('v', ' tegen ') : '')}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div class="fg"><label>Aantal blokken</label>

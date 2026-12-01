@@ -9,6 +9,16 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.73
+
+**Tornooien: thuis of uit, geen kloonknop in het overzicht, terug naar het tornooi.**
+
+- **Thuis of uit in een tornooiwedstrijd:** stap 1 van een tornooiwedstrijd heeft een keuze *Wij spelen: Thuis | Uit* (standaard thuis). Bij uit staat de tegenstander vooraan in de titel en de score, zoals bij een uitwedstrijd. Het is een optioneel veld `tornooiUit` op de wedstrijd; `isAway` in core.js leest het voor tornooiwedstrijden. Het wordt ook meegenomen bij herbewerken en klonen. Gewone wedstrijden zijn ongewijzigd.
+- **Tornooipagina:** de knop *Kloon als nieuwe wedstrijd* onder elke wedstrijd is weg. In het menu van de wedstrijd zelf blijft het klonen.
+- **Een wedstrijd uit een tornooi verwijderen** brengt je terug naar dat tornooi in plaats van naar het ploegscherm.
+
+---
+
 ## v3.0.72
 
 **Tornooipagina: geen adres bij de wedstrijden.** Bij een geplande wedstrijd stond het adres als lange tekst rechts op de kaart, en bij een gespeelde wedstrijd in de datumregel. Het tornooi heeft het adres al in zijn infokaart, dus de wedstrijdkaarten in een tornooi tonen het niet meer (`matchItemHtml`, optie `zonderLocatie`). De gewone wedstrijdlijsten blijven het adres tonen.
