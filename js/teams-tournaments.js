@@ -2679,7 +2679,9 @@ async function pasDuurToe(trnId) {
   render();
 }
 function renderTournamentNew() {
-  if (!trnWiz) return '<div class="content"><p>Geen wizard.</p></div>';
+  // Geen tornooiwizard meer (het tornooi is al opgeslagen, of de pagina is ververst) — bv. na de terugpijl naar dit scherm. Dat gaf een
+  // doodlopende pagina "Geen wizard." (Tim, 01-12-2026); nu gaan we terug naar de lijst met tornooien (zonder een extra stap in de geschiedenis).
+  if (!trnWiz) { setTimeout(() => { if (view === 'tournamentNew' && !trnWiz) go('tournaments', null, true); }, 0); return '<div class="content"></div>'; }
   const titles = { 1: 'Info', 2: 'Selectie' };
   const pills = [1, 2].map(n => `<div class="step-pill ${trnWiz.step===n?'on':trnWiz.step>n?'done':''}"></div>`).join('');
   const body = trnWiz.step === 1 ? renderTrnStep1() : renderTrnStep2();

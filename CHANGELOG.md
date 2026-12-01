@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.78
+
+**Terugpijl naar een tornooiwizard die er niet meer is.** Het scherm van de tornooiwizard bleef in de geschiedenis staan nadat het tornooi was opgeslagen. De terugpijl of de terugknop leidde dan naar een lege pagina met de tekst "Geen wizard." Nu gaat de app in dat geval meteen naar de lijst met tornooien, zonder een extra stap in de geschiedenis.
+
+---
+
 ## v3.0.77
 
 **Onderlinge wedstrijd: de stand van de andere ploeg overnemen.** Staat in het venster *Uitslag ingeven* van een onderlinge tornooiwedstrijd (`onderlingId`) en is de wedstrijd van de andere ploeg al afgesloten met een uitslag, dan toont het venster een knop *Stand van <ploeg> overnemen: 3–1*. Die vult de twee velden in, omgekeerd (wat de andere ploeg tegen kreeg, scoorden wij); opslaan doe je zelf. Geen knop zonder koppeling, als de andere wedstrijd nog niet afgesloten is, of bij een forfait. Het vinkje *Speelminuten volgens het plan bewaren* bestond al en vraagt een plan (opstelling per deel).
