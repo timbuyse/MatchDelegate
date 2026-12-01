@@ -503,6 +503,10 @@ function wizStep2() {
         <p style="margin:0">Bij geselecteerde spelers verschijnt een <b>kapiteinsicoontje</b> — tik erop om de kapitein aan te duiden.</p>
       </div>
     </details>
+    ${/* DE STANDAARDSELECTIE (Tim, 01-12-2026): bij een tornooi met twee ploegen en een nieuwe wedstrijd staat de selectie van die ploeg klaar
+         zoals ze bij het tornooi is ingegeven; dat zeggen we erbij, met de mogelijkheid ze voor deze wedstrijd aan te passen. */ ''}
+    ${(wiz.trnMode && !wiz.editId && wiz.subteam && typeof trnAndereLabel === 'function' && trnAndereLabel())
+      ? `<div class="nudge" style="margin-bottom:10px">${icI(IC.players)} Dit is de <b>standaardselectie voor ${esc(wiz.subteam)}</b>, zoals ze bij het tornooi staat. Je kan ze voor deze wedstrijd nog aanpassen.</div>` : ''}
     <div class="sec">${esc(team ? team.name : 'Ploeg')}</div>
     <div class="card">${own.length ? selRowHead('Speler · voorkeurspositie', true) + own.map(selRow).join('') : `<p style="color:var(--txt2);font-size:14px">${rosterEmptyText('Deze ploeg heeft nog geen spelers. Voeg ze toe via ' + icI(IC.players) + ' Ploegen.')}</p>`}</div>
     ${guests.length ? `<div class="sec">Gastspelers</div><div class="card">${selRowHead('Speler · van welke ploeg', true)}${guests.map(selRow).join('')}</div>` : ''}
@@ -514,7 +518,7 @@ function wizStep2() {
     ${/* Tornooi met twee ploegen: wie voor de andere ploeg bedoeld is, staat niet in deze lijst, maar
          kan er altijd bij (een invaller). Het blijft dezelfde dagselectie, dus geen gastspeler. */ ''}
     ${(wiz.trnMode && typeof trnAnderePloegSpelers === 'function' && trnAnderePloegSpelers().length)
-      ? `<button class="btn btn-orgpale" style="margin-bottom:8px" onclick="trnAnderePloegModal()">+ Speler van de andere ploeg</button>` : ''}
+      ? `<button class="btn btn-orgpale" style="margin-bottom:8px" onclick="trnAnderePloegModal()">+ Speler van ${esc(trnAndereLabel() || 'de andere ploeg')}</button>` : ''}
     ${wiz.noGuests ? '' : (() => {
       // Sinds v1.17.0 tellen ook de ZUSTERPLOEGEN van de eigen club mee: wie maar één ploeg beheert
       // had deze knop nooit, terwijl net daar de nood zit (U11 leent een speler van U10). Die lijst

@@ -9,6 +9,15 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.75
+
+**Selectie van een tornooiwedstrijd: duidelijker.**
+
+- Bij een nieuwe tornooiwedstrijd van een tornooi met twee ploegen staat bovenaan de selectie: *Dit is de standaardselectie voor Groen, zoals ze bij het tornooi staat. Je kan ze voor deze wedstrijd nog aanpassen.* Bij het herbewerken van een wedstrijd staat dat vakje er niet.
+- De twee bijna gelijke knoppen zijn te onderscheiden: **+ Speler van Zwart** (de andere ploeg van het tornooi, met het echte label; voorheen "+ Speler van de andere ploeg") en **+ Speler van andere ploeg** (een andere ploeg van de club).
+
+---
+
 ## v3.0.74
 
 **Tornooi met twee ploegen: de geplande wedstrijden volgen een gewijzigde indeling.** Wijzig je achteraf bij een tornooi wie bij welke ploeg hoort (of wie meegaat), dan vraagt de app na het opslaan *Ook de geplande wedstrijden?*, met per ploeg het aantal geplande wedstrijden en wie erbij of eruit gaat. Bij *Ja* verdwijnt een speler die eruit gaat uit die wedstrijd (ook uit het plan per deel, en als kapitein) en komt een speler die erbij komt op de bank van de wedstrijd van zijn nieuwe ploeg. Een lopende of gespeelde wedstrijd blijft ongewijzigd. Is ook de standaardduur gewijzigd, dan volgt die vraag daarna (`trnSelectieVerschil`, `vraagSelectieToepassen`, `pasSelectieToe` in teams-tournaments.js).

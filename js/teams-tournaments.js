@@ -2440,6 +2440,12 @@ function setTrnSel(pid, val) {
 function setTrnPloeg(pid, val) { const p = trnWiz.pool.find(x => x.pid === pid); if (p) { p.ploeg = (p.ploeg === val) ? '' : val; render(); } }
 // Zit deze speler van de dagselectie in de ploeg met dit label? Leeg label (geen twee ploegen, of nog
 // niet gekozen) of een speler zonder ploeg = ja: "voor beide" is de standaard.
+// Het label van de ANDERE ploeg bij een tornooi met twee ploegen (leeg als er geen twee zijn): voor de knop "+ Speler van Groen".
+function trnAndereLabel() {
+  const t = (typeof wiz !== 'undefined' && wiz && wiz.tournamentId) ? tournamentById(wiz.tournamentId) : null;
+  const subs = (t && t.subteams) || [];
+  return subs.length === 2 ? (subs.find(x => x !== wiz.subteam) || '') : '';
+}
 function trnSpelerInPloeg(s, label) { return !label || !s.ploeg || s.ploeg === label; }
 function trnSquadVoorPloeg(t, label) { return tournamentSquadMee(t).filter(s => trnSpelerInPloeg(s, label)); }
 // Stap 1 van een tornooiwedstrijd: ploeg gewijzigd. Bij een nieuwe wedstrijd zit er nog niets
