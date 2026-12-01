@@ -50,9 +50,10 @@
     /* Het huisje rechts in de kopbalk (zie zetThuisKnop in views-account.js). Vlak, zonder vulkleur:
        het is een uitweg, geen hoofdknop, en naast een oranje knop als .hdr-btn mag het niet om
        aandacht vechten. flex-shrink:0 zodat een lange titel het niet platduwt. */
-    .hdr-thuis{background:none;border:none;color:#fff;cursor:pointer;padding:4px;line-height:0;flex-shrink:0;opacity:.85}
-    .hdr-thuis:hover{opacity:1}
-    .hdr-thuis svg{width:24px;height:24px;display:block}
+    /* Het huisje op de andere schermen is dezelfde knop als op de homepage: donker rondje, blauw randje en blauw lijn-icoon. */
+    .hdr-thuis{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(59,130,246,.6);color:#3b82f6;cursor:pointer;padding:0;line-height:0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
+    .hdr-thuis:hover{background:rgba(0,0,0,.5)}
+    .hdr-thuis svg{width:17px;height:17px;display:block}
     .hdr-logo{width:30px;height:30px;border-radius:7px;flex-shrink:0}
     .hdr-home{justify-content:center;padding:14px 14px}
     .hdr-fulllogo{height:44px;width:auto}
@@ -799,11 +800,13 @@
     /* RONDE ICOONKNOPJES IN DE KOPBALK (Tim, 30-11-2026, variant 1): Ploeg wisselen, App-beheer (kroontje), Beheer/Kijken en Instellingen
        zijn allemaal een cirkel van 30 px met een icoon, zodat de ploegnaam er bij een eigenaar weer naast past. */
     .hdr-knop{position:relative;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;padding:0;border:1px solid transparent;color:#fff;background:none;font-size:15px;line-height:1;user-select:none;z-index:2}
-    .hdr-knop.wissel{background:var(--org)}
-    .hdr-knop.beheer{background:var(--grn)}
-    .hdr-knop.kijk{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45)}
+    /* ALLE KNOPPEN IN DE KOPBALK ALS HET KROONTJE (Tim, 01-12-2026: "een kleur, enkel lijnen"): een donkere, doorzichtige
+       ronde knop met een dun randje en een icoon in lijnen, beide in één kleur per rol. Geen gevulde gekleurde bolletjes meer. */
+    .hdr-knop.wissel{background:rgba(0,0,0,.35);color:#3b82f6;border-color:rgba(59,130,246,.6)}
+    .hdr-knop.beheer{background:rgba(0,0,0,.35);color:#86efac;border-color:rgba(134,239,172,.55)}
+    .hdr-knop.kijk{background:rgba(0,0,0,.35);color:#e5e7eb;border-color:rgba(229,231,235,.45)}
     .hdr-knop.kroon{background:rgba(0,0,0,.35);color:#f7c948;border-color:rgba(247,201,72,.55)}
-    .hdr-knop.tandwiel{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35)}
+    .hdr-knop.tandwiel{background:rgba(0,0,0,.35);color:#e5e7eb;border-color:rgba(229,231,235,.45)}
     .hdr-knop .req-badge{position:absolute;top:-5px;right:-5px;margin:0}
     .viewer-banner{background:#eef4ff;border:1px solid #c7dafc;color:#1d4ed8;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;text-align:center;margin-bottom:12px}
     /* Auth / team-select schermen */
@@ -1081,6 +1084,16 @@
     .toast,#undo-toast{max-width:calc(88vw / var(--zoom))}
     .toast-actie{width:calc(100vw / var(--zoom) - 32px)}
     .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 284px))}
+    /* DE KOPBALK OP ELK ANDER SCHERM IS EVEN GROOT ALS OP DE HOMEPAGE (Tim, 01-12-2026: "de hoofding is groter op de homepage,
+       zet die op de andere pagina's even groot, de knoppen bovenaan worden dan ook groter"). Enkel de kopbalk krijgt de schaal
+       van de homepage (--hz: 1.1 op gsm en tablet, 1.15 op laptop, gelijk aan --zoom daar), de rest van het scherm blijft op 100%.
+       `zoom` op het element schaalt zijn tekst, knoppen en hoogte mee; de breedte vult nog altijd het scherm, en op laptop
+       begrenst 568 px / --hz de kopbalk tot de oude kolombreedte. */
+    :root{--hz:1.1}
+    html:not([data-view="teamselect"]) :is(.hdr,.ts-hdr){zoom:var(--hz);width:min(calc(100% - 28px),calc(568px / var(--hz)))}
+    @media (min-width:1000px){
+      :root{--hz:1.15}
+    }
     @media (min-width:1000px){
       html[data-view="teamselect"]{--zoom:1.15}
       html[data-view="teamselect"] :is(.content,.steps){max-width:calc(600px / var(--zoom))}

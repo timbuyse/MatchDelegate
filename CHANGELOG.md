@@ -9,6 +9,16 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.65
+
+**Kopbalk: even groot op elk scherm, en knoppen in lijnen.**
+
+- De kopbalk (titel, knoppen, hoogte) heeft op elk scherm de schaal van de homepage: 10% groter op gsm en tablet, 15% op laptop. De rest van het scherm blijft op 100% (`--hz` in `index.html`, enkel op schermen buiten de homepage).
+- De knoppen in de kopbalk zijn allemaal een donkere, doorzichtige ronde knop met een dun randje en een lijn-icoon, in één kleur per rol, zoals het kroontje al was: huisje en ploegwissel blauw (`#3b82f6`), beheer groen, tandwiel en kijker grijs, kroontje goud. Het huisje op de andere schermen is dezelfde knop als op de homepage (voorheen een kaal wit icoon). Geen gevulde gekleurde bolletjes meer.
+- Het slotje in het wedstrijdverslag en de knop *Wie speelt* in het live-scherm zijn nog kale iconen.
+
+---
+
 ## v3.0.64
 
 **Homepage (ploegkeuze): twee teksten.** Onder de kaart *Vandaag in mijn club* staat nu "Clubwedstrijden bekijken" in plaats van "Alles van vandaag bekijken" (zonder club: "Wedstrijden van mijn ploegen bekijken"). Bij *Mijn spelers* staat enkel nog de spelersnaam; het ondertitelregeltje "Carrière bekijken" is weg.
