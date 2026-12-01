@@ -7611,7 +7611,7 @@ function matchItemHtml(m, opties) {
       ${/* De SOORT wedstrijd hoort hier bij: op een kaartje zag je wel "Gepland" en "5v5", maar niet
            of het om competitie, beker of een oefenmatch ging — net wat bepaalt hoe zwaar ze weegt.
            Vrije tekst, dus we tonen wat er staat (ook een eigen soort via "Andere…"); leeg = niets. */ ''}
-      ${statusWeg ? '' : badge}${verborgenBadge}${forfaitVan(m) ? `<span class="badge badge-forfait">${icI(IC.warn)} Forfait: ${esc(forfaitNaam(m))}</span>` : ''}${m.competition ? `<span class="badge badge-kind">${esc(m.competition)}</span>` : ''}${vormChip}
+      ${statusWeg ? '' : badge}${verborgenBadge}${forfaitVan(m) ? `<span class="badge badge-forfait">${icI(IC.warn)} Forfait: ${esc(forfaitNaam(m))}</span>` : ''}${(m.competition && !(opties && opties.zonderSoort === true)) ? `<span class="badge badge-kind">${esc(m.competition)}</span>` : ''}${vormChip}
     </div>${right}</div>`;
 }
 // HOME = dashboard: tegels + komende wedstrijd (filterbaar per ploeg) + recent.

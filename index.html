@@ -521,6 +521,14 @@
     /* Divider */
     hr{border:none;border-top:2px solid var(--bdr);margin:14px 0}
     .danger{border-top:2px solid var(--rdp);padding-top:14px;margin-top:14px}
+    /* Gevaarlijke knop zonder vlak (Tim, 01-12-2026, tornooipagina): rode tekst en een dun rood randje, niet een roze blok. */
+    .btn-uitlijn-rood{width:100%;background:none;border:1px solid #f3a3a3;color:var(--rd)}
+    body.dark .btn-uitlijn-rood{border-color:rgba(248,113,113,.55);color:#fca5a5}
+    /* De selectie op de tornooipagina klapt in (een lijst van tientallen namen); de pijl draait mee. */
+    .trn-sel>summary{list-style:none;cursor:pointer}
+    .trn-sel>summary::-webkit-details-marker{display:none}
+    .trn-sel .tsel-pijl{display:inline-block;margin-left:8px;color:var(--txt2);transition:transform .15s}
+    .trn-sel[open] .tsel-pijl{transform:rotate(90deg)}
     /* Zelfde vorm als .danger, maar neutraal: scheidt de afsluitknoppen van wat erboven staat
        zonder ze als gevaarlijk te tekenen (Tim, 25-08-2026). */
     .afsluitzone{border-top:2px solid var(--bdr);padding-top:14px;margin-top:14px}

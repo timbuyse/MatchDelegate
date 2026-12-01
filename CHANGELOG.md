@@ -9,6 +9,19 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.70
+
+**Tornooipagina opgeruimd.**
+
+- **Selectie ingeklapt:** één regel "Selectie · 11 spelers · 8v8 ›"; tik erop voor de namen (geselecteerd, niet geselecteerd, niet beschikbaar). De pagina is zo'n 190 px korter.
+- **Kopbalk:** het potlood om te bewerken is een ronde grijze lijnknop, zoals de andere knoppen in de kopbalk (voorheen een gevuld blauw vierkant).
+- **Wedstrijdkaarten:** de chips *Tornooi* en *Gespeeld* zijn weg (`matchItemHtml` kreeg de optie `zonderSoort`; `zonderStatus` bestond al). Live, geannuleerd en niet afgesloten blijven zichtbaar; het onderscheid tussen te spelen en gespeeld zit in de twee koppen van de lijst.
+- **Knoppen onderaan:** *Tornooi heropenen* is grijs; *Tornooi verwijderen* een dun rood randje met rode tekst in plaats van een roze vlak.
+- **Tornooiplan downloaden** staat niet meer bij een afgesloten tornooi (daar heb je het tornooiverslag).
+- **Tornooiverslag-knop** staat nu boven de kaart *Speeltijd over het tornooi*.
+
+---
+
 ## v3.0.69
 
 **Donkere modus: tabbalk van het livescherm.** De tabbalk onderaan het livescherm (Wedstrijd, Opstelling, Verloop) had een vaste witte achtergrond zonder donkere tegenhanger, dus bleef hij in de donkere modus wit onder een donker scherm. Nu gebruikt hij de kaartkleur.

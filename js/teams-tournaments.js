@@ -1311,7 +1311,7 @@ function renderTournament() {
   // guards in go() voor importvv en importpsd.
   if (!trnZichtbaar(t)) return trnNotFound('Tornooi');
   setTimeout(loadTournamentDetail, 0);
-  const editBtn = canManage() ? `<button class="hdr-btn" onclick="editTournament('${t.id}')">${icI(IC.edit)}</button>` : '';
+  const editBtn = canManage() ? `<button class="hdr-knop tandwiel" title="Tornooi bewerken" aria-label="Tornooi bewerken" onclick="editTournament('${t.id}')">${icI(IC.edit)}</button>` : '';
   return `<div class="hdr"><button class="back" onclick="terug('tournaments')">‹</button><h1>${icI(IC.medal)} ${esc(t.name)}</h1>${editBtn}</div>
   <div class="content" id="trn-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
 }
@@ -1403,10 +1403,10 @@ async function loadTournamentDetail() {
   // HET TORNOOIPLAN OP PAPIER (Tim, 01-09-2026): alle wedstrijdplannen achter elkaar plus de speeltijd
   // van de hele dag. Boven "Wedstrijd toevoegen", waar Tim het vroeg. Enkel zinvol met wedstrijden, en
   // enkel voor wie de ploeg bijhoudt — het is het blad voor de bank, niet iets voor een kijker.
-  const planPdfBtn = (matches.length && canManage())
+  const planPdfBtn = (matches.length && canManage() && !gesloten)   // niet meer bij een afgesloten tornooi (Tim, 01-12-2026): dan heb je het tornooiverslag
     ? `<button class="btn btn-pale" style="margin-bottom:12px" onclick="exportTornooiplanPDF('${t.id}')">${icI(IC.download)} Tornooiplan downloaden (PDF)</button>` : '';
   const closeBtn = !canManage() ? '' : (gesloten
-    ? `<button class="btn btn-orgpale" style="margin-top:12px;width:100%" onclick="reopenTournament('${t.id}')">${icI(IC.undo)} Tornooi heropenen</button>`
+    ? `<button class="btn btn-pale" style="margin-top:12px;width:100%" onclick="reopenTournament('${t.id}')">${icI(IC.undo)} Tornooi heropenen</button>`
     : `<button class="btn btn-pale" style="margin-top:12px;width:100%" onclick="closeTournamentConfirm('${t.id}')">${icI(IC.done)} Tornooi afsluiten</button>`);
   // Dagoverzicht: pas zinvol zodra er één wedstrijd afgewerkt is. Ook voor kijkers zichtbaar.
   const reportBtn = done.length ? `<button class="btn btn-green" style="margin-bottom:12px" onclick="goTournamentReport('${t.id}')">${icI(IC.clipboard)} Tornooiverslag</button>` : '';
@@ -1417,7 +1417,7 @@ async function loadTournamentDetail() {
   // met twee kopjes waarvan één leeg leest als een defect.
   // Een GEANNULEERDE wedstrijd is niet gespeeld en zakt dus niet: die blijft op zijn uur staan, waar
   // je hem verwacht.
-  const rij = m => `<div>${matchItemHtml(m)}${(canManage() && !gesloten) ? `<button class="btn btn-orgpale btn-sm" style="margin:-6px 0 10px;width:100%" onclick="cloneTournamentMatch('${m.id}','${t.id}')">${icI(IC.copy)} Kloon als nieuwe wedstrijd</button>` : ''}</div>`;
+  const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true })}${(canManage() && !gesloten) ? `<button class="btn btn-orgpale btn-sm" style="margin:-6px 0 10px;width:100%" onclick="cloneTournamentMatch('${m.id}','${t.id}')">${icI(IC.copy)} Kloon als nieuwe wedstrijd</button>` : ''}</div>`;
   const kop = (tekst, n) => `<div class="sec">${tekst} (${n})</div>`;
   const matchList = !matches.length
     ? kop('Wedstrijden', 0) + `<div class="empty" style="padding:20px 0"><div class="ei" style="font-size:36px">${IC.ball}</div><p>Nog geen wedstrijden.${canManage() && !noSquad && !gesloten ? ' Voeg er een toe!' : ''}</p></div>`
@@ -1427,20 +1427,21 @@ async function loadTournamentDetail() {
   el.innerHTML = `
     ${conceptBanner}
     ${closedBanner}
-    <div class="card">${infoRows}${squadRow}${squadBlock}</div>
+    <div class="card">${infoRows}${squadBlock ? `<details class="trn-sel">${squadRow.replace('</span></div>', '<span class="tsel-pijl">›</span></span></div>').replace('<div class="stat-row">', '<summary class="stat-row">').replace(/<\/div>$/, '</summary>')}${squadBlock}</details>` : squadRow}</div>
     ${squadWarning}
     ${statsHtml}
+    ${/* De knop Tornooiverslag staat BOVEN de kaart "Speeltijd over het tornooi" (Tim, 01-12-2026). */ ''}
+    ${reportBtn}
     ${/* Volgt dezelfde publiek/privé-keuze als de sectie Speelminuten in het wedstrijdverslag: een
          tabel met de speeltijd van elke speler over de hele dag is precies waar die schakelaar over
          gaat. Zie statSectionVisible in stats-settings.js. */ ''}
     ${(typeof statSectionVisible !== 'function' || statSectionVisible('minutes')) ? trnPlanHtml(matches) : ''}
-    ${reportBtn}
     ${planPdfBtn}
     ${newMatchBtn}
     ${matchList}
     ${closeBtn}
     ${conceptBtn}
-    ${canManage() ? `<div class="danger"><button class="btn btn-red" onclick="deleteTournamentConfirm('${t.id}')">${icI(IC.trash)} Tornooi verwijderen</button></div>` : ''}`;
+    ${canManage() ? `<div class="danger"><button class="btn btn-sm btn-uitlijn-rood" onclick="deleteTournamentConfirm('${t.id}')">${icI(IC.trash)} Tornooi verwijderen</button></div>` : ''}`;
 }
 
 // ===================== TORNOOIVERSLAG (DAGOVERZICHT) =====================
