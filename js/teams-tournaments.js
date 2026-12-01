@@ -1417,7 +1417,7 @@ async function loadTournamentDetail() {
   // met twee kopjes waarvan één leeg leest als een defect.
   // Een GEANNULEERDE wedstrijd is niet gespeeld en zakt dus niet: die blijft op zijn uur staan, waar
   // je hem verwacht.
-  const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true })}${(canManage() && !gesloten) ? `<button class="btn btn-orgpale btn-sm" style="margin:-6px 0 10px;width:100%" onclick="cloneTournamentMatch('${m.id}','${t.id}')">${icI(IC.copy)} Kloon als nieuwe wedstrijd</button>` : ''}</div>`;
+  const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true, zonderLocatie: true })}${(canManage() && !gesloten) ? `<button class="btn btn-orgpale btn-sm" style="margin:-6px 0 10px;width:100%" onclick="cloneTournamentMatch('${m.id}','${t.id}')">${icI(IC.copy)} Kloon als nieuwe wedstrijd</button>` : ''}</div>`;
   const kop = (tekst, n) => `<div class="sec">${tekst} (${n})</div>`;
   const matchList = !matches.length
     ? kop('Wedstrijden', 0) + `<div class="empty" style="padding:20px 0"><div class="ei" style="font-size:36px">${IC.ball}</div><p>Nog geen wedstrijden.${canManage() && !noSquad && !gesloten ? ' Voeg er een toe!' : ''}</p></div>`

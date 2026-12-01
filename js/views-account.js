@@ -7555,8 +7555,11 @@ function matchItemHtml(m, opties) {
   // wedstrijd is er nog geen uitslag om te kleuren, en zou de score bij elk doelpunt van kleur
   // wisselen. Geen kleur = geen style-attribuut, zodat mi-score gewoon het thema blijft volgen.
   const uitslagKleur = st === 'done' ? resultaatKleur(m) : '';
+  // Op de tornooipagina (opties.zonderLocatie) staat het adres niet bij elke wedstrijd: het tornooi heeft het al in zijn infokaart,
+  // en bij een geplande wedstrijd stond het als lange tekst rechts (Tim, 01-12-2026).
+  const toonLoc = !(opties && opties.zonderLocatie === true);
   const right = zonderScore
-    ? `<div style="text-align:right;font-size:13px;color:var(--txt2);font-weight:600">${m.location || ''}</div>`
+    ? (toonLoc ? `<div style="text-align:right;font-size:13px;color:var(--txt2);font-weight:600">${m.location || ''}</div>` : '')
     : `<div style="text-align:right"><div class="mi-score"${uitslagKleur ? ` style="color:${uitslagKleur}"` : ''}>${scoreTxt(m)}</div>${toonShootout(m) ? `<div style="font-size:11px;color:var(--txt2);font-weight:700;white-space:nowrap">pen. ${esc(shootoutTxt(m))}</div>` : ''}</div>`;
   const sdata = `${m.opponent||''} ${m.teamName||''} ${m.subteam||''} ${m.location||''} ${m.competition||''} ${matchWhen(m)}`.toLowerCase();
   const ownLabel = esc(tName(m)) + (m.subteam ? ` (${esc(m.subteam)})` : '');
@@ -7607,7 +7610,7 @@ function matchItemHtml(m, opties) {
   return `<div class="match-item ${border}" data-s="${esc(sdata)}" ${klik(target)} style="${cursor}">
     <div class="mi-info">
       <div class="mi-opp">${esc(m.opponent)}</div>
-      <div class="mi-date">${m.teamName?'<b>'+esc(m.teamName)+(m.subteam?' ('+esc(m.subteam)+')':'')+'</b> · ':''}${matchWhen(m)}${!zonderScore&&m.location?' · '+esc(m.location):''}${af&&m.cancelReason?' · '+esc(m.cancelReason):''}</div>
+      <div class="mi-date">${m.teamName?'<b>'+esc(m.teamName)+(m.subteam?' ('+esc(m.subteam)+')':'')+'</b> · ':''}${matchWhen(m)}${!zonderScore&&m.location&&toonLoc?' · '+esc(m.location):''}${af&&m.cancelReason?' · '+esc(m.cancelReason):''}</div>
       ${/* De SOORT wedstrijd hoort hier bij: op een kaartje zag je wel "Gepland" en "5v5", maar niet
            of het om competitie, beker of een oefenmatch ging — net wat bepaalt hoe zwaar ze weegt.
            Vrije tekst, dus we tonen wat er staat (ook een eigen soort via "Andere…"); leeg = niets. */ ''}
