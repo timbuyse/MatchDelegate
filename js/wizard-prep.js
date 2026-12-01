@@ -3479,6 +3479,25 @@ let qrScorers = {};
 let qrPlanMin = false;
 let qrForfait = "";   // forfait in het venster Uitslag ingeven: "" (geen), "us" (wij) of "them" (de tegenstander), zie forfaitVan in core.js
 function modalQuickResult() {
+  _modalQuickResultBasis();
+  if (match && match.onderlingId) qrOnderlingHint();
+}
+// Haalt de andere wedstrijd van een onderlinge tornooiwedstrijd op en toont, als die al een uitslag heeft, een knop om haar stand
+// (omgekeerd: wat zij tegen kreeg, is wat wij scoorden) in te vullen. Er wordt niets bewaard tot je op Opslaan tikt.
+async function qrOnderlingHint() {
+  const m = match; if (!m || !m.onderlingId) return;
+  let o = null; try { o = await dbGet(m.onderlingId); } catch (e) { o = null; }
+  const doel = document.getElementById('qr-onderling');
+  if (!o || !doel || o.status !== 'done' || geenUitslag(o) || forfaitVan(o)) return;
+  const ons = o.scoreThem || 0, hen = o.scoreUs || 0;
+  doel.innerHTML = `<button type="button" class="btn btn-orgpale" style="margin-bottom:14px" onclick="qrNeemOnderlingOver(${ons},${hen})">${icI(IC.copy)} Stand van ${esc(o.subteam || 'de andere ploeg')} overnemen: ${ons}–${hen}</button>`;
+}
+function qrNeemOnderlingOver(ons, hen) {
+  const a = document.getElementById('qr-us'), b = document.getElementById('qr-them');
+  if (a) a.value = ons; if (b) b.value = hen;
+  if (typeof qrKnopBij === 'function') qrKnopBij();
+}
+function _modalQuickResultBasis() {
   const m = match; qrScorers = {}; qrPlanMin = false; qrForfait = forfaitVan(m) || "";
   // GESPEELD ZONDER UITSLAG (Tim, 24-08-2026). Bij een vriendschappelijke noteert niemand de score,
   // en dan bleef de wedstrijd voor eeuwig als "niet afgesloten" gevlagd. Hier kan je ze afsluiten
@@ -3540,6 +3559,8 @@ function modalQuickResult() {
   const qrStreep = `<div style="font-size:22px;font-weight:800;padding-bottom:12px">–</div>`;
   openModal(`<h3>${icI(IC.bolt)} Uitslag ingeven</h3>
     <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:14px">Voor een wedstrijd die al gespeeld is. Vul de eindstand in.</p>
+    ${/* ONDERLINGE WEDSTRIJD (Tim, 01-12-2026): is de wedstrijd van de andere ploeg al afgesloten, dan kan je haar stand (omgekeerd) overnemen. */ ''}
+    <div id="qr-onderling"></div>
     <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin-bottom:14px">
       ${/* LEEG, NIET 0 (Tim, 24-08-2026). Met een 0 vooringevuld kan je met twee tikken een 0-0
            opslaan die je nooit bedoeld hebt — en 0-0 is een echte uitslag. Nu moet je ze zelf

@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.77
+
+**Onderlinge wedstrijd: de stand van de andere ploeg overnemen.** Staat in het venster *Uitslag ingeven* van een onderlinge tornooiwedstrijd (`onderlingId`) en is de wedstrijd van de andere ploeg al afgesloten met een uitslag, dan toont het venster een knop *Stand van <ploeg> overnemen: 3–1*. Die vult de twee velden in, omgekeerd (wat de andere ploeg tegen kreeg, scoorden wij); opslaan doe je zelf. Geen knop zonder koppeling, als de andere wedstrijd nog niet afgesloten is, of bij een forfait. Het vinkje *Speelminuten volgens het plan bewaren* bestond al en vraagt een plan (opstelling per deel).
+
+---
+
 ## v3.0.76
 
 **Onderlinge tornooiwedstrijd (Groen tegen Zwart).** In stap 1 van een nieuwe tornooiwedstrijd met twee ploegen staat het vinkje *Tegen onze andere ploeg*. De tegenstander wordt dan "U11IP Zwart" (vast, en hij volgt een gewisselde ploeg), en bij het opslaan maakt de app **ook de wedstrijd van de andere ploeg** aan: zelfde datum, uur, formaat en duur, de eerste ploeg als tegenstander, omgekeerd thuis/uit, de standaardselectie van die ploeg op de bank en nog geen opstelling (`maakOnderlingeSpiegel` in teams-tournaments.js). De twee wedstrijden verwijzen naar elkaar (`onderlingId`, optioneel veld). Het vinkje staat er niet bij het herbewerken. De score wordt nog niet gespiegeld: ze blijven twee losse wedstrijden.
