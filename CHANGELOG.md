@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.86 — Homepage: pijltjes ook op twee ploegkaartjes naast elkaar
+
+- Ook op de kaartjes in twee kolommen staat nu het rondje met het pijltje. De rol wordt afgekapt als hij niet past (op een smalle telefoon "Ploegbehe…").
+
 ## v3.0.85 — Homepage: pijltje in het midden van het rondje
 
 - Het pijltje in het cirkeltje op de kaartjes is nu een getekend pijltje en staat precies in het midden (het teken "›" zat te laag).
