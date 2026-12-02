@@ -52,8 +52,8 @@
     /* Het huisje rechts in de kopbalk (zie zetThuisKnop in views-account.js). Vlak, zonder vulkleur:
        het is een uitweg, geen hoofdknop, en naast een oranje knop als .hdr-btn mag het niet om
        aandacht vechten. flex-shrink:0 zodat een lange titel het niet platduwt. */
-    /* Het huisje op de andere schermen is dezelfde knop als op de homepage: donker rondje, blauw randje en blauw lijn-icoon. */
-    .hdr-thuis{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(59,130,246,.6);color:#3b82f6;cursor:pointer;padding:0;line-height:0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
+    /* Het huisje op de andere schermen is dezelfde knop als op de homepage: donker rondje, wit randje en wit lijn-icoon, zoals het tandwiel. */
+    .hdr-thuis{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.35);border:1px solid rgba(229,231,235,.45);color:#e5e7eb;cursor:pointer;padding:0;line-height:0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
     .hdr-thuis:hover{background:rgba(0,0,0,.5)}
     .hdr-thuis svg{width:17px;height:17px;display:block}
     .hdr-logo{width:30px;height:30px;border-radius:7px;flex-shrink:0}
@@ -584,7 +584,7 @@
     .searchbar input{width:100%;padding:11px;border:2px solid var(--bdr);border-radius:10px;font-size:15px;background:var(--card);color:var(--txt);-webkit-appearance:none;margin-bottom:10px}
     /* Home dashboard-tegels */
     .home-tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:8px}
-    .tile{background:var(--card);border:none;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:11px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--txt);border-bottom:3px solid #475569}
+    .tile{background:var(--card);border:none;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:11px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--txt);border-bottom:3px solid var(--grn)}
     .tile:active{transform:scale(.96)}
     .tile .ti{font-size:24px;line-height:1}
     .ti svg{width:1em;height:1em;display:block;margin:0 auto}
@@ -818,7 +818,7 @@
     .hdr-knop{position:relative;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;padding:0;border:1px solid transparent;color:#fff;background:none;font-size:15px;line-height:1;user-select:none;z-index:2}
     /* ALLE KNOPPEN IN DE KOPBALK ALS HET KROONTJE (Tim, 01-12-2026: "een kleur, enkel lijnen"): een donkere, doorzichtige
        ronde knop met een dun randje en een icoon in lijnen, beide in één kleur per rol. Geen gevulde gekleurde bolletjes meer. */
-    .hdr-knop.wissel{background:rgba(0,0,0,.35);color:#3b82f6;border-color:rgba(59,130,246,.6)}
+    .hdr-knop.wissel{background:rgba(0,0,0,.35);color:#e5e7eb;border-color:rgba(229,231,235,.45)}   /* wit, zoals het tandwiel (Tim, 02-12-2026) */
     .hdr-knop.beheer{background:rgba(0,0,0,.35);color:#86efac;border-color:rgba(134,239,172,.55)}
     .hdr-knop.kijk{background:rgba(0,0,0,.35);color:#e5e7eb;border-color:rgba(229,231,235,.45)}
     .hdr-knop.kroon{background:rgba(0,0,0,.35);color:#f7c948;border-color:rgba(247,201,72,.55)}
@@ -996,9 +996,10 @@
     .ts-grid2 .ts-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
     /* Een KADER per club (Tim, 29-11-2026): clubbalk, Vandaag, Mijn ploegen en Mijn spelers van één club samen, zodat een tweede
        club er duidelijk apart onder staat. Enkel een dunne rand en een heel lichte tint, zodat de kaartjes erin blijven opvallen. */
-    .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 12px;background:rgba(127,127,127,.07)}
+    .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 12px;background:var(--card)}
     /* Bij één club geen vlak, wel dezelfde indeling en ruimte (Tim, 29-11-2026). */
     .ts-club-kader.enkel{background:var(--card);border:1px solid var(--bdr);padding:2px 12px 8px;border-radius:16px}
+    body.dark .ts-club-kader,body.dark .ts-club-kader.enkel{background:var(--card)}   /* donker: kader in de kaartkleur, de kaartjes krijgen een groene tint zoals in de lichte stand */
     .ts-club-kader .ts-clubbalk{margin-top:8px}
     /* Meer ruimte tussen de delen (Tim, 29-11-2026): 26 px boven Vandaag, Mijn ploegen en Mijn spelers. De kop "Mijn ploegen" is een
        rij met de knop erbij (inline marge), vandaar de attribuutkiezer. */
@@ -1034,6 +1035,7 @@
     .kl-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-right:6px;vertical-align:.1em}
     .ts-drag-handle{display:flex;align-items:center;color:var(--txt2);cursor:grab;touch-action:none;margin:-8px -4px -8px -10px;padding:8px 4px}
     .ts-team-row.dragging{opacity:.5}
+    #ts-team-list .ts-team-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* ingedrukt houden = oppakken, geen tekstselectie of contextmenu */
     .team-switch-btn{background:var(--org);border:none;color:#fff;font-size:13px;font-weight:700;cursor:pointer;padding:7px 16px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.25);flex-shrink:0}
     .team-switch-btn:active{background:var(--org2);transform:scale(.97)}
     .hdr-club-name{font-size:17px;font-weight:900;color:#fff;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1063,6 +1065,7 @@
     body.dark .ts-team-row .ts-role.admin{color:var(--blk3)}
     body.dark .ts-team-row .ts-role.viewer{color:var(--blk3)}
     body.dark .ts-team-row .ts-pijl{color:var(--blk3)}
+    body.dark .ts-team-row.kl .ts-pijl{background:#fff;color:#6b7280}   /* donker: het rondje is net als in de lichte stand wit op de lichte kaart */
     body.dark .ts-team-row .ts-drag-handle{color:var(--blk3)}
     /* Handleiding */
     .hdl-tabs{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--card);border-bottom:1px solid var(--bdr)}

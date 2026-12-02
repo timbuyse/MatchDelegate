@@ -5520,7 +5520,7 @@ function renderTeamSelect() {
   const teamRowHtml = id => {
     const role = userTeams[id];
     const name = teamNames[id] || id;
-    const handle = canReorder ? `<span class="ts-drag-handle" onclick="event.stopPropagation()">${icI(IC.grip)}</span>` : '';
+    const handle = "";   // geen zichtbaar handvat meer: herschikken kan door de kaart ingedrukt te houden (initTeamReorder)
     // HET PIJLTJE HOORT HIER (Tim, 02-10-2026: "ik word niet uitgenodigd om op die U11IP te klikken").
     // De clubbalken hadden er een en de ploeg niet, dus je oog leerde dat de clubs aanklikbaar waren
     // en de ploeg niet — terwijl de ploeg net is waarvoor je op dit scherm komt. En de rol stond op
@@ -5694,6 +5694,9 @@ function renderTeamSelect() {
 function initTeamReorder() {
   const list = document.getElementById('ts-team-list');
   if (!list) return;
+  // GEEN ZICHTBAAR HANDVAT MEER (Tim, 02-12-2026: de zes puntjes weg, "het moet wel nog kunnen"). Een kaart ingedrukt houden
+  // (ruim een drittel seconde, zonder te schuiven) pakt hem op; daarna sleep je hem naar zijn plek. Schuif je binnen die tijd,
+  // dan is het gewoon scrollen, en een korte tik opent de ploeg zoals altijd.
   // Ook in twee kolommen (.ts-grid2): de eerste kaart in leesvolgorde waarvóór de vinger staat — boven hem, of op dezelfde rij links van het midden.
   const afterElement = (y, x) => {
     for (const row of list.querySelectorAll('.ts-team-row:not(.dragging)')) {
@@ -5703,26 +5706,50 @@ function initTeamReorder() {
     }
     return null;
   };
-  list.querySelectorAll('.ts-drag-handle').forEach(handle => {
-    handle.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      const dragEl = handle.closest('.ts-team-row');
-      if (!dragEl) return;
-      dragEl.classList.add('dragging');
-      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+  list.querySelectorAll('.ts-team-row').forEach(dragEl => {
+    dragEl.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const startX = e.clientX, startY = e.clientY, pid = e.pointerId;
+      let aanHetSleep = false;
+      const blokTouch = ev => { if (aanHetSleep) ev.preventDefault(); };
+      const opruimen = () => {
+        clearTimeout(timer);
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onUp);
+        document.removeEventListener('touchmove', blokTouch);
+      };
+      const timer = setTimeout(() => {
+        aanHetSleep = true;
+        dragEl.classList.add('dragging');
+        try { dragEl.setPointerCapture(pid); } catch (err) {}
+        if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) {} }
+      }, 380);
       const onMove = ev => {
+        if (!aanHetSleep) {
+          // Te veel bewogen vóór het oppakken: het is scrollen of een tik, geen slepen.
+          if (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8) opruimen();
+          return;
+        }
         const afterEl = afterElement(ev.clientY, ev.clientX);
         if (afterEl == null) list.appendChild(dragEl);
         else if (afterEl !== dragEl) list.insertBefore(dragEl, afterEl);
       };
       const onUp = () => {
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', onUp);
+        const sleepte = aanHetSleep;
+        opruimen();
+        if (!sleepte) return;
         dragEl.classList.remove('dragging');
+        // De klik die op het loslaten volgt mag de ploeg niet openen.
+        const slik = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+        dragEl.addEventListener('click', slik, { capture: true, once: true });
+        setTimeout(() => dragEl.removeEventListener('click', slik, true), 400);
         if (currentUser) saveTeamOrder(currentUser.uid, Array.from(list.children).map(r => r.dataset.teamId));
       };
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onUp);
+      document.addEventListener('touchmove', blokTouch, { passive: false });
     });
   });
 }

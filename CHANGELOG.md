@@ -9,6 +9,14 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.87 — Homepage en ploegscherm: wit kader, zonder sleephandvat, groene tegelranden
+
+- Het kader om de homepage is wit; de kaartjes houden hun groene vulling en gekleurde linkerrand.
+- De zes puntjes op de ploegkaarten zijn weg. Een ploegkaart ingedrukt houden pakt hem op om de volgorde te wijzigen; een korte tik opent de ploeg nog.
+- In de donkere modus is het rondje met het pijltje wit, net als in de lichte stand.
+- Het huisje (en het wisselknopje) in de kopbalk is wit, zoals het tandwiel.
+- De tegels op het ploegscherm hebben allemaal dezelfde groene onderrand.
+
 ## v3.0.86 — Homepage: pijltjes ook op twee ploegkaartjes naast elkaar
 
 - Ook op de kaartjes in twee kolommen staat nu het rondje met het pijltje. De rol wordt afgekapt als hij niet past (op een smalle telefoon "Ploegbehe…").
