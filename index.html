@@ -996,13 +996,15 @@
     .ts-grid2 .ts-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
     /* Een KADER per club (Tim, 29-11-2026): clubbalk, Vandaag, Mijn ploegen en Mijn spelers van één club samen, zodat een tweede
        club er duidelijk apart onder staat. Enkel een dunne rand en een heel lichte tint, zodat de kaartjes erin blijven opvallen. */
-    .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 12px;background:var(--card)}
+    /* Ook licht zonder kader (Tim, 02-12-2026): de kaartjes staan los op de pagina, zoals in de donkere stand. */
+    .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 12px;background:transparent}
     /* Bij één club geen vlak, wel dezelfde indeling en ruimte (Tim, 29-11-2026). */
-    .ts-club-kader.enkel{background:var(--card);border:1px solid var(--bdr);padding:2px 12px 8px;border-radius:16px}
+    .ts-club-kader.enkel{background:transparent;border:1px solid transparent;padding:2px 12px 8px;border-radius:16px}
     /* DONKER: het kader blijft licht, zoals in de lichte stand; enkel de pagina erachter is donker (Tim, 02-12-2026). De kleuren binnenin worden voor dit kader terug lichtstandaard. */
     /* DONKER (voorstel): kader in de kaartkleur, kaartjes een tikje lichter en donker zoals de kaarten op het ploegscherm; de gekleurde linkerrand blijft. */
-    body.dark .ts-club-kader,body.dark .ts-club-kader.enkel{background:var(--card)}
-    body.dark .ts-team-row.kl{background:#1f2b3d}
+    /* DONKER (Tim, 02-12-2026): geen kader meer, de kaartjes staan los op de pagina zoals op het ploegscherm. */
+    body.dark .ts-club-kader,body.dark .ts-club-kader.enkel{background:transparent;border-color:transparent}
+    body.dark .ts-team-row.kl{background:var(--card)}
     body.dark .ts-team-row.kl .ts-name{color:var(--txt)}
     body.dark .ts-team-row.kl .ts-role.admin,body.dark .ts-team-row.kl .ts-role.viewer{color:var(--txt2)}
     body.dark .ts-team-row.kl .ts-pijl{background:rgba(255,255,255,.1);color:var(--txt2)}
