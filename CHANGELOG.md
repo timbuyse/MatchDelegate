@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.92 — Trainers koppelen in een venster, leesbaar in donker
+
+- Het blok Trainers in Clubbeheer is compact: een samenvatting en één knop "Trainers koppelen". Koppelen, ontkoppelen en de cijfers per trainer zitten in dat venster (met een knop "Cijfers" per trainer). Een koppeling die bij geen enkele ploeg past, blijft in het blok staan met "Ontkoppelen".
+- De rijen in de vensters "Trainers koppelen" en "Koppel één trainer" zijn nu ook in de donkere modus leesbaar.
+
 ## v3.0.91 — Homepage: clubnaam met potloodje voor een clubbeheerder
 
 - Voor een clubbeheerder staat de clubnaam in dezelfde stijl als voor een ander, zonder "Clubbeheerder" eronder, met een klein potloodje naast de naam. Tikken op de kop opent nog steeds het clubbeheer.

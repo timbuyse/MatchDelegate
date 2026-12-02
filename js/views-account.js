@@ -3856,50 +3856,33 @@ async function loadTrainerCijfers() {
 // elke ploeg, met "ook bij …" erbij. Een koppeling die bij géén enkele ploeg past (een andere
 // schrijfwijze, of een ploeg zonder trainerslijst) komt onderaan, zodat ze nooit onzichtbaar wordt.
 function clubTrainersBlokHtml(clubId, perPloeg, links) {
+  // COMPACT BLOK + VENSTER (Tim, 02-12-2026: koppelen van trainers "in een apart venster, zoals bij spelers"). Het blok zegt enkel hoe het ervoor staat;
+  // koppelen, ontkoppelen en de cijfers per trainer zitten in het venster "Trainers koppelen" (modalTrainersKoppelen).
+  // Een koppeling die bij géén enkele ploeg past blijft hier wel staan, met Ontkoppelen, zodat ze nooit onzichtbaar wordt.
   const koppels = Object.keys(links || {}).filter(u => typeof links[u] === 'string' && links[u].trim())
     .map(u => ({ uid: u, tekst: links[u].trim(), sleutels: new Set(staffList(links[u]).map(naamNorm).filter(Boolean)) }));
   const koppelVan = naam => koppels.find(k => k.sleutels.has(naamNorm(naam))) || null;
-  // Eerst per gekoppeld account bijhouden bij welke ploegen hij staat, voor het "ook bij".
-  const ploegenVan = {};
-  perPloeg.forEach(p => p.trainers.forEach(n => { const k = koppelVan(n); if (k) (ploegenVan[k.uid] = ploegenVan[k.uid] || []).push(p.naam); }));
-  const knoppen = k => `<button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="openTrainerCijfers('${jsq(k.uid)}','${jsq(k.tekst)}','${jsq(staffList(k.tekst)[0] || '')}','${jsq(clubId)}')">${icI(IC.chart)} Cijfers</button>
-      <button class="btn btn-pale btn-sm" style="width:auto;margin:0;color:var(--rd)" onclick="ontkoppelTrainer('${jsq(clubId)}','${jsq(k.uid)}')">Ontkoppelen</button>`;
-  const metTrainers = perPloeg.filter(p => p.trainers.length);
+  const gebruikt = new Set();
+  const unieken = new Map();
+  perPloeg.forEach(p => p.trainers.forEach(n => { unieken.set(naamNorm(n), n); const k = koppelVan(n); if (k) gebruikt.add(k.uid); }));
+  const nGekoppeld = [...unieken.values()].filter(n => koppelVan(n)).length;
+  const losse = koppels.filter(k => !gebruikt.has(k.uid));
   const zonder = perPloeg.filter(p => !p.trainers.length && !p.fout);
   const onleesbaar = perPloeg.filter(p => p.fout);
-  const gebruikt = new Set();
-  const ploegBlokken = metTrainers.map(p => `<div style="margin-top:12px">
-      <div style="font-size:13px;font-weight:800;color:var(--txt2);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">${esc(p.naam)}</div>
-      ${p.trainers.map(n => {
-        const k = koppelVan(n);
-        if (k) gebruikt.add(k.uid);
-        const ook = k ? (ploegenVan[k.uid] || []).filter(x => x !== p.naam) : [];
-        return `<div class="stat-row" style="flex-wrap:wrap;gap:6px"><span style="flex:1;min-width:140px">${esc(n)}${k
-          ? `<br><small style="color:var(--grn)">${icI(IC.check)} gekoppeld${ook.length ? ` · ook bij ${esc(ook.join(', '))}` : ''}</small>`
-          : '<br><small style="color:var(--txt2)">niet gekoppeld</small>'}</span>${k ? knoppen(k)
-          // Bij een trainer zonder koppeling: rechtstreeks naar het koppelscherm, met zijn rij in beeld.
-          // Zonder koppeling: "Cijfers" (op zijn naam, zonder account) naast "Koppelen".
-          : `<button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="openTrainerCijfers('','${jsq(n)}','${jsq(n)}','${jsq(clubId)}')">${icI(IC.chart)} Cijfers</button>
-          <button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="modalTrainerKiezen('${jsq(clubId)}','${jsq(n)}')">${icI(IC.clipboard)} Koppelen</button>`}</div>`;
-      }).join('')}</div>`).join('');
-  const losse = koppels.filter(k => !gebruikt.has(k.uid));
-  // De samenvatting in de kop, zodat je ook ingeklapt ziet hoe het ervoor staat: hoeveel trainers de club
-  // heeft (elke naam één keer, ook als hij bij meer ploegen staat) en hoeveel er een account hebben.
-  const unieken = new Map();
-  perPloeg.forEach(p => p.trainers.forEach(n => unieken.set(naamNorm(n), n)));
-  const nGekoppeld = [...unieken.values()].filter(n => koppelVan(n)).length;
   const kopTekst = unieken.size
     ? `(${unieken.size} ${unieken.size === 1 ? 'trainer' : 'trainers'} · ${nGekoppeld} gekoppeld)`
     : '(nog geen)';
   return `<details class="stat-acc" style="margin-top:12px"${_clubBeheerOpen.has('trainers') ? ' open' : ''} ontoggle="clubBeheerVouw('trainers', this.open)"><summary>Trainers <span style="font-weight:400;text-transform:none;color:var(--txt2)">${kopTekst}</span></summary><div class="card" style="margin-top:8px">
-    ${metTrainers.length ? ploegBlokken : '<p style="color:var(--txt2);font-size:14px;margin:0">Bij geen enkele ploeg staat een trainer ingevuld.</p>'}
-    ${losse.length ? `<div style="margin-top:14px"><div style="font-size:13px;font-weight:800;color:var(--txt2);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">Gekoppeld, bij geen ploeg vermeld</div>
-      ${losse.map(k => `<div class="stat-row" style="flex-wrap:wrap;gap:6px"><span style="flex:1;min-width:140px">${esc(k.tekst)}</span>${knoppen(k)}</div>`).join('')}
+    <p style="color:var(--txt2);font-size:14px;margin:0 0 4px">${unieken.size
+      ? `${unieken.size} ${unieken.size === 1 ? 'trainer staat' : 'trainers staan'} in de ploeggegevens, ${nGekoppeld} ${nGekoppeld === 1 ? 'is' : 'zijn'} aan een account gekoppeld. Een gekoppelde trainer ziet zijn eigen cijfers op het startscherm.`
+      : 'Bij geen enkele ploeg staat een trainer ingevuld.'}</p>
+    ${losse.length ? `<div style="margin-top:10px"><div style="font-size:13px;font-weight:800;color:var(--txt2);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px">Gekoppeld, bij geen ploeg vermeld</div>
+      ${losse.map(k => `<div class="stat-row" style="flex-wrap:wrap;gap:6px"><span style="flex:1;min-width:140px">${esc(k.tekst)}</span><button class="btn btn-pale btn-sm" style="width:auto;margin:0;color:var(--rd)" onclick="ontkoppelTrainer('${jsq(clubId)}','${jsq(k.uid)}')">Ontkoppelen</button></div>`).join('')}
       <p style="font-size:12px;color:var(--txt2);margin:4px 0 0">Geen enkele naam van deze koppeling staat als trainer in een ploeg. Misschien een andere schrijfwijze, of staat hij niet in de trainerslijst van zijn ploeg.</p></div>` : ''}
     ${zonder.length ? `<p style="font-size:12px;color:var(--txt2);margin:12px 0 0">Geen trainer ingevuld bij: ${esc(zonder.map(p => p.naam).join(', '))}.</p>` : ''}
     ${onleesbaar.length ? `<p style="font-size:12px;color:var(--org2);margin:6px 0 0">${icI(IC.warn)} Niet te lezen: ${esc(onleesbaar.map(p => p.naam).join(', '))}.</p>` : ''}
     <button class="btn btn-pale" style="margin-top:10px" onclick="modalTrainersKoppelen('${jsq(clubId)}')">${icI(IC.clipboard)} Trainers koppelen</button>
-    <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Koppel de ploegbeheerders van de club aan hun trainersnaam. Dat kan alleen hier, door een clubbeheerder. De trainer zelf, de clubbeheerders en de eigenaar zien deze cijfers.</p>
+    <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Koppel de ploegbeheerders van de club aan hun trainersnaam, bekijk hun cijfers of ontkoppel ze. Dat kan alleen hier, door een clubbeheerder. De trainer zelf, de clubbeheerders en de eigenaar zien de cijfers.</p>
   </div></details>`;
 }
 // Ontkoppelen vanuit het clubscherm.
@@ -4004,8 +3987,8 @@ function _renderTrainersKoppelen() {
   el.innerHTML = `<p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:10px">Elke trainer uit de ploeggegevens, één keer. Kies bij welk account hij hoort; laat <b>geen account</b> staan als hij er (nog) geen heeft. Je kiest uit de ploegbeheerders van de club.</p>
     ${voorgesteld ? `<div class="nudge" style="margin-bottom:10px">${icI(IC.check)} ${voorgesteld === 1 ? 'Eén account is' : voorgesteld + ' accounts zijn'} voorgesteld omdat de naam overeenkomt. Nakijken, dan bewaren.</div>` : ''}
     ${gemist > 0 ? `<div class="nudge" style="margin-bottom:10px">${icI(IC.warn)} ${gemist === 1 ? 'Eén ploeg kon' : gemist + ' ploegen konden'} niet gelezen worden. Haar trainers en ploegbeheerders staan hier niet.</div>` : ''}
-    <div style="max-height:52vh;overflow:auto">${s.rijen.map((r, i) => `<div id="tka-rij-${i}" class="ts-team-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:4px">
-        <div style="font-size:14px"><b>${esc(r.naam)}</b></div>
+    <div style="max-height:52vh;overflow:auto">${s.rijen.map((r, i) => `<div id="tka-rij-${i}" class="tka-rij">
+        <div style="display:flex;align-items:center;gap:8px"><div style="font-size:14px;flex:1;min-width:0"><b>${esc(r.naam)}</b></div><button class="btn btn-pale btn-sm" style="width:auto;margin:0;flex-shrink:0" onclick="trainerCijfersUitVenster(${i})">${icI(IC.chart)} Cijfers</button></div>
         <div style="font-size:12px;color:var(--txt2)">${esc(r.ploegen.join(', '))}</div>
         <select id="tka-${i}">${opties(r)}</select>
         ${r.voorstel ? '<small style="color:var(--org2);font-weight:600">voorgesteld</small>' : (r.huidig ? '<small style="color:var(--grn)">gekoppeld</small>' : '<small style="color:var(--txt2)">niet gekoppeld</small>')}
@@ -4017,6 +4000,16 @@ function _renderTrainersKoppelen() {
     const rij = i >= 0 ? document.getElementById('tka-rij-' + i) : null;
     if (rij) { rij.style.outline = '2px solid var(--org)'; rij.scrollIntoView({ block: 'center' }); }
   }
+}
+// "Cijfers" bij een trainer in het venster "Trainers koppelen": op zijn gekoppelde namen als hij een account heeft, anders op zijn naam alleen.
+function trainerCijfersUitVenster(i) {
+  const s = _tkAlles; const r = s && s.rijen[i];
+  if (!r) return;
+  const uid = r.huidig || '';
+  const namen = uid && typeof s.bestaand[uid] === 'string' ? s.bestaand[uid] : r.naam;
+  const clubId = s.clubId;
+  closeModal();
+  openTrainerCijfers(uid, namen, staffList(namen)[0] || r.naam, clubId);
 }
 async function _trainersKoppelenBewaar() {
   const s = _tkAlles;
@@ -4137,7 +4130,7 @@ function _renderTrainerKiezen() {
   const op = (x, y) => byLastNameNl({ name: x.naam || x.email }, { name: y.naam || y.email });
   const passend = [...s.accounts.filter(sterk).sort(op), ...s.accounts.filter(lijkt).sort(op)];
   const overig = s.accounts.filter(a => !sterk(a) && !lijkt(a)).sort(op);
-  const rij = (a, label, groen) => `<div class="ts-team-row ke-rij" data-zoek="${esc(((a.naam || '') + ' ' + (a.email || '') + ' ' + a.ploegen.join(' ')).toLowerCase())}" style="cursor:default;align-items:center;gap:8px">
+  const rij = (a, label, groen) => `<div class="tka-rij ke-rij" data-zoek="${esc(((a.naam || '') + ' ' + (a.email || '') + ' ' + a.ploegen.join(' ')).toLowerCase())}" style="flex-direction:row;align-items:center;gap:8px">
       <div style="flex:1;min-width:0;font-size:14px"><b>${esc(a.naam || a.email)}</b>${a.uid === s.huidig ? ' <span class="ts-role admin">nu gekoppeld</span>' : ''}
         <br><small style="color:var(--txt2)">${esc([a.naam ? a.email : '', a.ploegen.length ? 'ploegbeheerder bij ' + a.ploegen.join(', ') : ''].filter(Boolean).join(' · '))}</small>
         ${label ? `<br><small style="color:var(--org2);font-weight:600">${label}</small>` : ''}</div>
