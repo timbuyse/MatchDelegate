@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.88 — Homepage: donkere kaartjes, koppen zonder lijn
+
+- In de donkere modus zijn de kaartjes op de homepage donker (iets lichter dan het kader), met de gekleurde linkerrand en een subtiel pijltjesrondje.
+- De lijnen boven "Mijn ploegen", "Mijn spelers" en "Trainer" zijn weg; er zit meer ruimte tussen de delen. De lijn onder de clubnaam blijft.
+
 ## v3.0.87 — Homepage en ploegscherm: wit kader, zonder sleephandvat, groene tegelranden
 
 - Het kader om de homepage is wit; de kaartjes houden hun groene vulling en gekleurde linkerrand.

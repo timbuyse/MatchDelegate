@@ -999,13 +999,21 @@
     .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 12px;background:var(--card)}
     /* Bij één club geen vlak, wel dezelfde indeling en ruimte (Tim, 29-11-2026). */
     .ts-club-kader.enkel{background:var(--card);border:1px solid var(--bdr);padding:2px 12px 8px;border-radius:16px}
-    body.dark .ts-club-kader,body.dark .ts-club-kader.enkel{background:var(--card)}   /* donker: kader in de kaartkleur, de kaartjes krijgen een groene tint zoals in de lichte stand */
+    /* DONKER: het kader blijft licht, zoals in de lichte stand; enkel de pagina erachter is donker (Tim, 02-12-2026). De kleuren binnenin worden voor dit kader terug lichtstandaard. */
+    /* DONKER (voorstel): kader in de kaartkleur, kaartjes een tikje lichter en donker zoals de kaarten op het ploegscherm; de gekleurde linkerrand blijft. */
+    body.dark .ts-club-kader,body.dark .ts-club-kader.enkel{background:var(--card)}
+    body.dark .ts-team-row.kl{background:#1f2b3d}
+    body.dark .ts-team-row.kl .ts-name{color:var(--txt)}
+    body.dark .ts-team-row.kl .ts-role.admin,body.dark .ts-team-row.kl .ts-role.viewer{color:var(--txt2)}
+    body.dark .ts-team-row.kl .ts-pijl{background:rgba(255,255,255,.1);color:var(--txt2)}
     .ts-club-kader .ts-clubbalk{margin-top:8px}
     /* Meer ruimte tussen de delen (Tim, 29-11-2026): 26 px boven Vandaag, Mijn ploegen en Mijn spelers. De kop "Mijn ploegen" is een
        rij met de knop erbij (inline marge), vandaar de attribuutkiezer. */
     /* TUSSENTITELS MET EEN HAARLIJNTJE (Tim, 02-12-2026, variant A): Vandaag, Mijn ploegen en Mijn spelers staan als delen in één kader,
        gescheiden door een dunne lijn; de clubnaam staat erboven. */
     .ts-club-kader #speeldag-blok .sec,.ts-club-kader .speeldag-blok .sec,.ts-club-kader>.sec,.ts-club-kader>.ts-deelkop{margin-top:9px!important;margin-bottom:6px!important;border-top:1px solid var(--bdr);padding-top:8px}
+    /* Geen lijn boven Mijn ploegen, Mijn spelers en Trainer (Tim, 02-12-2026); de lijn onder de clubnaam, boven Vandaag, blijft. */
+    .ts-club-kader>.sec,.ts-club-kader>.ts-deelkop,.ts-club-kader>div.ts-deelkop[style*="margin:14px 0 8px"]{border-top:0;padding-top:0;margin-top:24px!important}
     .ts-club-kader>div[style*="margin:14px 0 8px"]{margin-top:9px!important}
     .ts-club-kader>div[style*="margin:14px 0 6px"]{margin-top:8px!important}
     /* DE ZWEVENDE ONDERBALK van het ploegkeuzescherm (Tim, 29-11-2026): zoeken, de voettekst en een vraagteken-menu (handleiding,
@@ -1065,7 +1073,6 @@
     body.dark .ts-team-row .ts-role.admin{color:var(--blk3)}
     body.dark .ts-team-row .ts-role.viewer{color:var(--blk3)}
     body.dark .ts-team-row .ts-pijl{color:var(--blk3)}
-    body.dark .ts-team-row.kl .ts-pijl{background:#fff;color:#6b7280}   /* donker: het rondje is net als in de lichte stand wit op de lichte kaart */
     body.dark .ts-team-row .ts-drag-handle{color:var(--blk3)}
     /* Handleiding */
     .hdl-tabs{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--card);border-bottom:1px solid var(--bdr)}
