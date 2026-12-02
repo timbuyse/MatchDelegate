@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.91 — Homepage: clubnaam met potloodje voor een clubbeheerder
+
+- Voor een clubbeheerder staat de clubnaam in dezelfde stijl als voor een ander, zonder "Clubbeheerder" eronder, met een klein potloodje naast de naam. Tikken op de kop opent nog steeds het clubbeheer.
+
 ## v3.0.90 — Homepage: geen wit vlak rond de clubnaam van een clubbeheerder
 
 - De kop met de clubnaam en "Clubbeheerder" (aantikbaar voor wie de club beheert) heeft geen wit vlak meer; ze staat los op de pagina, op één lijn met de kaartjes.
