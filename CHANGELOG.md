@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.79 — Homepage: één kader met tussentitels, twee kolommen
+
+- De clubnaam, "Vandaag bij mijn ploegen", "Mijn ploegen" en "Mijn spelers" staan nu samen in één kader, gescheiden door tussentitels en dunne lijntjes, zodat het scherm minder afzonderlijk aanvoelt.
+- Zijn er twee of meer ploegen of spelers, dan staan ze in twee kolommen naast elkaar.
+- De spelerskaarten hebben dezelfde hoogte als de ploegkaarten en de Vandaag-kaart.
+
 ## v3.0.78
 
 **Terugpijl naar een tornooiwizard die er niet meer is.** Het scherm van de tornooiwizard bleef in de geschiedenis staan nadat het tornooi was opgeslagen. De terugpijl of de terugknop leidde dan naar een lege pagina met de tekst "Geen wizard." Nu gaat de app in dat geval meteen naar de lijst met tornooien, zonder een extra stap in de geschiedenis.

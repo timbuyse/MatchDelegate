@@ -5494,7 +5494,7 @@ function renderTeamSelect() {
     const buckets = {}; const order = [];
     teamIds.forEach(id => { const cn = teamClubNames[id] || 'Overige ploegen'; if (!(cn in buckets)) { buckets[cn] = []; order.push(cn); } buckets[cn].push(id); });
     order.sort((a, b) => a === 'Overige ploegen' ? 1 : b === 'Overige ploegen' ? -1 : a.localeCompare(b, 'nl'));
-    teamRows = order.map(cn => `<div class="ts-club-kader">${clubHdrHtml(cn)}${buckets[cn].map(teamRowHtml).join('')}</div>`).join('');
+    teamRows = order.map(cn => `<div class="ts-club-kader">${clubHdrHtml(cn)}<div${buckets[cn].length >= 2 ? ' class="ts-grid2"' : ''}>${buckets[cn].map(teamRowHtml).join('')}</div></div>`).join('');
   } else {
     // Eén (of nog onbekende) club: clubkopje tonen als de naam gekend is én ALLE ploegen bij die
     // club horen — anders zou een club-loze ploeg onder het verkeerde clubkopje lijken te staan.
@@ -5502,7 +5502,7 @@ function renderTeamSelect() {
     // is ze de overkoepelende kop (bovenKop), niet meer een kopje tussen de ploegen. Bij meerdere clubs blijft het
     // groeperen per club hierboven zoals het was.
     bovenKop = (distinctClubs.length === 1 && teamIds.every(id => teamClubNames[id])) ? clubHdrHtml(distinctClubs[0]) : '';
-    teamRows = `<div id="ts-team-list">${teamIds.map(teamRowHtml).join('')}</div>`;
+    teamRows = `<div id="ts-team-list"${teamIds.length >= 2 ? ' class="ts-grid2"' : ''}>${teamIds.map(teamRowHtml).join('')}</div>`;
   }
   if (canReorder) setTimeout(initTeamReorder, 0);
 
@@ -5593,7 +5593,7 @@ function renderTeamSelect() {
         const kader = inner => `<div class="ts-club-kader">${inner}</div>`;
         const speeldag = `<div id="speeldag-blok">${speeldagHtml()}</div>`;
         // De kop "Mijn ploegen" met de knop erbij staat er ALTIJD (ook zonder ploegen: dan is de knop het enige wat je hier kan doen).
-        const ploegKop = `      <div style="display:flex;align-items:center;gap:10px;margin:14px 0 8px">
+        const ploegKop = `      <div class="ts-deelkop" style="display:flex;align-items:center;gap:10px;margin:14px 0 8px">
         <div class="sec" style="margin:0;flex:1;min-width:0">${teamIds.length > 0 ? 'Mijn ploegen' : ''}</div>
         <button class="btn btn-gray btn-sm" style="width:auto;margin:0;padding:3px 10px;min-height:28px;font-size:12px;flex-shrink:0" onclick="showJoinTeamModal()">+ Ploeg volgen</button>
       </div>`;
@@ -5606,9 +5606,9 @@ function renderTeamSelect() {
         const spelers = (() => {
         const links = Object.entries(mijnSpelerLinks || {});
         if (isGuest || !links.length) return '';
-        return `<div class="sec" style="margin-top:14px;margin-bottom:8px">Mijn spelers</div>
+        return `<div class="sec ts-deelkop" style="margin-top:14px;margin-bottom:8px">Mijn spelers</div>
         ${/* Dezelfde compacte kaart als Vandaag en Mijn ploegen (Tim, 29-11-2026), per kind één. */ ''}
-        ${links.map(([gid, l]) => `<div class="ts-team-row kl kl-spelers" onclick="openMijnSpeler('${jsq(gid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span></span><span class="ts-pijl">›</span></div>`).join('')}`;
+        <div${links.length >= 2 ? ' class="ts-grid2"' : ''}>${links.map(([gid, l]) => `<div class="ts-team-row kl kl-spelers" onclick="openMijnSpeler('${jsq(gid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.idCard)} ${esc((l && l.n) || 'Speler')}</span></span><span class="ts-pijl">›</span></div>`).join('')}</div>`;
         })();
         // Het VLAK rond een club enkel bij meerdere clubs (Tim, 29-11-2026: in de lichte stand "wat vreemd" bij één club): één club
         // krijgt dezelfde indeling en ruimte, maar zonder achtergrond (klasse 'enkel'). Staat er ook een club zonder ploeg onder
@@ -5641,14 +5641,14 @@ function renderTeamSelect() {
 function initTeamReorder() {
   const list = document.getElementById('ts-team-list');
   if (!list) return;
-  const afterElement = y => {
-    let closest = { offset: -Infinity, el: null };
-    list.querySelectorAll('.ts-team-row:not(.dragging)').forEach(row => {
+  // Ook in twee kolommen (.ts-grid2): de eerste kaart in leesvolgorde waarvóór de vinger staat — boven hem, of op dezelfde rij links van het midden.
+  const afterElement = (y, x) => {
+    for (const row of list.querySelectorAll('.ts-team-row:not(.dragging)')) {
       const box = row.getBoundingClientRect();
-      const offset = y - box.top - box.height / 2;
-      if (offset < 0 && offset > closest.offset) closest = { offset, el: row };
-    });
-    return closest.el;
+      const zelfdeRij = y >= box.top && y <= box.bottom;
+      if (y < box.top || (zelfdeRij && x < box.left + box.width / 2)) return row;
+    }
+    return null;
   };
   list.querySelectorAll('.ts-drag-handle').forEach(handle => {
     handle.addEventListener('pointerdown', e => {
@@ -5658,7 +5658,7 @@ function initTeamReorder() {
       dragEl.classList.add('dragging');
       try { handle.setPointerCapture(e.pointerId); } catch (err) {}
       const onMove = ev => {
-        const afterEl = afterElement(ev.clientY);
+        const afterEl = afterElement(ev.clientY, ev.clientX);
         if (afterEl == null) list.appendChild(dragEl);
         else if (afterEl !== dragEl) list.insertBefore(dragEl, afterEl);
       };

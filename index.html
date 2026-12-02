@@ -981,19 +981,27 @@
     /* DE COMPACTE KAART op het ploegkeuzescherm (Tim, 29-11-2026): Vandaag in mijn club, Mijn ploegen en Mijn spelers
        hebben dezelfde kaart, lager en smaller dan de gewone ploegrij (14 px ingesprongen onder hun kop). Turkooizen rand;
        rood als er iets bezig is. */
-    .ts-team-row.kl{padding:9px 12px;border-radius:12px;margin:0 14px 8px;gap:10px;border-left-width:4px;border-left-color:var(--tel)}
+    .ts-team-row.kl{padding:9px 12px;min-height:56px;box-sizing:border-box;border-radius:12px;margin:0 14px 8px;gap:10px;border-left-width:4px;border-left-color:var(--tel)}
     /* Op een laptop staan de kaartjes niet meer ingesprongen: ze zijn dan even breed als de kaartjes en tegels op de ploegpagina (Tim, 30-11-2026). */
     @media(min-width:700px){.ts-team-row.kl{margin-left:0;margin-right:0}}
+    /* TWEE KOLOMMEN (Tim, 02-12-2026): zijn er twee of meer ploegen of spelers, dan staan ze naast elkaar. In een kolom geen pijltje en iets minder opvulling. */
+    .ts-club-kader .ts-team-row.kl{margin-left:0;margin-right:0}
+    .ts-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+    .ts-grid2 .ts-team-row.kl{margin:0 0 8px;padding:9px 9px;min-width:0}
+    .ts-grid2 .ts-pijl{display:none}
+    .ts-grid2 .ts-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
     /* Een KADER per club (Tim, 29-11-2026): clubbalk, Vandaag, Mijn ploegen en Mijn spelers van één club samen, zodat een tweede
        club er duidelijk apart onder staat. Enkel een dunne rand en een heel lichte tint, zodat de kaartjes erin blijven opvallen. */
     .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 16px;background:rgba(127,127,127,.07)}
     /* Bij één club geen vlak, wel dezelfde indeling en ruimte (Tim, 29-11-2026). */
-    .ts-club-kader.enkel{background:none;padding:0;border-radius:0}
+    .ts-club-kader.enkel{background:var(--card);border:1px solid var(--bdr);padding:2px 12px 8px;border-radius:16px}
     .ts-club-kader .ts-clubbalk{margin-top:8px}
     /* Meer ruimte tussen de delen (Tim, 29-11-2026): 26 px boven Vandaag, Mijn ploegen en Mijn spelers. De kop "Mijn ploegen" is een
        rij met de knop erbij (inline marge), vandaar de attribuutkiezer. */
-    .ts-club-kader #speeldag-blok .sec,.ts-club-kader>.sec{margin-top:26px!important}
-    .ts-club-kader>div[style*="margin:14px 0 8px"]{margin-top:26px!important}
+    /* TUSSENTITELS MET EEN HAARLIJNTJE (Tim, 02-12-2026, variant A): Vandaag, Mijn ploegen en Mijn spelers staan als delen in één kader,
+       gescheiden door een dunne lijn; de clubnaam staat erboven. */
+    .ts-club-kader #speeldag-blok .sec,.ts-club-kader>.sec,.ts-club-kader>.ts-deelkop{margin-top:14px!important;border-top:1px solid var(--bdr);padding-top:12px}
+    .ts-club-kader>div[style*="margin:14px 0 8px"]{margin-top:14px!important}
     .ts-club-kader>div[style*="margin:14px 0 6px"]{margin-top:8px!important}
     /* DE ZWEVENDE ONDERBALK van het ploegkeuzescherm (Tim, 29-11-2026): zoeken, de voettekst en een vraagteken-menu (handleiding,
        wat is er nieuw, een vraag mailen). Vervangt de losse ronde zoekknop en de voetregel op dit scherm. */
