@@ -1753,7 +1753,10 @@ function prepPlanningHtml(m, ro) {
   // Het potloodje is een SLOT, geen deur: aan = het veld hieronder wordt aantikbaar, uit = kijken en
   // bladeren. Zie togglePlanInline. Aan staat hij groen, zodat je in één oogopslag ziet dat een tik
   // op het veld nu iets doet.
-  const potlood = ro ? '' : `<button class="lc-btn${_planInline ? ' act' : ''}" style="margin-left:8px${_planInline ? ';background:var(--grn);color:#fff' : ''}" onclick="togglePlanInline()" title="${_planInline ? 'Bewerken stoppen' : 'Opstelling aanpassen'}">${icI(_planInline ? IC.check : IC.edit)}</button>`;
+  // DUIDELIJK POTLOOD (Tim, 02-12-2026: "het potlood was niet duidelijk, die achtergrond was bij mij donker"). De donkere vlakke knop
+  // (lc-btn) las als een uitgeschakelde knop naast de pijltjes; nu een lichte lijnknop met een grotere, donkere pen (zoals het potlood in de gebeurtenissenlijst).
+  // Aan: groen met een vinkje, zodat je ziet dat het veld nu aantikbaar is.
+  const potlood = ro ? '' : `<button class="evt-edit plan-pen${_planInline ? ' act' : ''}" style="margin-left:8px" onclick="togglePlanInline()" title="${_planInline ? 'Bewerken stoppen' : 'Opstelling aanpassen'}" aria-label="${_planInline ? 'Bewerken stoppen' : 'Opstelling aanpassen'}">${icI(_planInline ? IC.check : IC.edit)}</button>`;
   const slide = q => {
     // Bewerken staat aan op dit blok: dan tekent de planner zelf de dia (veld, bank, geplande
     // wissels en de knoppen). Dezelfde HTML als in het venster van vroeger — één bron.

@@ -4589,6 +4589,8 @@ let _speeldagTimer = null;
 // DE KEUZE GELDT ENKEL ZOLANG JE OP DAT SCHERM BENT. Het kadertje op 'Mijn ploegen' hoort over
 // vandaag te gaan; vandaar dat renderTeamSelect dit terugzet op null.
 let _speeldagDag = null;
+// Welke club het Vandaag-scherm toont (v3.0.80): de club waarvan je de Vandaag-kaart op de homepage aantikte, of null = alle clubs.
+let _speeldagClub = null;
 
 // Welke dag staat er centraal: de gekozen dag, anders vandaag.
 function speeldagFocusDag() { return _speeldagDag || isoVandaag(); }
@@ -4820,7 +4822,7 @@ function speeldagKiesDag(iso) {
 // volgende keer niet dáár te beginnen — "Vandaag" moet vandaag zijn. Dit is de enige ingang vooruit;
 // kom je terug uit een wedstrijd die je vanuit dit scherm opende, dan loopt dat langs terug() en
 // blijft de dag waar je was staan. Dat is net wat je dan wil.
-function speeldagOpenScherm() { _speeldagDag = null; go('livespeeldag'); }
+function speeldagOpenScherm(cid) { _speeldagDag = null; _speeldagClub = cid || null; go('livespeeldag'); }
 // DE WEEKSTROOK (Tim, 30-11-2026): in plaats van "‹ Vandaag ›" met een verborgen datumveld staat er de week als strook, MA tot ZO, elke dag met
 // stipjes voor zijn wedstrijden (oranje gepland, turkoois gespeeld, rood bezig). Een dag tikken kiest hem; ‹ › bladeren per week; "Kies
 // datum" opent de kalender van het toestel voor een dag buiten die week. Het scherm toont nog altijd ÉÉN dag (zie speeldagVerdeling): de
@@ -5104,10 +5106,11 @@ function speeldagKaartHtml(rij) {
 // HET KADERTJE OP 'JOUW PLOEGEN'. Enkel wat er nu loopt, plus — voor wie een club beheert — één regel
 // naar het volledige scherm. Bewust niet meer: de rest van de speeldag maakte van dit kader een
 // tweede wedstrijdenlijst op een scherm dat over ploegen hoort te gaan.
-function speeldagHtml() {
+function speeldagHtml(cid) {
+  cid = cid || null;
   if (!speeldagMag()) return '';
   const st = _speeldag;
-  const clubbreed = speeldagClubbreed();
+  const clubbreed = cid ? true : speeldagClubbreed();
   // DE NAAM VAN HET KADERTJE (Tim, 14-10-2026: "noem die kaart vandaag in jouw club"). Eén naam voor
   // alle toestanden, zodat je weet wat je voor je hebt vóór je ergens op tikt. Heette eerst 'Live'
   // met een rood bolletje en 'Vandaag' zonder; dat bolletje blijft nu staan wanneer er iets loopt —
@@ -5120,7 +5123,7 @@ function speeldagHtml() {
   const kader = (live, binnen) => `<div class="sec" style="margin-top:14px;margin-bottom:8px">${live ? '<span class="kl-dot"></span>' : ''}${kaartNaam}</div>${binnen}`;
   const stil = t => `<div style="font-size:12px;color:var(--txt2);padding:0 16px 8px">${t}</div>`;
   // Randkleur: rood als er iets bezig is, oranje als er geplande wedstrijden bij staan, anders turkoois (zie index.html).
-  const kaartje = (naam, sub, live, gepland) => `<div class="ts-team-row kl${live ? ' kl-live' : (gepland ? ' kl-gepland' : '')}" onclick="speeldagOpenScherm()">
+  const kaartje = (naam, sub, live, gepland) => `<div class="ts-team-row kl${live ? ' kl-live' : (gepland ? ' kl-gepland' : '')}" onclick="speeldagOpenScherm(${cid ? "'" + jsq(cid) + "'" : ''})">
       <span class="ts-team-tekst"><span class="ts-name">${live ? '<span class="kl-dot"></span>' : ''}${naam}</span>${sub ? `<span class="ts-role viewer">${sub}</span>` : ''}</span>
       <span class="ts-pijl">›</span></div>`;
   // DE DOORKLIKREGEL STAAT ER ALTIJD (Tim, 12-10-2026: "kunnen we dat scherm vandaag standaard
@@ -5130,7 +5133,7 @@ function speeldagHtml() {
   // Ook vóór het eerste ophalen staat de regel er al, zodat de ingang niet onder je vinger inspringt.
   const STIL_TEKST = 'Bekijk uitslagen per dag';
   const doorRegel = (tekst, gepland) => kaartje(tekst, tekst === STIL_TEKST ? '' : (clubbreed ? 'Clubwedstrijden bekijken' : 'Wedstrijden van mijn ploegen bekijken'), false, gepland);   // Tim, 01-12-2026: niet 'alles van vandaag'
-  const alles = doorRegel(speeldagDoorTekst());
+  const alles = doorRegel(speeldagDoorTekst(false, cid));
   if (!st) return kader(false, alles);
   // ALLES WAT GEEN NIEUWS IS, ZWIJGT VOOR WIE GEEN CLUB BEHEERT. Een kijker die wacht en een kijker bij
   // wie het ophalen mislukte, horen hetzelfde te zien: de regel en verder niets. Anders staat op het
@@ -5153,7 +5156,7 @@ function speeldagHtml() {
   // WAT WÉL VERANDERDE (Tim, 12-10-2026): het kadertje verdween helemaal zodra er niets meer liep, en
   // daarmee ook de enige weg naar het scherm van vandaag. Nu staat de regel er altijd — ook op een dag
   // zonder één wedstrijd. Het scherm erachter zegt dan zelf dat er niets op het programma staat.
-  const g = speeldagVerdeling();
+  const g = speeldagVerdeling(cid);
   // HOOGSTENS TWEE KAARTJES hier (Tim, 02-10-2026: "dan tonen we er max 2 op het eerste scherm").
   // Eén rij dus. Wat er verder nog is, zegt de regel eronder — ÉÉN plek voor die tekst, en dat is
   // speeldagDoorTekst(). Dit rekende zijn eigen tekst uit en bleef daardoor "Alles van vandaag"
@@ -5162,13 +5165,12 @@ function speeldagHtml() {
   // het aantal, en de stand zie je na een tik op het Vandaag-scherm. De doorklikregel erna zonder "nog N lopen".
   const nBezig = g.bezig.length;
   const bezigKaart = nBezig ? kaartje(`Nu bezig · ${nBezig} ${nBezig === 1 ? 'wedstrijd' : 'wedstrijden'}`, 'Bekijk de stand', true) : '';
-  const tekst = speeldagDoorTekst(true);
+  const tekst = speeldagDoorTekst(true, cid);
   const rest = (nBezig && tekst === STIL_TEKST) ? '' : doorRegel(tekst, g.komt.length > 0);
   return kader(nBezig > 0, bezigKaart + rest);
 }
 function speeldagTeken() {
-  const el = document.getElementById('speeldag-blok');
-  if (el) el.innerHTML = speeldagHtml();
+  document.querySelectorAll('.speeldag-blok').forEach(el => { el.innerHTML = speeldagHtml(el.dataset.cid || null); });
   const vol = document.getElementById('livespeeldag-content');
   if (vol) vol.innerHTML = speeldagVolledigHtml();
   // De regel onder de titel staat buiten het blok dat hierboven hertekend wordt, en het aantal
@@ -5220,8 +5222,10 @@ function speeldagNietAfgesloten(r, dag) {
   const start = new Date(`${dag}T${m.time}:00`).getTime();
   return Number.isFinite(start) && (Date.now() - start) > SPEELDAG_NIET_AF_MS;
 }
-function speeldagVerdeling() {
-  const rijen = (_speeldag && _speeldag.rijen) || [];
+function speeldagVerdeling(cid) {
+  // PER CLUB (v3.0.80): zonder argument volgt dit de club van het Vandaag-scherm; een argument (ook null = alle clubs) wint.
+  const club = cid !== undefined ? cid : (view === 'livespeeldag' ? _speeldagClub : null);
+  const rijen = ((_speeldag && _speeldag.rijen) || []).filter(r => !club || (r.cid || teamClubIds[r.tid]) === club);
   // De dag waar het scherm over gaat: vandaag, of de dag die je zelf koos.
   const vandaag = speeldagFocusDag();
   const vanVandaag = r => String(r.m.date || '') === vandaag;
@@ -5241,8 +5245,8 @@ function speeldagVerdeling() {
 // het dringendste en staat het vooraan. De telling van wat nog komt en wat al gespeeld is, volgt.
 // Het woord "wedstrijd" valt één keer aan het eind, zodat "3 geplande, 2 gespeelde wedstrijden"
 // leest als één zin in plaats van als twee halve.
-function speeldagDoorTekst(zonderLopend) {
-  const g = speeldagVerdeling();
+function speeldagDoorTekst(zonderLopend, cid) {
+  const g = speeldagVerdeling(cid);
   const rest = zonderLopend ? 0 : Math.max(0, g.bezig.length - 2);
   const delen = [];
   if (rest) delen.push(rest === 1 ? 'nog 1 andere loopt' : `nog ${rest} andere lopen`);
@@ -5410,6 +5414,42 @@ function onderbalkMenu() {
   w.style.display = w.style.display === 'none' ? 'block' : 'none';
 }
 
+// ===================== TRAINER OP DE HOMEPAGE (v3.0.80) =====================
+// Onder "Mijn spelers" een deel "Trainer": per club waar dit account aan een trainersnaam gekoppeld is, één kaart die naar de
+// eigen trainerscijfers leidt. De koppeling is dezelfde als in core.js (`clubs/<club>/trainers/<uid>`, zie mijnTrainerNamen), maar
+// dáár enkel voor de club van de actieve ploeg; hier lezen we ze voor elke club van dit account, zonder een ploeg te openen.
+// Optioneel en stil: geen leesrecht of geen net = geen sectie. Er wordt niets geschreven.
+let _trainerHome = {};          // clubId -> namen (tekst), enkel wat gekend is
+let _trainerHomeGelezen = {};   // clubId -> true zodra de cloud antwoordde
+function trainerHomeClubs() {
+  const ids = new Set(Object.keys(myClubs || {}));
+  Object.keys(userTeams || {}).forEach(t => { if (teamClubIds[t]) ids.add(teamClubIds[t]); });
+  return [...ids];
+}
+function laadTrainerHome() {
+  if (!currentUser || isGuest || !fbdb) return;
+  const uid = currentUser.uid;
+  const cache = _trainerCache();
+  let nieuw = false;
+  const open = trainerHomeClubs().filter(c => !_trainerHomeGelezen[c]);
+  open.forEach(c => { if (cache[c] && _trainerHome[c] !== cache[c]) { _trainerHome[c] = cache[c]; nieuw = true; } });
+  if (nieuw && view === 'teamselect') render();
+  open.forEach(c => {
+    fbdb.ref('clubs/' + c + '/trainers/' + uid).once('value', s => {
+      _trainerHomeGelezen[c] = true;
+      const tekst = typeof s.val() === 'string' ? s.val().trim() : '';
+      try { const k = _trainerCache(); if (tekst) k[c] = tekst; else delete k[c]; localStorage.setItem(MIJN_TRAINER_KEY, JSON.stringify(k)); } catch (e) {}
+      if ((_trainerHome[c] || '') === tekst) return;
+      if (tekst) _trainerHome[c] = tekst; else delete _trainerHome[c];
+      if (view === 'teamselect') render();
+    }, () => {});
+  });
+}
+// Eén kaart per club, IN het kader van die club (Tim, 02-12-2026: "die trainerskaart moet ook aan de club gekoppeld zijn").
+function trainerHomeHtml(cid) {
+  if (isGuest || !cid || !currentUser || !staffList(_trainerHome[cid] || '').length) return '';
+  return `<div class="sec ts-deelkop" style="margin-top:14px;margin-bottom:8px">Trainer</div><div class="ts-team-row kl kl-spelers" onclick="openTrainerCijfers('${jsq(currentUser.uid)}','${jsq(_trainerHome[cid])}','','${jsq(cid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.clipboard)} ${esc(staffList(_trainerHome[cid])[0])}</span></span><span class="ts-pijl">›</span></div>`;
+}
 // ===================== TEAM SELECT VIEW =====================
 function renderTeamSelect() {
   // "Wat is er nieuw" ook hier (v3.0): de app opent nu op dit scherm, dus wie pas in een ploeg komt zou de
@@ -5436,11 +5476,18 @@ function renderTeamSelect() {
   // Clubbeheerder van déze club? Dan is de hele clubkop de ingang naar Clubbeheer. Bewust de hele
   // balk en niet een knopje ernaast: dat knopje was ~30px hoog met de eerste ploegrij er vlak
   // onder, en aan de zijlijn tikte je dan de ploeg open in plaats van de club.
-  const clubIdFor = cn => { const id = teamIds.find(t => teamClubNames[t] === cn && teamClubIds[t]); return id ? teamClubIds[id] : null; };
+  const clubIdFor = cn => {
+    const id = teamIds.find(t => teamClubNames[t] === cn && teamClubIds[t]);
+    if (id) return teamClubIds[id];
+    // Nog geen club-id bij de ploegen bekend (die komt asynchroon binnen)? Dan op naam zoeken bij de clubs die je beheert.
+    return Object.keys(myClubs || {}).find(c => clubNaamCache[c] === cn) || null;
+  };
   // Welke beheerde clubs kregen effectief een klikbare kop? Wie een club beheert zonder er zelf een
   // ploeg van te volgen, heeft geen kop — en zou zonder de terugvalknop onderaan geen enkele ingang
   // naar zijn club meer hebben.
   const clubKoppen = {};
+  // De Vandaag-kaart van één club (v3.0.80): hoort in het kader van die club, niet bovenaan over alle clubs heen. speeldagTeken ververst elk blok met klasse speeldag-blok.
+  const sdBlok = cid => cid ? `<div class="speeldag-blok" data-cid="${esc(cid)}">${speeldagHtml(cid)}</div>` : "";
   const clubHdrHtml = cn => {
     const logo = clubLogoFor(cn);
     const cid = clubIdFor(cn);
@@ -5494,7 +5541,7 @@ function renderTeamSelect() {
     const buckets = {}; const order = [];
     teamIds.forEach(id => { const cn = teamClubNames[id] || 'Overige ploegen'; if (!(cn in buckets)) { buckets[cn] = []; order.push(cn); } buckets[cn].push(id); });
     order.sort((a, b) => a === 'Overige ploegen' ? 1 : b === 'Overige ploegen' ? -1 : a.localeCompare(b, 'nl'));
-    teamRows = order.map(cn => `<div class="ts-club-kader">${clubHdrHtml(cn)}<div${buckets[cn].length >= 2 ? ' class="ts-grid2"' : ''}>${buckets[cn].map(teamRowHtml).join('')}</div></div>`).join('');
+    teamRows = order.map(cn => `<div class="ts-club-kader">${clubHdrHtml(cn)}${sdBlok(clubIdFor(cn))}<div${buckets[cn].length >= 2 ? ' class="ts-grid2"' : ''}>${buckets[cn].map(teamRowHtml).join('')}</div>${trainerHomeHtml(clubIdFor(cn))}</div>`).join('');
   } else {
     // Eén (of nog onbekende) club: clubkopje tonen als de naam gekend is én ALLE ploegen bij die
     // club horen — anders zou een club-loze ploeg onder het verkeerde clubkopje lijken te staan.
@@ -5562,6 +5609,7 @@ function renderTeamSelect() {
   // EERST DE GEKOZEN DAG LOSLATEN. Het kadertje hieronder heet "Vandaag in jouw club" en hoort dus
   // over vandaag te gaan; zonder dit bleef het de dag tonen die je op het vandaag-scherm opvroeg.
   _speeldagDag = null;
+  setTimeout(laadTrainerHome, 0);
   setTimeout(speeldagZoNodig, 0);
 
   return `<div class="ts-wrap">
@@ -5591,7 +5639,7 @@ function renderTeamSelect() {
         // daaronder per club een kader met zijn clubbalk en ploegen (teamRows bevat die kaders al), en Mijn spelers onderaan
         // (een carrière loopt over clubs heen). Het blok #speeldag-blok blijft hetzelfde element: speeldagTeken tekent erin.
         const kader = inner => `<div class="ts-club-kader">${inner}</div>`;
-        const speeldag = `<div id="speeldag-blok">${speeldagHtml()}</div>`;
+        const speeldag = `<div id="speeldag-blok" class="speeldag-blok">${speeldagHtml()}</div>`;
         // De kop "Mijn ploegen" met de knop erbij staat er ALTIJD (ook zonder ploegen: dan is de knop het enige wat je hier kan doen).
         const ploegKop = `      <div class="ts-deelkop" style="display:flex;align-items:center;gap:10px;margin:14px 0 8px">
         <div class="sec" style="margin:0;flex:1;min-width:0">${teamIds.length > 0 ? 'Mijn ploegen' : ''}</div>
@@ -5601,7 +5649,7 @@ function renderTeamSelect() {
         // Clubs die je beheert maar waarvan je zelf geen ploeg volgt: dezelfde balk, onder de lijst.
         const zonderKop = Object.keys(myClubs || {}).filter(cid => !clubKoppen[cid]);
         if (!zonderKop.length || viewerMode) return '';
-          return zonderKop.map(cid => kader(losseClubBalk(cid))).join('');
+          return zonderKop.map(cid => kader(losseClubBalk(cid) + sdBlok(cid) + trainerHomeHtml(cid))).join('');
         })();
         const spelers = (() => {
         const links = Object.entries(mijnSpelerLinks || {});
@@ -5613,8 +5661,12 @@ function renderTeamSelect() {
         // Het VLAK rond een club enkel bij meerdere clubs (Tim, 29-11-2026: in de lichte stand "wat vreemd" bij één club): één club
         // krijgt dezelfde indeling en ruimte, maar zonder achtergrond (klasse 'enkel'). Staat er ook een club zonder ploeg onder
         // (losse), dan zijn het er twee en krijgt de eerste het vlak wel.
-        if (bovenKop) return `<div class="ts-club-kader${losse ? '' : ' enkel'}">${bovenKop + speeldag + ploegKop + teamRows + spelers}</div>` + losse;
-        return speeldag + ploegKop + teamRows + spelers + losse;
+        // MET MEER DAN ÉÉN KADER (meerdere clubs, of een club zonder ploeg van jou) krijgt elke club haar eigen Vandaag-kaart in haar kader
+        // (Tim, 02-12-2026: "vandaag in mijn club moet bij de club blijven"); het blok bovenaan over alle clubs heen valt dan weg.
+        const perClub = grouped || !!losse;
+        const eigen = (bovenKop && perClub) ? sdBlok(clubIdFor(distinctClubs[0])) : '';
+        if (bovenKop) return `<div class="ts-club-kader${losse ? '' : ' enkel'}">${bovenKop + (perClub ? eigen : speeldag) + ploegKop + teamRows + trainerHomeHtml(clubIdFor(distinctClubs[0])) + spelers}</div>` + losse;
+        return (perClub ? '' : speeldag) + ploegKop + teamRows + spelers + losse;
       })()}
       ${/* ZOEKEN NAAR EEN SPELER (v3.0.7): enkel een klein vergrootglas onderaan, voor wie ergens beheert (zie
             magSpelerZoeken in speler-object.js). Het zoeken zelf gebeurt in een venster, zodat dit scherm rustig blijft. */ ''}

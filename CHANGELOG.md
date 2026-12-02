@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.80 — Homepage per club, trainerkaart, duidelijker potlood
+
+- "Vandaag in mijn club" staat bij meerdere clubs in het kader van elke club en telt enkel de wedstrijden van die club; het Vandaag-scherm erachter filtert mee.
+- Het clubpotloodje ("Clubbeheerder") zoekt de club ook op naam als het club-id nog niet binnen is.
+- Nieuw: een kaart "Trainer" in het kader van de club waar je aan een trainersnaam gekoppeld bent; ze leidt naar je trainerscijfers.
+- Het potlood bij de opstelling van een geplande wedstrijd is een lichte lijnknop met een donkere pen (groen met een vinkje tijdens het bewerken), in plaats van een blauwe pen op een zwarte knop.
+
 ## v3.0.79 — Homepage: één kader met tussentitels, twee kolommen
 
 - De clubnaam, "Vandaag bij mijn ploegen", "Mijn ploegen" en "Mijn spelers" staan nu samen in één kader, gescheiden door tussentitels en dunne lijntjes, zodat het scherm minder afzonderlijk aanvoelt.
