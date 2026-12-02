@@ -5132,7 +5132,8 @@ function speeldagHtml(cid) {
   // enige weg naar dat scherm — je kon er dus net niet bij wanneer je wou nakijken of er iets was.
   // Ook vóór het eerste ophalen staat de regel er al, zodat de ingang niet onder je vinger inspringt.
   const STIL_TEKST = 'Bekijk uitslagen per dag';
-  const doorRegel = (tekst, gepland) => kaartje(tekst, tekst === STIL_TEKST ? '' : (clubbreed ? 'Clubwedstrijden bekijken' : 'Wedstrijden van mijn ploegen bekijken'), false, gepland);   // Tim, 01-12-2026: niet 'alles van vandaag'
+  // Geen ondertitel meer onder de doorklikregel (Tim, 02-12-2026: "clubwedstrijden bekijken" weg).
+  const doorRegel = (tekst, gepland) => kaartje(tekst, '', false, gepland);
   const alles = doorRegel(speeldagDoorTekst(false, cid));
   if (!st) return kader(false, alles);
   // ALLES WAT GEEN NIEUWS IS, ZWIJGT VOOR WIE GEEN CLUB BEHEERT. Een kijker die wacht en een kijker bij

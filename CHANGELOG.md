@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.83 — Homepage: geen ondertitel onder de Vandaag-kaart
+
+- De ondertitel "Clubwedstrijden bekijken" (en "Wedstrijden van mijn ploegen bekijken") onder de Vandaag-kaart is weg; de kaart toont enkel nog de telling.
+
 ## v3.0.82 — Homepage: geen "Verlaten" op de ploegkaart, rol in dezelfde stijl
 
 - Het woord "Verlaten" staat niet meer op de ploegkaarten. Een ploeg niet meer volgen kan nog via Instellingen → Ploegen die ik volg.
