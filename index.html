@@ -984,14 +984,14 @@
     /* DE COMPACTE KAART op het ploegkeuzescherm (Tim, 29-11-2026): Vandaag in mijn club, Mijn ploegen en Mijn spelers
        hebben dezelfde kaart, lager en smaller dan de gewone ploegrij (14 px ingesprongen onder hun kop). Turkooizen rand;
        rood als er iets bezig is. */
-    .ts-team-row.kl{padding:9px 12px;min-height:56px;box-sizing:border-box;border-radius:12px;margin:0 14px 6px;gap:10px;border-left-width:4px;border-left-color:var(--tel)}
+    .ts-team-row.kl{padding:9px 12px;min-height:56px;box-sizing:border-box;border-radius:12px;margin:0 14px 6px;gap:10px;border-left-width:3px;box-shadow:none;border-left-color:var(--tel)}
     /* Op een laptop staan de kaartjes niet meer ingesprongen: ze zijn dan even breed als de kaartjes en tegels op de ploegpagina (Tim, 30-11-2026). */
     @media(min-width:700px){.ts-team-row.kl{margin-left:0;margin-right:0}}
     /* TWEE KOLOMMEN (Tim, 02-12-2026): zijn er twee of meer ploegen of spelers, dan staan ze naast elkaar. In een kolom geen pijltje en iets minder opvulling. */
     .ts-club-kader .ts-team-row.kl{margin-left:0;margin-right:0}
     .ts-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
     .ts-grid2 .ts-team-row.kl{margin:0 0 6px;padding:9px 9px;min-width:0}
-    .ts-grid2 .ts-pijl{display:none}
+    .ts-grid2 .ts-team-row.kl .ts-pijl{display:none}
     .ts-grid2 .ts-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
     /* Een KADER per club (Tim, 29-11-2026): clubbalk, Vandaag, Mijn ploegen en Mijn spelers van één club samen, zodat een tweede
        club er duidelijk apart onder staat. Enkel een dunne rand en een heel lichte tint, zodat de kaartjes erin blijven opvallen. */
@@ -1021,7 +1021,7 @@
     .ob-item:active{background:var(--bg)}
     .ts-team-row.kl .ts-name{font-size:13.5px}
     .ts-team-row.kl .ts-role{font-size:10.5px;margin-top:1px}
-    .ts-team-row.kl .ts-pijl{font-size:18px}
+    .ts-team-row.kl .ts-pijl{font-size:15px;width:22px;height:22px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
     /* Een randkleur per deel, uit het palet van de app (Tim, 29-11-2026): Vandaag turkoois (zoals een gespeelde wedstrijd), oranje zodra er
        geplande wedstrijden bij staan (zoals een geplande wedstrijd) en rood als er iets bezig is; Mijn ploegen groen; Mijn spelers geel.
        De achtergrond blijft overal lichtgroen. */
@@ -1100,7 +1100,7 @@
        `zoom` schalen ook vh/dvh/vw mee (50vh wordt 55 of 62,5 % van het scherm), daarom delen de regels hieronder die
        eenheden opnieuw door --zoom. Inline vh in venstertjes (lijstjes van 34 tot 60vh) vangt de max-hoogte van .modal op. */
     :root{--zoom:1}
-    html[data-view="teamselect"]{--zoom:1.1}
+    html[data-view="teamselect"]{--zoom:1}
     html{zoom:var(--zoom)}
     body{min-height:calc(100dvh / var(--zoom))}
     .auth-wrap,.ts-wrap{min-height:calc(100dvh / var(--zoom) - var(--credit-h))}
@@ -1111,16 +1111,16 @@
     .ob-menu{right:max(14px,calc(50vw / var(--zoom) - 284px))}
     /* DE KOPBALK OP ELK ANDER SCHERM IS EVEN GROOT ALS OP DE HOMEPAGE (Tim, 01-12-2026: "de hoofding is groter op de homepage,
        zet die op de andere pagina's even groot, de knoppen bovenaan worden dan ook groter"). Enkel de kopbalk krijgt de schaal
-       van de homepage (--hz: 1.1 op gsm en tablet, 1.1 op laptop, gelijk aan --zoom daar), de rest van het scherm blijft op 100%.
+       van de homepage (--hz en de zoom van de homepage staan sinds 02-12-2026 weer op 1: Tim wou de homepage even groot als de andere schermen, met overal dezelfde kopbalk), de rest van het scherm blijft op 100%.
        `zoom` op het element schaalt zijn tekst, knoppen en hoogte mee; de breedte vult nog altijd het scherm, en op laptop
        begrenst 568 px / --hz de kopbalk tot de oude kolombreedte. */
-    :root{--hz:1.1}
+    :root{--hz:1}
     html:not([data-view="teamselect"]) :is(.hdr,.ts-hdr){zoom:var(--hz);width:min(calc(100% - 28px),calc(568px / var(--hz)))}
     @media (min-width:1000px){
-      :root{--hz:1.1}
+      :root{--hz:1}
     }
     @media (min-width:1000px){
-      html[data-view="teamselect"]{--zoom:1.1}
+      html[data-view="teamselect"]{--zoom:1}
       html[data-view="teamselect"] :is(.content,.steps){max-width:calc(600px / var(--zoom))}
       html[data-view="teamselect"] .ts-content{max-width:calc(608px / var(--zoom))}
       html[data-view="teamselect"] :is(.hdr,.ts-hdr){width:min(calc(100% - 28px),calc(568px / var(--zoom)))}

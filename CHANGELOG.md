@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.84 — Homepage: rustigere kaartjes, weer op 100%
+
+- De kaartjes op de homepage hebben een dunnere rand (3px), geen schaduw meer en het pijltje staat in een eigen cirkeltje (niet in de twee-kolommenweergave, daar is te weinig plaats).
+- De homepage staat weer op 100%, even groot als de andere schermen, en de kopbalk is overal even groot (ook op 100%).
+
 ## v3.0.83 — Homepage: geen ondertitel onder de Vandaag-kaart
 
 - De ondertitel "Clubwedstrijden bekijken" (en "Wedstrijden van mijn ploegen bekijken") onder de Vandaag-kaart is weg; de kaart toont enkel nog de telling.
