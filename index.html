@@ -1021,7 +1021,8 @@
     .ob-item:active{background:var(--bg)}
     .ts-team-row.kl .ts-name{font-size:13.5px}
     .ts-team-row.kl .ts-role{font-size:10.5px;margin-top:1px}
-    .ts-team-row.kl .ts-pijl{font-size:15px;width:22px;height:22px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
+    .ts-team-row.kl .ts-pijl{font-size:0;width:22px;height:22px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .ts-team-row.kl .ts-pijl::before{content:"";width:5px;height:5px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);margin-left:-2px}   /* een getekend pijltje: het tekengetal › stond niet precies in het midden van het rondje */
     /* Een randkleur per deel, uit het palet van de app (Tim, 29-11-2026): Vandaag turkoois (zoals een gespeelde wedstrijd), oranje zodra er
        geplande wedstrijden bij staan (zoals een geplande wedstrijd) en rood als er iets bezig is; Mijn ploegen groen; Mijn spelers geel.
        De achtergrond blijft overal lichtgroen. */

@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.85 — Homepage: pijltje in het midden van het rondje
+
+- Het pijltje in het cirkeltje op de kaartjes is nu een getekend pijltje en staat precies in het midden (het teken "›" zat te laag).
+
 ## v3.0.84 — Homepage: rustigere kaartjes, weer op 100%
 
 - De kaartjes op de homepage hebben een dunnere rand (3px), geen schaduw meer en het pijltje staat in een eigen cirkeltje (niet in de twee-kolommenweergave, daar is te weinig plaats).
