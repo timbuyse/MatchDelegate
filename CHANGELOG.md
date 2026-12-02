@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.82 — Homepage: geen "Verlaten" op de ploegkaart, rol in dezelfde stijl
+
+- Het woord "Verlaten" staat niet meer op de ploegkaarten. Een ploeg niet meer volgen kan nog via Instellingen → Ploegen die ik volg.
+- "Ploegbeheerder" staat in dezelfde grijze stijl als "Kijker".
+
 ## v3.0.81 — Homepage: kleiner op laptop, strakker, trainer onder de spelers
 
 - Op laptop staat de homepage op 110% in plaats van 115% (de kopbalk op de andere schermen schaalt mee).

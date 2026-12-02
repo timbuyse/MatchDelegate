@@ -960,6 +960,7 @@
     .ts-team-row .ts-name{display:block;font-size:18px;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .ts-role{display:block;font-size:11.5px;font-weight:700;color:var(--txt2);margin-top:2px}
     .ts-role.admin{color:var(--grn2)}
+    .ts-team-row .ts-role.admin{color:var(--txt2)}   /* Ploegbeheerder in dezelfde stijl als Kijker (Tim, 02-12-2026) */
     .ts-role.viewer{color:var(--txt2)}
     .ts-pijl{color:var(--txt2);font-size:21px;font-weight:700;line-height:1;flex-shrink:0;opacity:.75}
     /* De clubbalk is een KOP boven je ploegen, geen tweede ploeg. In donkere modus was var(--grnp)
@@ -1057,7 +1058,7 @@
        even zwaar — wie laatst komt, wint. */
     body.dark .ml-row{background:var(--card)}
     body.dark .ts-team-row .ts-name{color:var(--blk)}
-    body.dark .ts-team-row .ts-role.admin{color:var(--grn2)}
+    body.dark .ts-team-row .ts-role.admin{color:var(--blk3)}
     body.dark .ts-team-row .ts-role.viewer{color:var(--blk3)}
     body.dark .ts-team-row .ts-pijl{color:var(--blk3)}
     body.dark .ts-team-row .ts-drag-handle{color:var(--blk3)}

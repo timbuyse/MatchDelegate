@@ -5529,7 +5529,7 @@ function renderTeamSelect() {
           ${handle}
           <span class="ts-team-tekst">
             <span class="ts-name" id="tsname-${id}">${esc(name)}</span>
-            <span class="ts-role ${role}">${role === 'admin' ? `${icI(IC.edit)} Ploegbeheerder` : `${icI(IC.eye)} Kijker`}${role !== 'admin' && !isGuest ? `<span style="font-weight:400;color:var(--txt2);margin-left:6px;padding:4px 6px;text-decoration:underline" onclick="event.stopPropagation();confirmPloegVerlaten('${id}')">Verlaten</span>` : ''}</span>
+            <span class="ts-role ${role}">${role === 'admin' ? `${icI(IC.edit)} Ploegbeheerder` : `${icI(IC.eye)} Kijker`}</span>
           </span>
           <span class="ts-pijl">›</span>
         </div>`;
