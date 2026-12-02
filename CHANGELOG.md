@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.81 — Homepage: kleiner op laptop, strakker, trainer onder de spelers
+
+- Op laptop staat de homepage op 110% in plaats van 115% (de kopbalk op de andere schermen schaalt mee).
+- Minder ruimte tussen de kaarten, de tussentitels en de club-kaders.
+- Bij één club staat het deel "Trainer" onder "Mijn spelers"; bij meerdere clubs blijft de trainerkaart in het kader van haar club.
+
 ## v3.0.80 — Homepage per club, trainerkaart, duidelijker potlood
 
 - "Vandaag in mijn club" staat bij meerdere clubs in het kader van elke club en telt enkel de wedstrijden van die club; het Vandaag-scherm erachter filtert mee.

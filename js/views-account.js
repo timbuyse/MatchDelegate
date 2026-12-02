@@ -5665,7 +5665,7 @@ function renderTeamSelect() {
         // (Tim, 02-12-2026: "vandaag in mijn club moet bij de club blijven"); het blok bovenaan over alle clubs heen valt dan weg.
         const perClub = grouped || !!losse;
         const eigen = (bovenKop && perClub) ? sdBlok(clubIdFor(distinctClubs[0])) : '';
-        if (bovenKop) return `<div class="ts-club-kader${losse ? '' : ' enkel'}">${bovenKop + (perClub ? eigen : speeldag) + ploegKop + teamRows + trainerHomeHtml(clubIdFor(distinctClubs[0])) + spelers}</div>` + losse;
+        if (bovenKop) return `<div class="ts-club-kader${losse ? '' : ' enkel'}">${bovenKop + (perClub ? eigen : speeldag) + ploegKop + teamRows + spelers + trainerHomeHtml(clubIdFor(distinctClubs[0]))}</div>` + losse;
         return (perClub ? '' : speeldag) + ploegKop + teamRows + spelers + losse;
       })()}
       ${/* ZOEKEN NAAR EEN SPELER (v3.0.7): enkel een klein vergrootglas onderaan, voor wie ergens beheert (zie
