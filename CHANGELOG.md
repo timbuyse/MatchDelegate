@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.93 — Trainers koppelen als eigen scherm, zoals Spelers koppelen
+
+- Nieuw scherm "Trainers koppelen" (knop in het blok Trainers in Clubbeheer), met een schakelaar "Per trainer | Per account", zoeken, een ploegfilter en "Nog zonder account". Een tik op een rij opent een venster om te koppelen of te ontkoppelen (met zoeken) of de cijfers te openen. Een account met dezelfde naam als de trainer staat bovenaan.
+- De koppeling zelf blijft dezelfde (`clubs/<club>/trainers/<uid>`), er verandert niets aan de opgeslagen gegevens.
+
 ## v3.0.92 — Trainers koppelen in een venster, leesbaar in donker
 
 - Het blok Trainers in Clubbeheer is compact: een samenvatting en één knop "Trainers koppelen". Koppelen, ontkoppelen en de cijfers per trainer zitten in dat venster (met een knop "Cijfers" per trainer). Een koppeling die bij geen enkele ploeg past, blijft in het blok staan met "Ontkoppelen".

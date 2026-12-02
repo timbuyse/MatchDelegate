@@ -3881,9 +3881,216 @@ function clubTrainersBlokHtml(clubId, perPloeg, links) {
       <p style="font-size:12px;color:var(--txt2);margin:4px 0 0">Geen enkele naam van deze koppeling staat als trainer in een ploeg. Misschien een andere schrijfwijze, of staat hij niet in de trainerslijst van zijn ploeg.</p></div>` : ''}
     ${zonder.length ? `<p style="font-size:12px;color:var(--txt2);margin:12px 0 0">Geen trainer ingevuld bij: ${esc(zonder.map(p => p.naam).join(', '))}.</p>` : ''}
     ${onleesbaar.length ? `<p style="font-size:12px;color:var(--org2);margin:6px 0 0">${icI(IC.warn)} Niet te lezen: ${esc(onleesbaar.map(p => p.naam).join(', '))}.</p>` : ''}
-    <button class="btn btn-pale" style="margin-top:10px" onclick="modalTrainersKoppelen('${jsq(clubId)}')">${icI(IC.clipboard)} Trainers koppelen</button>
+    <button class="btn btn-pale" style="margin-top:10px" onclick="_clubBeheerId='${jsq(clubId)}';go('trainerkoppel')">${icI(IC.clipboard)} Trainers koppelen</button>
     <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Koppel de ploegbeheerders van de club aan hun trainersnaam, bekijk hun cijfers of ontkoppel ze. Dat kan alleen hier, door een clubbeheerder. De trainer zelf, de clubbeheerders en de eigenaar zien de cijfers.</p>
   </div></details>`;
+}
+// ===================== TRAINERS KOPPELEN ALS EEN EIGEN SCHERM (v3.0.93) =====================
+// Tim, 02-12-2026: "meer zoals Spelers koppelen: je moet kunnen kiezen voor account of trainer, en kunnen zoeken".
+// Dezelfde opbouw als renderSpelerKoppel (speler-object.js): een schakelaar "Per trainer | Per account", een zoekveld, een
+// ploegfilter en "Nog zonder account"; een tik op een rij opent een venster om te koppelen of te ontkoppelen.
+// De DATA verandert niet: nog altijd `clubs/<club>/trainers/<uid>` = tekst met namen, geschreven via trainerKoppelWijziging
+// (één naam hoort bij één account). Een trainer is dezelfde persoon als de ploegbeheerder, dus de accounts zijn de beheerders van de ploegen.
+let _tk2 = null;   // { clubId, trainers: [{naam, sleutel, ploegen: [naam]}], accounts: {uid: {uid, naam, email, ploegen: [naam]}}, bestaand: {uid: tekst} }
+let _tkModus = 'trainer', _tkZoek = '', _tkPloeg = '', _tkZonder = false, _tkAccZoek = '', _tkAccZonder = false, _tkPickZoek = '';
+function renderTrainerKoppel() {
+  const clubIds = Object.keys(myClubs || {});
+  const clubId = (_clubBeheerId && (isOwner || myClubs[_clubBeheerId])) ? _clubBeheerId : (clubIds[0] || null);
+  if (!clubId || !(isOwner || myClubs[clubId])) return `<div class="hdr"><button class="back" onclick="terug('clubbeheer')">‹</button><h1>Trainers koppelen</h1></div><div class="content"><p style="text-align:center;color:var(--txt2)">Geen toegang.</p></div>`;
+  setTimeout(() => loadTrainerKoppel(clubId), 0);
+  return `<div class="hdr"><button class="back" onclick="terug('clubbeheer')">‹</button><h1>${icI(IC.clipboard)} Trainers koppelen</h1></div>
+  <div class="content"><p style="font-size:13px;color:var(--txt2);margin:0 0 12px">Koppel een account aan de naam van een trainer. Het account ziet dan zijn eigen cijfers op het startscherm. Je kiest uit de ploegbeheerders van de club.</p>
+  <div id="trainerkoppel-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div></div>`;
+}
+async function loadTrainerKoppel(clubId) {
+  const el = document.getElementById('trainerkoppel-content'); if (!el || !fbdb) return;
+  _tkModus = 'trainer'; _tkZoek = ''; _tkPloeg = ''; _tkZonder = false; _tkAccZoek = ''; _tkAccZonder = false;
+  try {
+    const g = async p => { try { return (await fbOnce(fbdb.ref(p))).val(); } catch (e) { return null; } };
+    const clubTeams = (await g('clubs/' + clubId + '/teams')) || {};
+    const bestaand = (await g('clubs/' + clubId + '/trainers')) || {};
+    const trainers = {}, accounts = {};
+    let gemist = 0;
+    await Promise.all(Object.keys(clubTeams).map(async tid => {
+      const [info, leden, mi, rv] = await Promise.all([g('teams/' + tid + '/info'), g('teams/' + tid + '/members'), g('memberInfo/' + tid), g('teams/' + tid + '/roster')]);
+      if (info && info.archived) return;
+      if (!leden) { gemist++; return; }
+      const kern = normalizeRosterArray(rv)[0] || {};
+      const ploegNaam = kern.name || (info && info.name) || teamNames[tid] || '(naamloze ploeg)';
+      teamTrainerNames(kern).forEach(n => {
+        const sl = naamNorm(n); if (!sl) return;
+        const t = trainers[sl] || (trainers[sl] = { naam: n, sleutel: sl, ploegen: [] });
+        if (!t.ploegen.includes(ploegNaam)) t.ploegen.push(ploegNaam);
+      });
+      Object.keys(leden).forEach(uid => {
+        if (leden[uid] !== 'admin') return;
+        const i = (mi || {})[uid] || {};
+        if (i.role === 'guest' || (!i.name && !i.email)) return;
+        const a = accounts[uid] || (accounts[uid] = { uid, naam: '', email: '', ploegen: [] });
+        if (i.name && !a.naam) a.naam = i.name;
+        if (i.email && !a.email) a.email = i.email;
+        if (!a.ploegen.includes(ploegNaam)) a.ploegen.push(ploegNaam);
+      });
+    }));
+    // Een account dat al aan een naam hangt maar hier niet meer als ploegbeheerder te vinden is, moet toch in de lijst staan.
+    Object.keys(bestaand).forEach(uid => { if (typeof bestaand[uid] === 'string' && !accounts[uid]) accounts[uid] = { uid, naam: 'Ander account #' + String(uid).slice(-6), email: '', ploegen: [] }; });
+    _tk2 = { clubId, gemist, bestaand, accounts,
+      trainers: Object.values(trainers).sort((a, b) => byLastNameNl({ name: a.naam }, { name: b.naam })) };
+    tekenTrainerKoppel();
+  } catch (e) {
+    el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Kon de trainers en accounts niet laden. Probeer opnieuw.</p></div>`;
+  }
+}
+// Welk account hoort bij deze trainersnaam ('' = geen)?
+function tkAccountVan(sleutel) {
+  return Object.keys(_tk2.bestaand).find(u => typeof _tk2.bestaand[u] === 'string' && staffList(_tk2.bestaand[u]).some(n => naamNorm(n) === sleutel)) || '';
+}
+function tkAccNaam(uid) { const a = _tk2.accounts[uid]; return a ? (a.naam || a.email || '') : ''; }
+// De gekoppelde namen van een account, ook die in geen enkele ploeg staan (een oude schrijfwijze).
+function tkNamenVan(uid) {
+  return typeof _tk2.bestaand[uid] === 'string' ? staffList(_tk2.bestaand[uid]) : [];
+}
+function tkTrainersGefilterd() {
+  const q = (_tkZoek || '').trim().toLowerCase();
+  return _tk2.trainers.filter(t =>
+    (!q || t.naam.toLowerCase().includes(q) || t.ploegen.some(p => p.toLowerCase().includes(q)))
+    && (!_tkPloeg || t.ploegen.includes(_tkPloeg))
+    && (!_tkZonder || !tkAccountVan(t.sleutel)));
+}
+function tkAccountsGefilterd() {
+  const q = (_tkAccZoek || '').trim().toLowerCase();
+  return Object.values(_tk2.accounts).filter(a => a.naam || a.email)
+    .filter(a => !q || (a.naam || '').toLowerCase().includes(q) || (a.email || '').toLowerCase().includes(q))
+    .filter(a => !_tkAccZonder || !tkNamenVan(a.uid).length)
+    .sort((a, b) => (a.naam || a.email || '~').localeCompare(b.naam || b.email || '~', 'nl'));
+}
+function tkZetModus(m) { _tkModus = m === 'account' ? 'account' : 'trainer'; tekenTrainerKoppel(); }
+function tekenTrainerKoppel() {
+  const el = document.getElementById('trainerkoppel-content'); if (!el || !_tk2) return;
+  const schakelaar = `<div class="tgl" style="margin:0 0 10px"><button type="button" class="${_tkModus === 'trainer' ? 'act' : ''}" onclick="tkZetModus('trainer')">Per trainer</button><button type="button" class="${_tkModus === 'account' ? 'act' : ''}" onclick="tkZetModus('account')">Per account</button></div>`;
+  const gemist = _tk2.gemist > 0 ? `<div class="nudge" style="margin-bottom:10px">${icI(IC.warn)} ${_tk2.gemist === 1 ? 'Eén ploeg kon' : _tk2.gemist + ' ploegen konden'} niet gelezen worden. Haar trainers en ploegbeheerders staan hier niet.</div>` : '';
+  if (_tkModus === 'account') {
+    el.innerHTML = schakelaar + gemist + `<div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een account op naam of e-mail…" value="${esc(_tkAccZoek)}" oninput="_tkAccZoek=this.value;tekenTkLijst()"></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--txt2);cursor:pointer;margin-bottom:10px"><input type="checkbox" ${_tkAccZonder ? 'checked' : ''} onchange="_tkAccZonder=this.checked;tekenTkLijst()" style="width:17px;height:17px;accent-color:var(--grn)"> Nog zonder trainersnaam</label>
+      <p id="tk-teller" style="font-size:12px;color:var(--txt2);margin:0 0 8px"></p><div id="tk-lijst"></div>`;
+  } else {
+    const ploegen = new Set(); _tk2.trainers.forEach(t => t.ploegen.forEach(p => ploegen.add(p)));
+    el.innerHTML = schakelaar + gemist + `<div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een trainer of ploeg…" value="${esc(_tkZoek)}" oninput="_tkZoek=this.value;tekenTkLijst()"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <select style="flex:1;min-width:140px" onchange="_tkPloeg=this.value;tekenTkLijst()" aria-label="Ploeg"><option value="">Alle ploegen</option>${[...ploegen].sort(ploegNaamVgl).map(p => `<option value="${esc(p)}" ${_tkPloeg === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--txt2);cursor:pointer"><input type="checkbox" ${_tkZonder ? 'checked' : ''} onchange="_tkZonder=this.checked;tekenTkLijst()" style="width:17px;height:17px;accent-color:var(--grn)"> Nog zonder account</label>
+      </div>
+      <p id="tk-teller" style="font-size:12px;color:var(--txt2);margin:0 0 8px"></p><div id="tk-lijst"></div>`;
+  }
+  tekenTkLijst();
+}
+function tekenTkLijst() {
+  const el = document.getElementById('tk-lijst'); if (!el || !_tk2) return;
+  const teller = document.getElementById('tk-teller');
+  if (_tkModus === 'account') {
+    const lijst = tkAccountsGefilterd();
+    if (teller) teller.textContent = `${lijst.length} ${lijst.length === 1 ? 'account' : 'accounts'}${_tkAccZonder ? '' : ` · ${lijst.filter(a => !tkNamenVan(a.uid).length).length} zonder trainersnaam`}`;
+    if (!lijst.length) { el.innerHTML = `<p style="text-align:center;color:var(--txt2);font-size:14px">Geen accounts gevonden.</p>`; return; }
+    el.innerHTML = `<div class="card">${lijst.slice(0, 120).map(a => {
+      const n = tkNamenVan(a.uid).length;
+      return `<div class="stat-row" style="cursor:pointer" data-link="1" onclick="tkOpenAccount('${jsq(a.uid)}')"><span style="flex:1;min-width:0">${esc(a.naam || a.email)}<small style="display:block;color:var(--txt2)">${esc([a.naam ? a.email : '', a.ploegen.join(' · ')].filter(Boolean).join(' · '))}</small></span>${n ? `<span style="color:var(--grn2);font-size:13px;font-weight:700">${n} ${n === 1 ? 'naam' : 'namen'}</span>` : ''}</div>`;
+    }).join('')}</div>`;
+    return;
+  }
+  const lijst = tkTrainersGefilterd();
+  if (teller) teller.textContent = `${lijst.length} ${lijst.length === 1 ? 'trainer' : 'trainers'}${_tkZonder ? '' : ` · ${lijst.filter(t => !tkAccountVan(t.sleutel)).length} zonder account`}`;
+  if (!lijst.length) { el.innerHTML = `<p style="text-align:center;color:var(--txt2);font-size:14px">${_tk2.trainers.length ? 'Geen trainers gevonden.' : 'Bij geen enkele ploeg van deze club staat een trainer ingevuld. Vul eerst de trainers in bij de ploeggegevens.'}</p>`; return; }
+  el.innerHTML = `<div class="card">${lijst.map(t => {
+    const u = tkAccountVan(t.sleutel);
+    return `<div class="stat-row" style="cursor:pointer" data-link="1" onclick="tkOpenTrainer('${jsq(t.sleutel)}')"><span style="flex:1;min-width:0">${esc(t.naam)}<small style="display:block;color:var(--txt2)">${esc(t.ploegen.join(' · '))}</small></span>${u ? `<span style="color:var(--grn2);font-size:13px;font-weight:700;text-align:right;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tkAccNaam(u))}</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+// Venster bij een trainer: welk account hoort bij hem, en een ander kiezen met zoeken.
+function tkOpenTrainer(sleutel) {
+  const t = _tk2 && _tk2.trainers.find(x => x.sleutel === sleutel); if (!t) return;
+  const u = tkAccountVan(sleutel);
+  openModal(`<h3>${icI(IC.clipboard)} ${esc(t.naam)}</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:12px;margin:-6px 0 12px">${esc(t.ploegen.join(' · '))}</p>
+    <div class="sec" style="margin-top:0">Gekoppeld account</div>
+    ${u ? `<div class="stat-row"><span style="flex:1;min-width:0">${esc(tkAccNaam(u))}${(_tk2.accounts[u] || {}).email && _tk2.accounts[u].naam ? `<small style="display:block;color:var(--txt2)">${esc(_tk2.accounts[u].email)}</small>` : ''}</span><button class="btn btn-gray btn-sm" style="width:auto;margin:0" onclick="tkKoppel('${jsq(t.naam)}','')">Ontkoppelen</button></div>
+      <button class="btn btn-pale btn-sm" style="width:auto;margin:8px 0 0" onclick="tkCijfers('${jsq(u)}','${jsq(t.naam)}')">${icI(IC.chart)} Cijfers</button>`
+      : `<p style="color:var(--txt2);font-size:13px;margin:0 0 4px">Nog geen account.</p>
+      <button class="btn btn-pale btn-sm" style="width:auto;margin:4px 0 0" onclick="tkCijfers('','${jsq(t.naam)}')">${icI(IC.chart)} Cijfers (op naam)</button>`}
+    <div class="sec">${u ? 'Ander account kiezen' : 'Account toevoegen'}</div>
+    <div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek op naam of e-mail…" oninput="_tkPickZoek=this.value;tkToonAccounts('${jsq(t.sleutel)}')"></div>
+    <div id="tk-pick" style="max-height:34vh;overflow-y:auto"></div>
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Sluiten</button>`);
+  _tkPickZoek = '';
+  tkToonAccounts(sleutel);
+}
+function tkToonAccounts(sleutel) {
+  const el = document.getElementById('tk-pick'); if (!el || !_tk2) return;
+  const t = _tk2.trainers.find(x => x.sleutel === sleutel); if (!t) return;
+  const huidig = tkAccountVan(sleutel);
+  const q = (_tkPickZoek || '').trim().toLowerCase();
+  const sl = _naamSleutel(t.naam);
+  const zelfde = a => !!sl && _naamSleutel(a.naam) === sl;
+  const lijst = Object.values(_tk2.accounts).filter(a => (a.naam || a.email) && a.uid !== huidig)
+    .filter(a => !q || (a.naam || '').toLowerCase().includes(q) || (a.email || '').toLowerCase().includes(q))
+    // Een account met dezelfde woorden in de naam staat bovenaan: dat is waarschijnlijk de juiste.
+    .sort((a, b) => (zelfde(b) - zelfde(a)) || (a.naam || a.email || '~').localeCompare(b.naam || b.email || '~', 'nl'))
+    .slice(0, 60);
+  el.innerHTML = lijst.length ? lijst.map(a => `<div class="stat-row" style="cursor:pointer" onclick="tkKoppel('${jsq(t.naam)}','${jsq(a.uid)}')"><span style="flex:1;min-width:0">${esc(a.naam || a.email)}${a.naam && a.email ? `<small style="display:block;color:var(--txt2)">${esc(a.email)}</small>` : ''}${zelfde(a) ? '<small style="display:block;color:var(--org2);font-weight:600">dezelfde naam</small>' : ''}</span><span style="color:var(--grn2);font-weight:700">+</span></div>`).join('')
+    : `<p style="color:var(--txt2);font-size:13px;margin:0">Geen accounts gevonden.</p>`;
+}
+// Venster bij een account: welke namen hangen eraan, en een trainer toevoegen met zoeken.
+function tkOpenAccount(uid) {
+  const a = _tk2 && _tk2.accounts[uid]; if (!a) return;
+  const namen = tkNamenVan(uid);
+  openModal(`<h3>${icI(IC.clipboard)} ${esc(a.naam || a.email)}</h3>
+    ${a.naam && a.email ? `<p style="text-align:center;color:var(--txt2);font-size:12px;margin:-6px 0 12px">${esc(a.email)}</p>` : ''}
+    <div class="sec" style="margin-top:0">Gekoppelde trainersnamen</div>
+    ${namen.length ? namen.map(n => `<div class="stat-row"><span style="flex:1;min-width:0">${esc(n)}</span><button class="btn btn-gray btn-sm" style="width:auto;margin:0" onclick="tkKoppel('${jsq(n)}','')">Ontkoppelen</button></div>`).join('')
+      + `<button class="btn btn-pale btn-sm" style="width:auto;margin:8px 0 0" onclick="tkCijfers('${jsq(uid)}','${jsq(namen[0])}')">${icI(IC.chart)} Cijfers</button>` : `<p style="color:var(--txt2);font-size:13px;margin:0 0 4px">Nog geen naam.</p>`}
+    <div class="sec">Trainer toevoegen</div>
+    <div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een trainer of ploeg…" oninput="_tkPickZoek=this.value;tkToonTrainers('${jsq(uid)}')"></div>
+    <div id="tk-pick" style="max-height:34vh;overflow-y:auto"></div>
+    <button class="btn btn-gray" style="margin-top:12px" onclick="closeModal()">Sluiten</button>`);
+  _tkPickZoek = '';
+  tkToonTrainers(uid);
+}
+function tkToonTrainers(uid) {
+  const el = document.getElementById('tk-pick'); if (!el || !_tk2) return;
+  const q = (_tkPickZoek || '').trim().toLowerCase();
+  const a = _tk2.accounts[uid] || {}; const sl = _naamSleutel(a.naam || '');
+  const zelfde = t => !!sl && _naamSleutel(t.naam) === sl;
+  const lijst = _tk2.trainers.filter(t => tkAccountVan(t.sleutel) !== uid)
+    .filter(t => !q || t.naam.toLowerCase().includes(q) || t.ploegen.some(p => p.toLowerCase().includes(q)))
+    .sort((x, y) => (zelfde(y) - zelfde(x)))
+    .slice(0, 60);
+  el.innerHTML = lijst.length ? lijst.map(t => {
+    const ander = tkAccountVan(t.sleutel);
+    return `<div class="stat-row" style="cursor:pointer" onclick="tkKoppel('${jsq(t.naam)}','${jsq(uid)}')"><span style="flex:1;min-width:0">${esc(t.naam)}<small style="display:block;color:var(--txt2)">${esc(t.ploegen.join(' · '))}${ander ? ' · nu bij ' + esc(tkAccNaam(ander)) : ''}</small></span><span style="color:var(--grn2);font-weight:700">+</span></div>`;
+  }).join('') : `<p style="color:var(--txt2);font-size:13px;margin:0">Geen trainers gevonden.</p>`;
+}
+// Koppelen of ontkoppelen ('' = geen account): enkel déze naam verandert, zie trainerKoppelWijziging.
+async function tkKoppel(naam, uid) {
+  if (!_tk2 || !fbdb || !(isOwner || (myClubs && myClubs[_tk2.clubId]))) return;
+  const wijz = trainerKoppelWijziging(_tk2.bestaand, naam, uid);
+  if (!Object.keys(wijz).length) { showToast('Niets gewijzigd.', 'ok'); return; }
+  try {
+    await fbdb.ref('clubs/' + _tk2.clubId + '/trainers').update(wijz);
+  } catch (e) {
+    showToast('Koppelen lukt nog niet. Waarschijnlijk staan de nieuwe regels nog niet live — probeer later opnieuw.', 'err');
+    return;
+  }
+  Object.keys(wijz).forEach(u => { if (wijz[u]) _tk2.bestaand[u] = wijz[u]; else delete _tk2.bestaand[u]; });
+  Object.keys(_trainerWedstrijdenCache).forEach(k => delete _trainerWedstrijdenCache[k]);
+  showToast(uid ? `${naam} is gekoppeld aan ${tkAccNaam(uid) || 'het account'}.` : `${naam} is ontkoppeld.`, 'ok');
+  closeModal();
+  tekenTrainerKoppel();
+}
+function tkCijfers(uid, naam) {
+  if (!_tk2) return;
+  const namen = uid && typeof _tk2.bestaand[uid] === 'string' ? _tk2.bestaand[uid] : naam;
+  const clubId = _tk2.clubId;
+  closeModal();
+  openTrainerCijfers(uid, namen, staffList(namen)[0] || naam, clubId);
 }
 // Ontkoppelen vanuit het clubscherm.
 async function ontkoppelTrainer(clubId, uid) {
