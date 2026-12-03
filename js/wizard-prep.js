@@ -1988,10 +1988,10 @@ function renderPrep() {
          wie geselecteerd is staan er altijd, de nevengroepen (niet beschikbaar, niet aanwezig, niet
          geselecteerd) enkel wanneer de beheerder 'Geselecteerd' publiek gezet heeft. Zonder selectie
          geeft ze een lege string en staat er dus niets.
-         Enkel voor een kijker: een beheerder ziet zijn selectie al in het planningsblok hieronder.
+         NU OOK VOOR DE BEHEERDER (Tim, 03-12-2026: "in een geplande wedstrijd zou de selectie ook moeten staan, van zodra die is ingegeven"). Het planningsblok hieronder verschijnt pas mét opstelling, dus wie enkel de selectie had, zag ze nergens.
          De typeof-controle omdat detail-pdf.js ná dit bestand geladen wordt — bij het tekenen staat ze
          er, maar zo kan deze weergave er nooit op stukvallen. */ ''}
-    ${(ro && typeof selectionCardHtml === 'function') ? selectionCardHtml(m) : ''}
+    ${typeof selectionCardHtml === 'function' ? selectionCardHtml(m) : ''}
     ${/* Zonder opstelling valt het hele planningsblok weg: een velddiagram zou hier spelers tonen
          die je nooit geplaatst hebt (renderPitch spreidt wie geen x/y heeft over zijn lijn), en dat
          leest als een opstelling die er niet is. In de plaats staat hierboven "Opstelling

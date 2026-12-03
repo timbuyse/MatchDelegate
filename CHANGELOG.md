@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.96 — Geplande wedstrijd: de selectie staat erbij zodra ze is ingegeven
+
+- Op het scherm van een geplande wedstrijd staat de kaart "Selectie" onder Info, ook voor de beheerder en ook als er nog geen opstelling is. Tot nu zag enkel een kijker ze; een beheerder zag de selectie pas na het aanmaken van een opstelling.
+
 ## v3.0.95 — Wedstrijdverslag: geen "Niet geselecteerd" meer
 
 - In het wedstrijdverslag op het scherm staat de regel "Niet geselecteerd:" niet meer (in de PDF stond hij al niet). "Niet beschikbaar" en "Geselecteerd maar niet aanwezig" blijven.
