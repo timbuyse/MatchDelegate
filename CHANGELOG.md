@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.95 — Wedstrijdverslag: geen "Niet geselecteerd" meer
+
+- In het wedstrijdverslag op het scherm staat de regel "Niet geselecteerd:" niet meer (in de PDF stond hij al niet). "Niet beschikbaar" en "Geselecteerd maar niet aanwezig" blijven.
+
 ## v3.0.94 — Feedbackvraag "Hoe bevalt MatchDelegate?" en overzicht bij App-beheer
 
 - Een pop-up met 1 tot 5 sterren, daarna een invulscherm voor een aanbeveling of opmerking (niet verplicht). Ze verschijnt bij iedereen bij het openen van de app, behalve bij accounts die nog geen twee weken bestaan en bij gasten. Na een antwoord pas na drie maanden opnieuw, na "Later" na drie dagen.

@@ -1579,7 +1579,7 @@ function nameWithNum(p) {
   return (p.number ? p.number + ' ' : '') + p.name + (bits.length ? ` (${bits.join(', ')})` : '');
 }
 // De selectiegroepen als [label, namen]-blokken, in vaste volgorde. Eén bron voor het verslag op
-// het scherm en de PDF-sectie. Met `voorPdf` valt "Niet geselecteerd" weg — zie onderaan.
+// het scherm en de PDF-sectie.
 function selectionBlocks(m, voorPdf) {
   const g = matchSelectionGroups(m);
   // Derde element = "hoofdlijst": bepaalt in de PDF de tekstkleur (zwart voor de selectie, grijs voor
@@ -1604,9 +1604,7 @@ function selectionBlocks(m, voorPdf) {
   if (g.selected.length) blocks.push(['Geselecteerd:', g.selected, true]);
   if (nevengroepen && g.notAvailable.length) blocks.push(['Niet beschikbaar:', g.notAvailable]);
   if (nevengroepen && g.notPresent.length) blocks.push(['Geselecteerd maar niet aanwezig:', g.notPresent]);
-  // "Niet geselecteerd" blijft op het scherm maar staat NIET in de PDF: dat document gaat naar
-  // buiten en gaat over de wedstrijd die gespeeld is, niet over wie er die dag thuisbleef.
-  if (nevengroepen && !voorPdf && g.notSelected.length) blocks.push(['Niet geselecteerd:', g.notSelected]);
+  // "Niet geselecteerd" staat niet meer in het verslag, noch op het scherm, noch in de PDF (Tim, 03-12-2026): wie die dag thuisbleef hoort niet bij de wedstrijd.
   return { groups: g, blocks };
 }
 // Selectiekaart voor het verslag op het scherm — zelfde inhoud als de PDF-sectie 'Selectie'.
