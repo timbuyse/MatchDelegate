@@ -21,6 +21,7 @@ function renderBeheer() {
       <button class="btn btn-dark" onclick="go('clubsadmin')">${icI(IC.players)} Clubs</button>
       ${/* Eén ingang voor de drie gebruikersschermen; wisselen doe je met de tabbalk daarbinnen. */''}
       <button class="btn btn-dark" style="margin-top:8px" onclick="go('allusers')">${icI(IC.chart)} Gebruikers &amp; gebruik</button>
+      <button class="btn btn-dark" style="margin-top:8px" onclick="go('feedbackbeheer')">${icI(IC.medal)} Feedback</button>
       ${cloudReady ? `<button class="btn btn-dark" style="margin-top:8px" onclick="_tgvFrom='beheer';go('teruggevonden')">${icI(IC.history)} Prullenmand</button>` : ''}
     </div>
     <div class="sec">${icI(IC.wrench)} Onderhoud</div>
@@ -5651,12 +5652,153 @@ function trainerHomeHtml(cid) {
   if (isGuest || !cid || !currentUser || !staffList(_trainerHome[cid] || '').length) return '';
   return `<div class="sec ts-deelkop" style="margin-top:14px;margin-bottom:8px">Trainer</div><div class="ts-team-row kl kl-spelers" onclick="openTrainerCijfers('${jsq(currentUser.uid)}','${jsq(_trainerHome[cid])}','','${jsq(cid)}')"><span class="ts-team-tekst"><span class="ts-name">${icI(IC.clipboard)} ${esc(staffList(_trainerHome[cid])[0])}</span></span><span class="ts-pijl">›</span></div>`;
 }
+// ===================== FEEDBACK: "HOE BEVALT MATCHDELEGATE?" (v3.0.94) =====================
+// Tim, 03-12-2026: een pop-up met 1 tot 5 sterren, daarna een invulscherm voor een aanbeveling of opmerking, en een
+// samenvatting bij App-beheer. Het verschijnt bij iedereen meteen bij het openen van de app, BEHALVE bij wie nog geen twee weken
+// een account heeft (die datum komt uit de aanmelding zelf, dus ook bestaande gebruikers worden juist behandeld). Na een antwoord pas
+// weer na drie maanden, na "Later" na drie dagen. Een gast krijgt niets: die heeft geen eigen account om aan te koppelen.
+// DATA: `feedback/<uid>/<id>` = { s: 1-5, o: opmerking, t: tijdstip, n: naam, e: e-mail, r: rol, p: ploegen, v: appversie }.
+// Alleen de eigenaar leest ze (zie database.rules.json; die regels publiceert Tim zelf). Zonder de regels faalt het versturen stil
+// met een melding en komt de vraag de volgende dag terug; niets gaat kapot.
+const FB_KEY = 'voetbal_feedback';
+const FB_MIN_ACCOUNT_MS = 14 * 86400000, FB_NA_ANTWOORD_MS = 90 * 86400000, FB_NA_LATER_MS = 3 * 86400000, FB_NA_FOUT_MS = 86400000;
+let _fbGetoond = false, _fbKeuze = 0;
+function fbStatus() {
+  try { return ((JSON.parse(localStorage.getItem(FB_KEY) || '{}') || {})[currentUser.uid]) || {}; } catch (e) { return {}; }
+}
+function fbStatusZet(w) {
+  try { const all = JSON.parse(localStorage.getItem(FB_KEY) || '{}') || {}; all[currentUser.uid] = Object.assign({}, all[currentUser.uid], w); localStorage.setItem(FB_KEY, JSON.stringify(all)); } catch (e) {}
+}
+// Is het account minstens twee weken oud? Onbekend = nee: liever één keer te laat dan te vroeg.
+function fbAccountOud() {
+  const c = currentUser && currentUser.metadata && currentUser.metadata.creationTime;
+  const t = c ? Date.parse(c) : NaN;
+  return Number.isFinite(t) && (Date.now() - t) >= FB_MIN_ACCOUNT_MS;
+}
+function fbRol() {
+  if (isOwner) return 'eigenaar';
+  if (Object.keys(myClubs || {}).length) return 'clubbeheerder';
+  if (Object.values(userTeams || {}).includes('admin')) return 'ploegbeheerder';
+  if (Object.keys(mijnSpelerLinks || {}).length) return 'ouder';
+  return 'kijker';
+}
+function toonFeedbackAlsNodig(poging) {
+  try {
+    if (_fbGetoond || !cloudReady || !fbdb || !currentUser || isGuest || maintenanceActive) return;
+    if (view !== 'teamselect') return;
+    if (!fbAccountOud()) return;
+    if (Date.now() < (fbStatus().volgende || 0)) return;
+    // Staat er al een venster open (bv. "Wat is er nieuw"), dan even wachten; hoogstens drie keer.
+    const m = document.getElementById('modal');
+    if (m && !m.classList.contains('hidden')) { if ((poging || 0) < 3) setTimeout(() => toonFeedbackAlsNodig((poging || 0) + 1), 15000); return; }
+    _fbGetoond = true;
+    fbStap1();
+  } catch (e) { /* een vraag hoort nooit de app te breken */ }
+}
+function fbSterrenHtml(n, klik) {
+  return `<div class="fb-sterren" role="radiogroup" aria-label="Aantal sterren">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="fb-ster${i <= n ? ' aan' : ''}" onclick="${klik}(${i})" aria-label="${i} ${i === 1 ? 'ster' : 'sterren'}">★</button>`).join('')}</div>`;
+}
+function fbStap1() {
+  openModal(`<h3>${icI(IC.medal)} Hoe bevalt MatchDelegate?</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:14px;margin:-4px 0 6px">Tik op het aantal sterren.</p>
+    ${fbSterrenHtml(0, 'fbStap2')}
+    <button class="btn btn-gray" style="margin-top:10px" onclick="fbLater()">Later</button>`);
+}
+function fbLater() {
+  if (currentUser) fbStatusZet({ volgende: Date.now() + FB_NA_LATER_MS });
+  closeModal();
+}
+function fbStap2(n) {
+  _fbKeuze = n;
+  openModal(`<h3>${icI(IC.medal)} Bedankt!</h3>
+    ${fbSterrenHtml(n, 'fbStap2')}
+    <div class="fg" style="margin-top:10px"><label>Wil je iets toevoegen?</label>
+      <textarea id="fb-tekst" rows="4" maxlength="500" placeholder="Een aanbeveling of opmerking (niet verplicht)" style="width:100%"></textarea></div>
+    <p style="font-size:12px;color:var(--txt2);margin:0 0 10px">De maker ziet je antwoord samen met je naam, ploeg en rol, zodat hij kan terugkoppelen.</p>
+    <div class="auth-err" id="fb-err"></div>
+    <button class="btn btn-green" id="fb-knop" onclick="fbVerstuur()">${icI(IC.check)} Verstuur</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="fbLater()">Annuleren</button>`);
+}
+async function fbVerstuur() {
+  if (!_fbKeuze || !currentUser || !fbdb) return;
+  const knop = document.getElementById('fb-knop'); if (knop) knop.disabled = true;
+  const tekst = ((document.getElementById('fb-tekst') || {}).value || '').trim().slice(0, 500);
+  const ploegen = Object.keys(userTeams || {}).map(t => teamNames[t]).filter(Boolean).join(', ');
+  const rec = {
+    s: _fbKeuze, t: firebase.database.ServerValue.TIMESTAMP, r: fbRol(), v: String(APP_VERSION).slice(0, 20),
+    n: String(currentUser.displayName || '').slice(0, 80), e: String(currentUser.email || '').slice(0, 120), p: ploegen.slice(0, 160),
+  };
+  if (tekst) rec.o = tekst;
+  try {
+    await fbdb.ref('feedback/' + currentUser.uid).push(rec);
+  } catch (e) {
+    fbStatusZet({ volgende: Date.now() + FB_NA_FOUT_MS });
+    const er = document.getElementById('fb-err');
+    if (er) er.textContent = 'Versturen lukt nu niet. Probeer het later opnieuw.';
+    if (knop) knop.disabled = false;
+    return;
+  }
+  fbStatusZet({ volgende: Date.now() + FB_NA_ANTWOORD_MS, laatste: _fbKeuze });
+  openModal(`<h3>${icI(IC.check)} Dank je wel!</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:14px">Je antwoord is aangekomen. Over een paar maanden vragen we het nog eens.</p>
+    <button class="btn btn-green" onclick="closeModal()">Sluiten</button>`);
+}
+// ----- Het overzicht bij App-beheer (enkel de eigenaar) -----
+let _fbLijst = null, _fbEnkelOpm = false;
+function renderFeedbackBeheer() {
+  if (!isOwner) return `<div class="hdr"><button class="back" onclick="terug('beheer')">‹</button><h1>Feedback</h1></div><div class="content"><p style="text-align:center;color:var(--txt2)">Dit scherm is enkel voor de maker van de app.</p></div>`;
+  setTimeout(loadFeedbackBeheer, 0);
+  return `<div class="hdr"><button class="back" onclick="terug('beheer')">‹</button><h1>★ Feedback</h1></div>
+  <div class="content"><div id="feedback-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div></div>`;
+}
+async function loadFeedbackBeheer() {
+  const el = document.getElementById('feedback-content'); if (!el || !fbdb) return;
+  try {
+    const alles = (await fbOnce(fbdb.ref('feedback'))).val() || {};
+    const lijst = [];
+    Object.keys(alles).forEach(uid => Object.keys(alles[uid] || {}).forEach(id => { const r = alles[uid][id]; if (r && typeof r === 'object' && r.s) lijst.push(Object.assign({ uid, id }, r)); }));
+    lijst.sort((a, b) => (b.t || 0) - (a.t || 0));
+    _fbLijst = lijst;
+    tekenFeedbackBeheer();
+  } catch (e) {
+    el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">De feedback kon niet geladen worden. Staan de nieuwe regels (tak "feedback") al live in de databank?</p></div>`;
+  }
+}
+function tekenFeedbackBeheer() {
+  const el = document.getElementById('feedback-content'); if (!el || !_fbLijst) return;
+  const l = _fbLijst, n = l.length;
+  if (!n) { el.innerHTML = `<div class="card"><p style="margin:0;font-size:14px;color:var(--txt2)">Nog geen feedback binnen.</p></div>`; return; }
+  const gem = l.reduce((s, r) => s + r.s, 0) / n;
+  const per = [5, 4, 3, 2, 1].map(k => ({ k, n: l.filter(r => r.s === k).length }));
+  const sterren = x => '★'.repeat(x) + '☆'.repeat(5 - x);
+  const zichtbaar = _fbEnkelOpm ? l.filter(r => r.o) : l;
+  const datum = t => t ? new Date(t).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  el.innerHTML = `<div class="card" style="text-align:center">
+      <div style="font-size:34px;font-weight:800;line-height:1">${gem.toFixed(1).replace('.', ',')} <span style="color:#f59e0b">★</span></div>
+      <div style="font-size:13px;color:var(--txt2);margin:2px 0 10px">gemiddeld uit ${n} ${n === 1 ? 'antwoord' : 'antwoorden'}</div>
+      ${per.map(p => `<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0"><span style="width:14px;text-align:right">${p.k}</span><span style="color:#f59e0b">★</span><span style="flex:1;height:8px;background:var(--bdr);border-radius:4px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(p.n / n * 100)}%;background:#f59e0b"></span></span><span style="width:28px;text-align:right;color:var(--txt2)">${p.n}</span></div>`).join('')}
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--txt2);cursor:pointer;margin:12px 0"><input type="checkbox" ${_fbEnkelOpm ? 'checked' : ''} onchange="_fbEnkelOpm=this.checked;tekenFeedbackBeheer()" style="width:17px;height:17px;accent-color:var(--grn)"> Enkel met opmerking (${l.filter(r => r.o).length})</label>
+    ${zichtbaar.map(r => `<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px"><span style="color:#f59e0b;letter-spacing:1px">${sterren(r.s)}</span><span style="flex:1"></span><span style="font-size:12px;color:var(--txt2)">${esc(datum(r.t))}</span></div>
+      ${r.o ? `<p style="margin:6px 0 0;font-size:14px;white-space:pre-wrap">${esc(r.o)}</p>` : ''}
+      <div style="font-size:12px;color:var(--txt2);margin-top:6px">${esc([r.n, r.e, r.r, r.p, r.v ? 'v' + r.v : ''].filter(Boolean).join(' · '))}</div>
+      <button class="btn btn-gray btn-sm" style="width:auto;margin:8px 0 0" onclick="fbVerwijder('${jsq(r.uid)}','${jsq(r.id)}')">Verwijderen</button></div>`).join('') || '<p style="color:var(--txt2);font-size:14px">Geen antwoorden met opmerking.</p>'}`;
+}
+function fbVerwijder(uid, id) {
+  if (!isOwner || !fbdb) return;
+  showConfirm('Dit antwoord verwijderen?', async () => {
+    try { await fbdb.ref('feedback/' + uid + '/' + id).set(null); _fbLijst = _fbLijst.filter(r => !(r.uid === uid && r.id === id)); tekenFeedbackBeheer(); showToast('Verwijderd.', 'ok'); }
+    catch (e) { showToast('Verwijderen mislukt, probeer opnieuw.', 'err'); }
+  }, 'Verwijderen', 'btn-red');
+}
 // ===================== TEAM SELECT VIEW =====================
 function renderTeamSelect() {
   // "Wat is er nieuw" ook hier (v3.0): de app opent nu op dit scherm, dus wie pas in een ploeg komt zou de
   // melding nooit zien. Eén keer per sessie proberen; de melding beslist zelf of ze getoond wordt, zie
   // toonNieuwAlsNodig in core.js en de oudere aanroep in loadHome.
   if (!_nieuwGetoond) { _nieuwGetoond = true; setTimeout(toonNieuwAlsNodig, 900); }
+  // De vraag "Hoe bevalt MatchDelegate?" (v3.0.94): na de nieuwsmelding, en enkel als er geen venster open staat.
+  setTimeout(toonFeedbackAlsNodig, 4000);
   // Gearchiveerde ploegen (fase 2d schijf 3) niet tonen in "Mijn ploegen" — ze blijven bereikbaar
   // via Clubbeheer (sectie Gearchiveerd) en kunnen daar hersteld worden.
   const teamIds = orderedTeamIds(Object.keys(userTeams)).filter(id => !archivedTeams[id]);

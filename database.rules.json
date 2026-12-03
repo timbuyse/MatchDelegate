@@ -715,6 +715,29 @@
       }
     },
 
+    // FEEDBACK "HOE BEVALT MATCHDELEGATE?" (v3.0.94, Tim 03-12-2026): sterren (1-5) en een optionele opmerking per antwoord,
+    //   feedback/<uid>/<id> = { s, o, t, n, e, r, p, v }. Lezen en opkuisen: enkel de eigenaar (het scherm "Feedback" in App-beheer).
+    //   Schrijven: enkel onder je eigen uid, en enkel nieuw aanmaken (nooit overschrijven). Tijdstip niet in de toekomst, sterren 1 tot 5,
+    //   alle tekst begrensd. Zonder deze regel faalt het versturen stil met een melding en komt de vraag de volgende dag terug.
+    "feedback": {
+      ".read": "auth != null && root.child('owner').val() === auth.uid",
+      "$uid": {
+        "$id": {
+          ".write": "auth != null && (root.child('owner').val() === auth.uid || (auth.uid === $uid && !data.exists() && newData.exists()))",
+          ".validate": "newData.hasChildren(['s', 't'])",
+          "s": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+          "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "o": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "n": { ".validate": "newData.isString() && newData.val().length <= 80" },
+          "e": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "r": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "p": { ".validate": "newData.isString() && newData.val().length <= 160" },
+          "v": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
     "$other": {
       ".read": false,
       ".write": false

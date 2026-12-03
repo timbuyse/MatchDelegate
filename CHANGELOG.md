@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.94 — Feedbackvraag "Hoe bevalt MatchDelegate?" en overzicht bij App-beheer
+
+- Een pop-up met 1 tot 5 sterren, daarna een invulscherm voor een aanbeveling of opmerking (niet verplicht). Ze verschijnt bij iedereen bij het openen van de app, behalve bij accounts die nog geen twee weken bestaan en bij gasten. Na een antwoord pas na drie maanden opnieuw, na "Later" na drie dagen.
+- Bij App-beheer (enkel de eigenaar) staat een scherm "Feedback" met het gemiddelde, de verdeling per aantal sterren en alle antwoorden met naam, e-mail, rol, ploeg en appversie.
+- Nieuwe databanktak `feedback/<uid>/<id>`. De regel staat in `database.rules.json` en moet in de Firebase-console gepubliceerd worden; zolang dat niet gebeurd is, faalt het versturen met een melding en komt de vraag de volgende dag terug.
+
 ## v3.0.93 — Trainers koppelen als eigen scherm, zoals Spelers koppelen
 
 - Nieuw scherm "Trainers koppelen" (knop in het blok Trainers in Clubbeheer), met een schakelaar "Per trainer | Per account", zoeken, een ploegfilter en "Nog zonder account". Een tik op een rij opent een venster om te koppelen of te ontkoppelen (met zoeken) of de cijfers te openen. Een account met dezelfde naam als de trainer staat bovenaan.
