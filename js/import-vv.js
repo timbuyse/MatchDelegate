@@ -1388,10 +1388,34 @@ function vvNeemOver() {
   return gedaan;
 }
 
+// IS DEZE WEDSTRIJD ELDERS AL GEVOLGD? (v3.0.97, Tim 05-12-2026: "ik las een blad in en dat overschreef een wedstrijd die live was bijgehouden").
+// De grens "enkel overnemen zolang er geen klok is" (vvMagUitslag) kijkt naar de kopie OP DIT TOESTEL. Staat hier een oudere kopie zonder
+// blokken, terwijl een ander toestel de wedstrijd live volgde, dan leek ze "niet bijgehouden": het blad zette er een klok en een uitslag op
+// en de bewaring schreef dat over de echte wedstrijd heen (de voorzichtige schrijfweg van cloudOnLocalMatchSave gold enkel bij een
+// wedstrijd zonder blokken, en deze kreeg er net een). Nu vragen we eerst de cloudkopie: heeft die een echte klok (blokken die niet van een
+// blad komen), dan halen we ze terug en schrijven we niets. Geen antwoord (offline) = doorgaan zoals voordien.
+async function vvEldersGevolgd(m) {
+  try {
+    if (!m || !m.id || typeof teamRef !== 'function' || !cloudReady) return false;
+    if ((m.quarters || []).length && !m.klokVanBlad) return false;   // deze kopie IS al de gevolgde: de gewone grens volstaat
+    const r = teamRef('matches/' + m.id); if (!r) return false;
+    const cloud = (await fbOnce(r, 4000)).val();
+    const q = cloud && cloud.quarters;
+    const blokken = Array.isArray(q) ? q.length : (q && typeof q === 'object' ? Object.keys(q).length : 0);
+    if (blokken > 0 && !cloud.klokVanBlad) { await applyCloudMatch(m.id, cloud); return true; }
+  } catch (e) { /* geen antwoord: niets verhindert het overnemen */ }
+  return false;
+}
 async function vvOvernemen() {
   if (!vvSt || !match) return;
   if (!canManage()) { showToast('Enkel een beheerder met verbinding kan dit bewaren.', 'err'); return; }
   const m = match;
+  if (await vvEldersGevolgd(m)) {
+    vvRij = null; vvSt = null;
+    showToast('Deze wedstrijd was elders al gevolgd — het blad is niet overgenomen, het verslag is teruggehaald.', 'ok');
+    await go('detail', m.id);
+    return;
+  }
   const gedaan = vvNeemOver();
   // Dit blad is gezien. Meelift op de bewaring die hier toch al gebeurt — zie vvBladVingerafdruk.
   const afdruk = vvBladVingerafdruk(vvSt.lezing);
@@ -1749,6 +1773,7 @@ async function vvBulkDoen() {
         // Tussen het overzicht en nu kan er niets veranderd zijn aan het blad, maar wél aan de
         // wedstrijd (een ander toestel). Dus dezelfde grens nog eens: bij twijfel gaat ze naar de rij.
         if (!vvBulkZeker(m)) { post.mislukt = 'intussen gewijzigd — kijk ze zelf na'; continue; }
+        if (await vvEldersGevolgd(m)) { post.mislukt = 'elders al gevolgd — kijk ze zelf na'; continue; }
         post.gedaan = vvNeemOver();
         await dbSave(m);
       } catch (e) { post.mislukt = (e && e.message) || 'het overnemen is niet gelukt'; }

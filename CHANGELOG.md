@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.97 — Een bondsblad overschrijft geen elders gevolgde wedstrijd meer
+
+- Een blad van de bond (clubronde of één wedstrijd) kon een wedstrijd overschrijven die op een ander toestel live gevolgd was, als het eigen toestel nog een oudere kopie zonder blokken had. Nu leest de app vóór het overnemen eerst de cloudkopie: heeft die een echte klok, dan haalt ze het verslag terug en neemt ze het blad niet over. In het in één keer overnemen komt zo'n wedstrijd in het overzicht met "elders al gevolgd".
+- Ook de bewaring zelf is voorzichtiger bij een klok die van een blad komt; een tweede blad over een wedstrijd waarvan de klok zelf van een blad kwam, blijft mogelijk.
+
 ## v3.0.96 — Geplande wedstrijd: de selectie staat erbij zodra ze is ingegeven
 
 - Op het scherm van een geplande wedstrijd staat de kaart "Selectie" onder Info, ook voor de beheerder en ook als er nog geen opstelling is. Tot nu zag enkel een kijker ze; een beheerder zag de selectie pas na het aanmaken van een opstelling.

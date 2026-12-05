@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.96'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.97'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -3980,7 +3980,8 @@ function _syncFail() {
 function cloudOnLocalMatchSave(m) {
   const r = teamRef('matches/' + m.id); if (!r || !isAdmin || !m || !m.id) return;
   try { spelerRijenSync(m); } catch (e) {}   // het speler-object, zie onder; nooit in de weg
-  if (!((m.quarters || []).length)) { _cloudMatchSchrijfVoorzichtig(r, m); return; }
+  // OOK EEN KLOK DIE VAN EEN BLAD KOMT (m.klokVanBlad) is geen echte klok: ze mag een elders gevolgde wedstrijd niet overschrijven (v3.0.97).
+  if (!((m.quarters || []).length) || m.klokVanBlad) { _cloudMatchSchrijfVoorzichtig(r, m); return; }
   _cloudMatchSchrijf(r, m);
 }
 // Verklaren onze grafstenen waarom wij geen blokken meer hebben? Een echte terugname wist élke
@@ -4003,7 +4004,7 @@ async function _cloudMatchSchrijfVoorzichtig(r, m) {
     const cloud = s && s.val();
     const q = cloud && cloud.quarters;
     const blokken = Array.isArray(q) ? q.length : (q && typeof q === 'object' ? Object.keys(q).length : 0);
-    if (blokken > 0 && !_terugnameDektCloud(m, cloud)) {
+    if (blokken > 0 && !(cloud && cloud.klokVanBlad) && !_terugnameDektCloud(m, cloud)) {
       // Daar staat een wedstrijd die wél gespeeld is. Niet overschrijven, en meteen rechtzetten op dit
       // toestel ook: dan ziet degene die hier zat waarom er plots wél een verslag staat.
       await applyCloudMatch(m.id, cloud);
