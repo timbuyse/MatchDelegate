@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.98 — RBFA: nieuw adres voor de kalender en het wedstrijdblad
+
+- Het inlezen van een kalender en van een wedstrijdblad van de bond lukte niet meer: het adres `datalake-prod2018.rbfa.be` bestaat niet meer. De app vraagt nu alles aan `www.rbfa.be/graphql`, het adres dat de site zelf gebruikt. De vragen zelf zijn ongewijzigd.
+
 ## v3.0.97 — Een bondsblad overschrijft geen elders gevolgde wedstrijd meer
 
 - Een blad van de bond (clubronde of één wedstrijd) kon een wedstrijd overschrijven die op een ander toestel live gevolgd was, als het eigen toestel nog een oudere kopie zonder blokken had. Nu leest de app vóór het overnemen eerst de cloudkopie: heeft die een echte klok, dan haalt ze het verslag terug en neemt ze het blad niet over. In het in één keer overnemen komt zo'n wedstrijd in het overzicht met "elders al gevolgd".

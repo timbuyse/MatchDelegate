@@ -12,7 +12,7 @@ een vraag). Die werkt, maar blijkt **niet nodig**: hetzelfde endpoint neemt gewo
 precies zoals `js/import-vv.js` het al doet.
 
 ```
-POST https://datalake-prod2018.rbfa.be/graphql
+POST https://www.rbfa.be/graphql   (tot 08-12-2026: https://datalake-prod2018.rbfa.be/graphql, dat adres bestaat niet meer)
 {"query": "<onze eigen tekst>", "variables": {...}}
 ```
 

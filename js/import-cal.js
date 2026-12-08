@@ -1220,7 +1220,10 @@ function impUndoBannerHtml() {
 // WAT ER NIET IN DE KALENDER ZIT: het terrein. Dat komt pas mee bij het ophalen per wedstrijd.
 // Daarom raakt deze bron het terreinveld niet aan — zie impVoerUit.
 
-const RBFA_ENDPOINT = 'https://datalake-prod2018.rbfa.be/graphql';
+// NIEUW ADRES (v3.0.98, 08-12-2026): het oude adres datalake-prod2018.rbfa.be bestaat niet meer (de DNS kent het niet meer), waardoor het
+// inlezen van een kalender en van een wedstrijdblad stilviel. De site stelt haar vragen nu aan www.rbfa.be/graphql; dezelfde vragen
+// werken er ongewijzigd, ook vanuit een andere site (gemeten 08-12-2026: clubgegevens, ploegenlijst, kalender en wedstrijddetail).
+const RBFA_ENDPOINT = 'https://www.rbfa.be/graphql';
 
 // Enkel de velden die we echt gebruiken. De kalender geeft er meer (het clublogo, de scheidsrechter,
 // de strafschoppen van een reeks), maar elk veld dat we vragen is een veld dat kan verdwijnen.

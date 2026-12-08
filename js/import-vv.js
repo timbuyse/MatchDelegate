@@ -51,7 +51,7 @@
 // Het enige extra is een merkje `bron:'vv'` op de events die hier vandaan komen, zodat een tweede
 // keer ophalen ze vervangt in plaats van te verdubbelen.
 
-const VV_ENDPOINT = 'https://datalake-prod2018.rbfa.be/graphql';
+const VV_ENDPOINT = 'https://www.rbfa.be/graphql';   // was datalake-prod2018.rbfa.be, bestaat niet meer: zie RBFA_ENDPOINT in import-cal.js
 const VV_TIMEOUT_MS = 15000;
 
 // De vraag zoals de site ze zelf stelt. Fragmenten uitgeschreven, zodat hier één blok tekst staat.
