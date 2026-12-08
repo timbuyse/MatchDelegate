@@ -4902,6 +4902,8 @@ async function speeldagPloegen() {
 // Wat loopt er bovenaan: eerst wat bezig is, dan wat nog komt, dan wat gespeeld is. Binnen elke groep
 // op uur, en bij een gelijk uur op ploegnaam — zodat de lijst bij elke verversing dezelfde volgorde
 // houdt en je ogen niet elke keer opnieuw moeten zoeken.
+// Het uur als sorteersleutel: "9:00" krijgt een nulletje voor ("09:00"), anders valt het na "10:00"; leeg = geen uur.
+function uurSleutelVan(m) { const t = (m && m.time) ? String(m.time).trim() : ''; return /^\d:/.test(t) ? '0' + t : t; }
 function speeldagVolgorde(a, b) {
   const groep = m => m.status === 'live' ? 0 : (m.status === 'planned' || matchCancelled(m)) ? 1 : 2;
   // HET UUR IS GEEN GEWONE TEKST. "9:00" uit een kalenderimport zou ná "10:00" vallen, want een
@@ -8202,7 +8204,17 @@ async function loadHome() {
     || (m.status === 'planned' && !m.tournamentId && (m.date || '') >= vandaagISO)
     || (matchCancelled(m) && !m.tournamentId && (m.date || '') >= vandaagISO));
   if (homeFilter !== 'all') upcoming = upcoming.filter(m => m.teamName === homeFilter);
-  upcoming.sort((a, b) => { const r = (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1); if (r) return r; return (a.date || '').localeCompare(b.date || ''); });
+  // OP DEZELFDE DAG OP UUR (Tim, 08-12-2026: twee wedstrijden op zaterdag stonden in de verkeerde volgorde). Enkel op datum sorteren liet de volgorde
+  // aan het toeval (de volgorde waarin de wedstrijden binnenkwamen). "9:00" krijgt een nulletje voor het sorteren, anders valt het na "10:00";
+  // een wedstrijd zonder uur komt achteraan haar dag.
+  const uurSleutel = uurSleutelVan;
+  upcoming.sort((a, b) => {
+    const r = (a.status === 'live' ? 0 : 1) - (b.status === 'live' ? 0 : 1); if (r) return r;
+    const d = (a.date || '').localeCompare(b.date || ''); if (d) return d;
+    const ua = uurSleutel(a), ub = uurSleutel(b);
+    if (ua !== ub) return !ua ? 1 : !ub ? -1 : (ua < ub ? -1 : 1);
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
   // De twee eerstvolgende: met één wedstrijd zie je wel wat er nu aankomt, maar niet of er dit
   // weekend nog iets volgt. Meer dan twee maakt van het startscherm een tweede wedstrijdenlijst.
   upcoming = upcoming.slice(0, 2);
@@ -9009,7 +9021,7 @@ async function loadMatches() {
     </select></div>` : '';
   // Gescheiden in duidelijke groepen: live · gepland (vroegste eerst) · gespeeld (recentste eerst).
   const live = list.filter(m => m.status === 'live');
-  const planned = list.filter(m => m.status === 'planned').sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const planned = list.filter(m => m.status === 'planned').sort((a, b) => (a.date || '').localeCompare(b.date || '') || (!uurSleutelVan(a) - !uurSleutelVan(b)) || uurSleutelVan(a).localeCompare(uurSleutelVan(b)));
   const done = list.filter(m => m.status === 'done').sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt - a.createdAt));
   // Geannuleerd staat onderaan, apart: het zijn geen geplande wedstrijden meer (er valt niets voor
   // te bereiden) en ook geen uitslagen. Recentste eerst, zoals bij de gespeelde.

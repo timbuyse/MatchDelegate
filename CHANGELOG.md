@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.99 — Geplande wedstrijden op dezelfde dag staan op uur
+
+- Twee wedstrijden op dezelfde dag stonden soms in de verkeerde volgorde ("Eerstvolgende" op het ploegscherm en de groep "Gepland" in de wedstrijdenlijst sorteerden enkel op datum). Nu eerst de datum, dan het uur (9:30 vóór 10:00); een wedstrijd zonder uur komt achteraan haar dag.
+
 ## v3.0.98 — RBFA: nieuw adres voor de kalender en het wedstrijdblad
 
 - Het inlezen van een kalender en van een wedstrijdblad van de bond lukte niet meer: het adres `datalake-prod2018.rbfa.be` bestaat niet meer. De app vraagt nu alles aan `www.rbfa.be/graphql`, het adres dat de site zelf gebruikt. De vragen zelf zijn ongewijzigd.
