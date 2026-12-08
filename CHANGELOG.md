@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.100 — Feedback: per persoon telt enkel het laatste antwoord
+
+- In het feedbackoverzicht bij App-beheer tellen het gemiddelde, de verdeling en de lijst enkel het laatste antwoord van elke persoon. Een oudere score van dezelfde persoon telt niet meer mee; bovenaan staat hoeveel oudere antwoorden er genegeerd worden. De oude antwoorden blijven in de databank staan.
+
 ## v3.0.99 — Geplande wedstrijden op dezelfde dag staan op uur
 
 - Twee wedstrijden op dezelfde dag stonden soms in de verkeerde volgorde ("Eerstvolgende" op het ploegscherm en de groep "Gepland" in de wedstrijdenlijst sorteerden enkel op datum). Nu eerst de datum, dan het uur (9:30 vóór 10:00); een wedstrijd zonder uur komt achteraan haar dag.

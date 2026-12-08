@@ -5746,7 +5746,7 @@ async function fbVerstuur() {
     <button class="btn btn-green" onclick="closeModal()">Sluiten</button>`);
 }
 // ----- Het overzicht bij App-beheer (enkel de eigenaar) -----
-let _fbLijst = null, _fbEnkelOpm = false;
+let _fbLijst = null, _fbEnkelOpm = false, _fbOuder = 0;
 function renderFeedbackBeheer() {
   if (!isOwner) return `<div class="hdr"><button class="back" onclick="terug('beheer')">‹</button><h1>Feedback</h1></div><div class="content"><p style="text-align:center;color:var(--txt2)">Dit scherm is enkel voor de maker van de app.</p></div>`;
   setTimeout(loadFeedbackBeheer, 0);
@@ -5760,7 +5760,12 @@ async function loadFeedbackBeheer() {
     const lijst = [];
     Object.keys(alles).forEach(uid => Object.keys(alles[uid] || {}).forEach(id => { const r = alles[uid][id]; if (r && typeof r === 'object' && r.s) lijst.push(Object.assign({ uid, id }, r)); }));
     lijst.sort((a, b) => (b.t || 0) - (a.t || 0));
-    _fbLijst = lijst;
+    // PER PERSOON TELT ENKEL HET LAATSTE ANTWOORD (Tim, 08-12-2026: wie opnieuw een beoordeling geeft, vervangt zijn oude score). De lijst is al
+    // van nieuw naar oud gesorteerd, dus het eerste antwoord per account is het recentste; de oudere tellen niet mee en staan niet in de lijst.
+    const gezien = new Set();
+    const laatste = lijst.filter(r => { if (gezien.has(r.uid)) return false; gezien.add(r.uid); return true; });
+    _fbOuder = lijst.length - laatste.length;
+    _fbLijst = laatste;
     tekenFeedbackBeheer();
   } catch (e) {
     el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">De feedback kon niet geladen worden. Staan de nieuwe regels (tak "feedback") al live in de databank?</p></div>`;
@@ -5777,7 +5782,7 @@ function tekenFeedbackBeheer() {
   const datum = t => t ? new Date(t).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   el.innerHTML = `<div class="card" style="text-align:center">
       <div style="font-size:34px;font-weight:800;line-height:1">${gem.toFixed(1).replace('.', ',')} <span style="color:#f59e0b">★</span></div>
-      <div style="font-size:13px;color:var(--txt2);margin:2px 0 10px">gemiddeld uit ${n} ${n === 1 ? 'antwoord' : 'antwoorden'}</div>
+      <div style="font-size:13px;color:var(--txt2);margin:2px 0 10px">gemiddeld uit ${n} ${n === 1 ? 'persoon' : 'personen'}${_fbOuder ? ` · ${_fbOuder} ${_fbOuder === 1 ? 'ouder antwoord telt' : 'oudere antwoorden tellen'} niet mee` : ''}</div>
       ${per.map(p => `<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0"><span style="width:14px;text-align:right">${p.k}</span><span style="color:#f59e0b">★</span><span style="flex:1;height:8px;background:var(--bdr);border-radius:4px;overflow:hidden"><span style="display:block;height:100%;width:${Math.round(p.n / n * 100)}%;background:#f59e0b"></span></span><span style="width:28px;text-align:right;color:var(--txt2)">${p.n}</span></div>`).join('')}
     </div>
     <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--txt2);cursor:pointer;margin:12px 0"><input type="checkbox" ${_fbEnkelOpm ? 'checked' : ''} onchange="_fbEnkelOpm=this.checked;tekenFeedbackBeheer()" style="width:17px;height:17px;accent-color:var(--grn)"> Enkel met opmerking (${l.filter(r => r.o).length})</label>
@@ -5789,7 +5794,7 @@ function tekenFeedbackBeheer() {
 function fbVerwijder(uid, id) {
   if (!isOwner || !fbdb) return;
   showConfirm('Dit antwoord verwijderen?', async () => {
-    try { await fbdb.ref('feedback/' + uid + '/' + id).set(null); _fbLijst = _fbLijst.filter(r => !(r.uid === uid && r.id === id)); tekenFeedbackBeheer(); showToast('Verwijderd.', 'ok'); }
+    try { await fbdb.ref('feedback/' + uid + '/' + id).set(null); showToast('Verwijderd.', 'ok'); await loadFeedbackBeheer(); }
     catch (e) { showToast('Verwijderen mislukt, probeer opnieuw.', 'err'); }
   }, 'Verwijderen', 'btn-red');
 }
