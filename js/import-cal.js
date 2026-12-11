@@ -945,16 +945,19 @@ async function impMarkeerDubbels() {
   });
   // TWEE WEDSTRIJDEN VAN DEZELFDE CLUB OP ÉÉN DAG (Tim, 11-12-2026: "KSV Oudenaarde A" én "KSV Oudenaarde B" op 9 januari, allebei "Staat er al",
   // terwijl er maar één in de app stond). Twee regels uit de kalender claimden dezelfde bestaande wedstrijd, omdat de naam van de club gelijk is.
-  // Nu: (1) draagt de regel én de bestaande wedstrijd een wedstrijdnummer van de bond en verschillen die, dan is het zeker een andere wedstrijd;
-  // (2) een bestaande wedstrijd hoort bij hoogstens één regel — eerst de zekere vondsten, daarna pas de gelijkenis op clubnaam.
+  // Nu: (1) een vondst op wedstrijdnummer geldt enkel als het ploeg-label van de bestaande wedstrijd past bij dat van de regel — het nummer
+  // op een bestaande wedstrijd is NIET altijd betrouwbaar (door de oude fout staan er A- en B-nummers verwisseld, gemeten 11-12-2026: de A-wedstrijd
+  // droeg het nummer van de B-wedstrijd), en het label ("Groen" tegenover "Zwart") is dat wel; (2) een bestaande wedstrijd hoort bij hoogstens
+  // één regel — eerst de zekere vondsten, daarna pas de gelijkenis op clubnaam. Een verschillend nummer is dus GEEN reden om een wedstrijd als
+  // nieuw te zien: dat gaf dubbels.
   const claimed = new Set();
-  const zelfdeWedstrijd = (r, id) => { const nr = nrVan.get(id); return !(r.rbfaMatchId && nr && String(r.rbfaMatchId) !== nr); };
+  const subVan = new Map(alle.map(m => [m.id, m.subteam || '']));
   impSt.regels.forEach(r => {
     const label = impRegelSubteam(r);
     let exact = (r.rbfaMatchId && bestaand.get('rbfa|' + r.rbfaMatchId))
       || (r.uid && bestaand.get('uid|' + r.uid))
       || bestaand.get(impDubbelSleutel(impSt.teamId, label, r.datum, r.tegenstander)) || null;
-    if (exact && !zelfdeWedstrijd(r, exact)) exact = null;
+    if (exact && !impZelfdeSubteam(subVan.get(exact) || '', label)) exact = null;
     r._exact = exact;
     if (exact) claimed.add(exact);
   });
@@ -963,8 +966,8 @@ async function impMarkeerDubbels() {
     const exact = r._exact; delete r._exact;
     const dagAlles = exact ? [] : (perDag.get(`${impSt.teamId}|${r.datum}`) || []);
     // Voor het herkennen van een dubbel enkel wedstrijden van dezelfde (of van een niet-gelabelde)
-    // ploeg: A mag de wedstrijd van B niet opeisen. En geen wedstrijd die al bij een andere regel hoort of een ander bondsnummer draagt.
-    const dagLijst = dagAlles.filter(m => impZelfdeSubteam(m.subteam, label) && !claimed.has(m.id) && zelfdeWedstrijd(r, m.id));
+    // ploeg: A mag de wedstrijd van B niet opeisen. En geen wedstrijd die al bij een andere regel hoort.
+    const dagLijst = dagAlles.filter(m => impZelfdeSubteam(m.subteam, label) && !claimed.has(m.id));
     const zelfdeClub = dagLijst.find(m => impZelfdeClub(m.opponent, r.tegenstander)) || null;
     if (zelfdeClub) claimed.add(zelfdeClub.id);
     r.bestaat = exact || (zelfdeClub ? zelfdeClub.id : null);

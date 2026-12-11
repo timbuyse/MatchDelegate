@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.102 — Meerdere wedstrijden tegelijk verwijderen, en een betere dubbeldetectie bij de import
+
+- Bij Meerdere aanpassen staat nu een knop "Verwijderen…". Je vinkt wedstrijden aan, ziet een lijst van wat verdwijnt en bevestigt. Per wedstrijd wordt eerst een veiligheidskopie bewaard (terug te vinden bij Teruggevonden); lukt de kopie niet, dan blijft die wedstrijd staan. Enkel geplande en geannuleerde wedstrijden; een gespeelde of lopende wedstrijd blijft altijd staan.
+- Kalender importeren: de v3.0.101-regel (een ander bondsnummer = een andere wedstrijd) was te streng, want op bestaande wedstrijden staan A- en B-nummers soms verwisseld; daardoor werden bestaande wedstrijden als nieuw aangeboden. Nu beslist het ploeg-label: een vondst op wedstrijdnummer of sleutel geldt enkel als het label van de bestaande wedstrijd past bij dat van de regel, en een bestaande wedstrijd hoort bij hoogstens één regel. Zo blijft "KSV Oudenaarde B" nieuw naast een bestaande A-wedstrijd, zonder dat bestaande wedstrijden dubbel komen.
+
 ## v3.0.101 — Kalender importeren: een A- en een B-wedstrijd van dezelfde club worden niet meer als één gezien
 
 - Stond er van een club twee wedstrijden op dezelfde dag (bv. "KSV Oudenaarde A" en "KSV Oudenaarde B"), dan kreeg de tweede in de import ten onrechte "Staat er al" omdat ze dezelfde bestaande wedstrijd claimde, en werd ze niet toegevoegd. Nu telt het wedstrijdnummer van de bond (verschillende nummers = verschillende wedstrijden) en hoort een bestaande wedstrijd bij hoogstens één regel uit de kalender.

@@ -8810,6 +8810,8 @@ function bulkBarVerversen() {
     : bulkSel.size === 1 ? '1 wedstrijd geselecteerd' : `${bulkSel.size} wedstrijden geselecteerd`;
   const btn = document.getElementById('bulk-pas-btn');
   if (btn) { btn.disabled = bulkSel.size === 0; btn.style.opacity = bulkSel.size === 0 ? '.5' : ''; }
+  const wegBtn = document.getElementById('bulk-weg-btn');
+  if (wegBtn) { wegBtn.disabled = bulkSel.size === 0; wegBtn.style.opacity = bulkSel.size === 0 ? '.5' : ''; }
 }
 function bulkItemHtml(m) {
   const sdata = `${m.opponent||''} ${m.teamName||''} ${m.subteam||''} ${m.location||''} ${m.competition||''} ${matchWhen(m)}`.toLowerCase();
@@ -8831,8 +8833,54 @@ function bulkBarHtml() {
     </div>
     <p style="font-size:12px;color:var(--txt2);margin:8px 0 10px">Tik de wedstrijden aan die je samen wil aanpassen. Zoek eerst hierboven om je lijst korter te maken — "Alles in de lijst" volgt je zoekterm.</p>
     <button class="btn btn-org" id="bulk-pas-btn" disabled style="opacity:.5" onclick="bulkKiesVeld()">${icI(IC.edit)} Aanpassen…</button>
+    <button class="btn btn-red" id="bulk-weg-btn" disabled style="opacity:.5;margin-top:8px" onclick="bulkVerwijderVraag()">${icI(IC.trash)} Verwijderen…</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="bulkStop()">Annuleren</button>
   </div>`;
+}
+// ===================== MEERDERE WEDSTRIJDEN TEGELIJK VERWIJDEREN (v3.0.102) =====================
+// Tim, 11-12-2026: "kan ik batch verwijderen van wedstrijden? meerdere selecteren en dan wissen". Bijvoorbeeld na een kalenderimport die met een
+// verkeerd wedstrijdnummer of een verkeerd label gebeurde: alles wissen en opnieuw inlezen. Zelfde vangnet als bij één wedstrijd (deleteCurrentMatch):
+// per wedstrijd EERST een veiligheidskopie in de cloud (deletedMatches, terug te vinden bij "Teruggevonden"), pas dan wissen — lukt de kopie niet,
+// dan blijft die wedstrijd staan. GRENS: enkel geplande en geannuleerde wedstrijden. Een gespeelde of lopende wedstrijd heeft een verslag en blijft
+// altijd staan; die verwijder je met de hand in haar eigen scherm.
+function bulkMagWeg(m) { return !m.tournamentId && (m.status === 'planned' || matchCancelled(m)) && m.status !== 'live'; }
+async function bulkVerwijderVraag() {
+  if (!canManage() || !bulkSel.size) return;
+  const alle = await dbAll();
+  const gekozen = alle.filter(m => bulkSel.has(m.id));
+  const weg = gekozen.filter(bulkMagWeg).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const blijft = gekozen.length - weg.length;
+  if (!weg.length) { showToast('Enkel geplande en geannuleerde wedstrijden kunnen zo verwijderd worden. Een gespeelde wedstrijd verwijder je in haar eigen scherm.', 'err'); return; }
+  const regel = m => `<div class="stat-row" style="font-size:13px"><span style="flex:1;min-width:0">${esc(m.opponent || '(geen tegenstander)')}${m.subteam ? ` <span style="color:var(--txt2)">(${esc(m.subteam)})</span>` : ''}</span><span style="color:var(--txt2)">${esc(matchWhen(m))}</span></div>`;
+  openModal(`<h3>${icI(IC.warn)} ${weg.length} ${weg.length === 1 ? 'wedstrijd' : 'wedstrijden'} verwijderen?</h3>
+    <div style="max-height:34vh;overflow-y:auto;margin-bottom:10px">${weg.slice(0, 40).map(regel).join('')}${weg.length > 40 ? `<p style="font-size:12px;color:var(--txt2);margin:6px 0 0">… en nog ${weg.length - 40}.</p>` : ''}</div>
+    ${blijft ? `<div class="viewer-banner" style="background:var(--org-pale,#fff3e0);color:#b45309;border-color:#fbbf24;text-align:left;margin-bottom:10px">${icI(IC.warn)} ${blijft} van je ${gekozen.length} ${blijft === 1 ? 'wedstrijd blijft' : 'wedstrijden blijven'} staan: gespeeld, bezig of een tornooiwedstrijd.</div>` : ''}
+    <p style="font-size:13px;color:var(--txt2);text-align:left;margin:0 0 12px">De selectie, de opstelling en het plan van deze wedstrijden gaan mee. Van elke wedstrijd wordt eerst een veiligheidskopie bewaard; je vindt ze terug bij <b>Teruggevonden</b>.</p>
+    <button class="btn btn-red" onclick="bulkVerwijderUit()">${icI(IC.trash)} Verwijderen</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+}
+async function bulkVerwijderUit() {
+  if (!canManage() || !bulkSel.size) return;
+  const alle = await dbAll();
+  const weg = alle.filter(m => bulkSel.has(m.id) && bulkMagWeg(m));
+  const metKopie = !!(cloudReady && fbdb && activeTeamId && isAdmin);
+  let gelukt = 0, mislukt = 0;
+  for (const m of weg) {
+    if (metKopie) {
+      let notes = null;
+      try { const nr = notesRef(m.id); const snap = nr ? await fbOnce(nr) : null; notes = snap ? snap.val() : null; } catch (e) { /* zonder notities verder */ }
+      try {
+        await fbdb.ref('deletedMatches/' + activeTeamId + '/' + m.id).set({
+          deletedAt: Date.now(), deletedBy: currentUser ? currentUser.uid : null,
+          deletedByEmail: (currentUser && currentUser.email) || '', match: jclone(m), notes,
+        });
+      } catch (e) { mislukt++; continue; }   // geen kopie = niet wissen
+    }
+    try { await dbDel(m.id); gelukt++; } catch (e) { mislukt++; }
+  }
+  closeModal();
+  bulkStop();
+  showToast(`${gelukt} ${gelukt === 1 ? 'wedstrijd' : 'wedstrijden'} verwijderd${mislukt ? ` · ${mislukt} niet gelukt (geen veiligheidskopie)` : ''}.`, mislukt ? 'err' : 'ok');
 }
 function bulkKiesVeld() {
   if (!bulkSel.size) return;
