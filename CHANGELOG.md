@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.101 — Kalender importeren: een A- en een B-wedstrijd van dezelfde club worden niet meer als één gezien
+
+- Stond er van een club twee wedstrijden op dezelfde dag (bv. "KSV Oudenaarde A" en "KSV Oudenaarde B"), dan kreeg de tweede in de import ten onrechte "Staat er al" omdat ze dezelfde bestaande wedstrijd claimde, en werd ze niet toegevoegd. Nu telt het wedstrijdnummer van de bond (verschillende nummers = verschillende wedstrijden) en hoort een bestaande wedstrijd bij hoogstens één regel uit de kalender.
+
 ## v3.0.100 — Feedback: per persoon telt enkel het laatste antwoord
 
 - In het feedbackoverzicht bij App-beheer tellen het gemiddelde, de verdeling en de lijst enkel het laatste antwoord van elke persoon. Een oudere score van dezelfde persoon telt niet meer mee; bovenaan staat hoeveel oudere antwoorden er genegeerd worden. De oude antwoorden blijven in de databank staan.
