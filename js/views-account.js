@@ -7953,12 +7953,6 @@ const views = {
     return `<div class="hdr"><button class="back" onclick="terug('home')">‹</button><h1>${icI(IC.ball)} Wedstrijden</h1></div>
       <div class="content" id="matches-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
   },
-  agenda: () => {
-    calMaand = null; calDag = null;
-    loadAgenda();
-    return `<div class="hdr"><button class="back" onclick="terug('home')">‹</button><h1>${icI(IC.calendar)} Agenda</h1></div>
-      <div class="content" id="agenda-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
-  },
   // renderHerstel woont in stats-settings.js, dat ná dit bestand geladen wordt — dus pas oplossen
   // bij de aanroep (zie de waarschuwing over dispatchtabellen in CLAUDE.md).
   livespeeldag: () => renderLiveSpeeldag(),
@@ -8001,8 +7995,7 @@ function setHomeFilter(v) {
   // dan is dat ook een andere verzameling, dus ook dan opruimen.
   if (v !== homeFilter) matchFilter = { ...MATCH_FILTER_LEEG };
   homeFilter = v;
-  if (view === 'agenda') loadAgenda();
-  else if (view === 'matches') loadMatches();
+  if (view === 'matches') loadMatches();
   else loadHome();
 }
 // Eén wedstrijd-kaartje (gebruikt op het dashboard én in de volledige lijst).
@@ -8179,9 +8172,7 @@ async function loadHome() {
     ${/* MIJN TRAINERSCIJFERS (21-11-2026) — enkel voor een account dat door de eigenaar of een
           clubbeheerder aan een trainersnaam gekoppeld werd. Zie mijnTrainerNamen in core.js. */ ''}
     ${trainerTegelHtml(beideTegels)}
-    ${/* Over de volle breedte: een vijfde tegel zou anders een gat naast zich laten. De agenda is
-          de enige plek waar wedstrijden en tornooien samen op één kalender staan. */ ''}
-    <button class="tile tile-breed" style="grid-column:1/-1" onclick="go('agenda')"><span class="tile-fi ic-i" aria-hidden="true">${IC.calendar}</span><span class="tl">Agenda</span></button>
+    ${/* GEEN AGENDATEGEL MEER (v3.0.105, Tim 12-12-2026): de kalender bij Wedstrijden toont nu ook de tornooien en heeft de knop "Zet in mijn agenda". */ ''}
   </div>`;
   // EEN EERLIJKE STATUS (Tims keuze, 25-08-2026). Deze banner keek enkel naar navigator.onLine —
   // "heeft dit toestel een netwerkverbinding?" — terwijl het bolletje op het wedstrijdscherm de
@@ -8535,7 +8526,7 @@ function modalMatchFilter() {
 // het paneel niet zelf de databank moet lezen (en dus niet async hoeft te zijn).
 let _matchFilterBron = [];
 // Dezelfde kalender staat in twee schermen; bladeren moet het scherm herladen waar je op staat.
-function kalenderHerlaad() { if (view === 'agenda') loadAgenda(); else loadMatches(); }
+function kalenderHerlaad() { loadMatches(); }
 function calSchuif(delta) {
   const [j, m] = (calMaand || isoMaandVan(new Date())).split('-').map(Number);
   const d = new Date(j, m - 1 + delta, 1);
@@ -8629,37 +8620,19 @@ function renderKalender(matches, tornooien = []) {
     ${lijst}`;
 }
 
-// De agenda: dezelfde kalender, maar mét de tornooidagen erbij. Dat is het verschil met de kalender
-// bij Wedstrijden — daar horen tornooien niet thuis, hier wel, want dit is de agenda van de ploeg.
-async function loadAgenda() {
-  // Eerst de databaseoproep, dán pas het element opzoeken: de view-functie roept dit aan vóór ze
-  // haar HTML teruggeeft, dus #agenda-content bestaat pas na de eerste await (zelfde patroon als
-  // loadMatches en loadHome).
-  // Enkel losse wedstrijden: de wedstrijden ván een tornooi zitten in dat tornooi, en zouden die
-  // dag anders dubbel tellen.
-  // Idem als op het beginscherm: een voor kijkers verborgen geplande wedstrijd valt hier weg.
-  const all = (await dbAll()).filter(m => !m.tournamentId && matchZichtbaarVoorMij(m));
-  const el = document.getElementById('agenda-content');
-  if (!el) return;
-  const teams = [...new Set(all.map(m => m.teamName).filter(Boolean))].sort();
-  if (cloudReady) homeFilter = teamNames[activeTeamId] || UNKNOWN_TEAM_FILTER;
-  else if (homeFilter !== 'all' && !teams.includes(homeFilter)) homeFilter = 'all';
-  const list = homeFilter === 'all' ? all : all.filter(m => m.teamName === homeFilter);
-  const trns = getTournaments().filter(t => {
+// De tornooien die in de kalender van de actieve ploeg horen (v3.0.105: de kalender bij Wedstrijden toont ze nu ook; de aparte Agenda is weg).
+function kalenderTornooien(teams) {
+  return getTournaments().filter(t => {
     if (!trnZichtbaar(t)) return false;   // tornooi in concept: niet op de agenda van een ander
     if (!cloudReady) return homeFilter === 'all' || (t.teamName || '') === homeFilter;
     return tournamentInActiveTeam(t);
   });
-  const filterBar = (!cloudReady && teams.length) ? `<div class="filterbar">
-    <select onchange="setHomeFilter(this.value)">
-      <option value="all" ${homeFilter === 'all' ? 'selected' : ''}>Alle ploegen</option>
-      ${teams.map(t => `<option value="${esc(t)}" ${homeFilter === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-    </select></div>` : '';
-  _agendaLijst = list;   // wat er nu op het scherm staat, voor "Zet in mijn agenda"
-  _agendaTrns = trns;
+}
+// De knop "Zet in mijn agenda (n)" boven de kalender; leeg als er niets komends is.
+function agendaKnopHtml(list, trns) {
+  _agendaLijst = list; _agendaTrns = trns;   // wat er nu op het scherm staat, voor het selectievenster
   const aantalKomend = agendaKomende(list).length + agendaKomendeTrn(trns).length;
-  const agendaKnop = aantalKomend ? `<div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="agendaExport()" title="Download de geplande wedstrijden als agenda-bestand">${icI(IC.calendar)} Zet in mijn agenda (${aantalKomend})</button></div>` : '';
-  el.innerHTML = filterBar + agendaKnop + renderKalender(list, trns);
+  return aantalKomend ? `<div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="agendaExport()" title="Kies welke wedstrijden en tornooien naar je agenda gaan">${icI(IC.calendar)} Zet in mijn agenda (${aantalKomend})</button></div>` : '';
 }
 // ===================== ZET IN MIJN AGENDA (v3.0.8) =====================
 // Tim, 28-11-2026: de geplande wedstrijden in de agenda van je telefoon. Een .ics-bestand dat de app zelf maakt, zonder
@@ -9249,7 +9222,8 @@ async function loadMatches() {
   const scanBtn = (typeof vvScanZinvol === 'function' && vvScanZinvol(all))
     ? `<button class="btn btn-orgpale btn-sm" style="margin:0 0 12px" onclick="vvScanStart()">${icI(IC.link)} Bij de bond nakijken</button>` : '';
   if (matchesWeergave === 'kalender') {
-    el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + renderKalender(list);
+    const trnsKal = kalenderTornooien();
+    el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + agendaKnopHtml(list, trnsKal) + renderKalender(list, trnsKal);
     return;
   }
   // Het filterteken met de actieve filters ernaast als kaartjes. Zonder filter staat het woord

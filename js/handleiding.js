@@ -117,7 +117,7 @@ const HANDLEIDING_PAGINAS = [
     titel: 'Als kijker',
     img: 'handleiding/screenshots/04_homescherm_kijker.png',
     inhoud: `
-      <p>Als kijker zie je het homescherm met de tegels <b>Wedstrijden</b>, <b>Ploeg</b>, <b>Tornooien</b>, <b>Statistieken</b> en <b>Agenda</b>. Rechtsboven staat de knop <b>'Kijken'</b>. Je kan niets wijzigen.</p>
+      <p>Als kijker zie je het homescherm met de tegels <b>Wedstrijden</b>, <b>Ploeg</b>, <b>Tornooien</b> en <b>Statistieken</b>. Rechtsboven staat de knop <b>'Kijken'</b>. Je kan niets wijzigen.</p>
       <p>Bij <b>Statistieken</b> zie je de secties die de beheerder heeft vrijgegeven; de overige statistieken en het individuele spelersdetail blijven voorbehouden aan ploegbeheerders.</p>
       <p>Ben je <b>ouder</b> van een speler? Lees dan ook de pagina <b>'Als ouder'</b>: daar staat hoe je de carrière van je kind volgt en hoe je aan hem gekoppeld wordt.</p>
       <p>Een <b>geplande</b> wedstrijd zie je wél in de lijst — je weet dus dat er zaterdag gevoetbald wordt — maar je kan ze niet openen: daarachter zit het werk van de trainer. Zodra de wedstrijd <b>begint</b> kan je ze volgen, en een <b>afgesloten</b> wedstrijd kan je gewoon openen en nalezen.</p>
@@ -166,7 +166,7 @@ const HANDLEIDING_PAGINAS = [
       </ul>
       <p class="hdl-tip">Er kunnen <b>meerdere accounts</b> aan één kind hangen — twee ouders, een grootouder — en één account kan aan meerdere kinderen hangen. Zie je 'Mijn spelers' niet, vraag het dan aan de clubbeheerder: de koppeling wordt door hem gelegd, niet door jezelf.</p>
       <div class="sec">Wedstrijden in je agenda</div>
-      <p>In de <b>Agenda</b> staat rechtsboven <b>'Zet in mijn agenda'</b>. Dat geeft de geplande wedstrijden van de ploeg die je open hebt als agenda-bestand: je telefoon opent zijn agenda en voegt ze toe. Het is een <b>kopie van nu</b>; verschuift een wedstrijd later, dan moet je opnieuw downloaden. De wedstrijden worden dan bijgewerkt in plaats van dubbel gezet.</p>
+      <p>Bij <b>Wedstrijden</b>, in de weergave <b>Kalender</b>, staat bovenaan <b>'Zet in mijn agenda'</b>. Je kiest zelf welke geplande wedstrijden en tornooien van de ploeg die je open hebt naar je agenda gaan (met een snelle keuze per ploeglabel); je telefoon opent dan zijn agenda en voegt ze toe. Het is een <b>kopie van nu</b>; verschuift een wedstrijd later, dan moet je opnieuw downloaden. De wedstrijden worden dan bijgewerkt in plaats van dubbel gezet.</p>
     `
   },
   {

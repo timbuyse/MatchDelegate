@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.105 — Agenda en Wedstrijden samengevoegd
+
+- De tegel Agenda op het ploegscherm is weg. De kalender bij Wedstrijden (weergave Kalender) toont nu ook de tornooien, met de groene stip en de legende, en heeft bovenaan de knop "Zet in mijn agenda" met het selectievenster. Het aparte Agenda-scherm bestaat niet meer; de handleiding is aangepast.
+
 ## v3.0.104 — "Zet in mijn agenda": zelf kiezen wat in je agenda komt
 
 - De knop opent een venster met elke komende wedstrijd en elk komend tornooi, met een vinkje. Alles staat standaard aan. Snelle keuzes bovenaan: Alles, één chip per ploeglabel (als er meer dan één is) en Tornooien. De groene knop toont het aantal.
