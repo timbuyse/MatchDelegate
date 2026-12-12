@@ -4947,6 +4947,21 @@ async function speeldagOphalen(stil) {
         rijen.push(rij);
       });
     }));
+    // TORNOOIEN OP DE CLUBKALENDER (v3.0.103, Tim 12-12-2026: "kunnen we de tornooien ook tonen op de clubkalender"). Een tornooi is geen wedstrijd
+    // (zie hierboven: de wedstrijden ván een tornooi blijven weg), maar een dagitem op zich, per ploeg bewaard onder teams/<id>/tornooien. Ze komen mee met
+    // dezelfde ploegen en hetzelfde venster als de wedstrijden. Wie een ploeg niet mag lezen (een zusterploeg waar je geen lid van bent, volgens de huidige
+    // regels), krijgt geen tornooien van die ploeg; dat valt stil weg en verandert niets aan de rest van het scherm.
+    const tornooien = [];
+    await Promise.all(ploegen.map(async ({ cid, tid }) => {
+      try {
+        const alleT = (await fbOnce(fbdb.ref('teams/' + tid + '/tournaments'), 6000)).val() || {};
+        Object.values(alleT).forEach(t => {
+          if (!t || typeof t !== 'object' || !t.date || t.date < v.van || t.date > v.tot) return;
+          if (!trnZichtbaar(t)) return;   // een tornooi in concept is niet voor iedereen
+          tornooien.push({ cid, tid, t });
+        });
+      } catch (e) { /* geen leesrecht of geen antwoord: geen tornooien van die ploeg */ }
+    }));
     // ÉÉN WEDSTRIJD, ÉÉN RIJ (Tim, 28-10-2026: Harelbeke en TK Meldert stonden dubbel). Dit scherm
     // leest elke ploegmap rechtstreeks, en een wedstrijd die ooit in een tweede ploegmap terechtkwam
     // (zelfde id, andere map) stond er dus twee keer op, terwijl de kalender van de ploeg enkel haar
@@ -4965,7 +4980,7 @@ async function speeldagOphalen(stil) {
     // binnenkwam, en dat is precies hoe een geweigerde lezing onzichtbaar bleef (v2.8.6): je eigen
     // ploeg lukt, de rest van de club niet, en het scherm zegt niets. Nu staat het er.
     _speeldag = {
-      ...v, rijen, tijd: Date.now(), mislukt,
+      ...v, rijen, tornooien, tijd: Date.now(), mislukt,
       stand: geenZoekregel ? 'geen-zoekregel' : (mislukt && !rijen.length) ? 'mislukt' : 'klaar',
     };
   } catch (e) {
@@ -5053,7 +5068,8 @@ function speeldagDagBalkHtml() {
   const kort = ['MA', 'DI', 'WO', 'DO', 'VR', 'ZA', 'ZO'];
   const dm = iso => new Date(iso + 'T12:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }).replace('.', '');
   const cellen = dagen.map((iso, i) => {
-    const stip = rijen.filter(r => r.m.date === iso).slice(0, 3).map(r => `<i class="sd-stip ${r.m.status === 'live' ? 'live' : r.m.status === 'done' ? 'klaar' : 'plan'}"></i>`).join('');
+    const stip = rijen.filter(r => r.m.date === iso).slice(0, 3).map(r => `<i class="sd-stip ${r.m.status === 'live' ? 'live' : r.m.status === 'done' ? 'klaar' : 'plan'}"></i>`).join('')
+      + (((_speeldag && _speeldag.tornooien) || []).some(x => x.t.date === iso) ? '<i class="sd-stip trn"></i>' : '');
     return `<button class="sd-dag${iso === dag ? ' kies' : ''}${iso === vandaag ? ' nu' : ''}" onclick="speeldagKiesDag('${iso}')" aria-label="${esc(speeldagDagTekst(iso))}"><span class="sd-dn">${kort[i]}</span><span class="sd-dd">${Number(iso.slice(8))}</span><span class="sd-ds">${stip}</span></button>`;
   }).join('');
   const dagTekst = speeldagDagTekst(dag);
@@ -5306,6 +5322,29 @@ function speeldagKaartHtml(rij) {
       ${forfaitVan(m) ? `<div class="sd-forfait">Forfait: ${esc(forfaitNaam(m))}</div>` : ''}
     </div>`;
 }
+// Een tornooi als kaartje op het Vandaag-scherm (v3.0.103): de ploeg, de naam van het tornooi, de plaats en of het afgesloten is. Open gaat enkel voor een
+// ploeg waar je lid van bent; bij een zusterploeg is het een kaartje om te lezen, net als een wedstrijd van een zusterploeg die je niet mag openen.
+function speeldagTornooiHtml(x) {
+  const t = x.t, af = tournamentClosed(t);
+  const mag = !!(userTeams || {})[x.tid];
+  const ploegNaam = teamNames[x.tid] || t.teamName || 'Ploeg';
+  return `<div class="sd-kaart" style="border-left-color:var(--grn)${mag ? '' : ';cursor:default'}" onclick="speeldagOpenTornooi('${jsq(x.tid)}','${jsq(t.id)}')">
+      <div class="sd-ploeg">${esc(ploegNaam)}</div><div class="sd-tegen">${esc(t.name || 'Tornooi')}</div>
+      <div class="sd-onder"><span>${t.location ? esc(t.location) : 'Tornooi'}</span>${af ? '<span>afgesloten</span>' : ''}</div>
+    </div>`;
+}
+// Naar dat tornooi toe. Hoort het bij een andere ploeg, dan wisselt de app eerst van ploeg langs dezelfde weg als bij een wedstrijd en wacht ze tot het
+// tornooi binnen is (hoogstens een paar seconden): anders landt je tik op een scherm waar het nog niet staat.
+async function speeldagOpenTornooi(tid, id) {
+  if (!(userTeams || {})[tid]) { showToast('Dit tornooi hoort bij een ploeg waar je geen lid van bent.', 'err'); return; }
+  if (activeTeamId !== tid) {
+    showToast('Even de ploeg openen…', 'ok');
+    await selectTeam(tid);
+    for (let i = 0; i < 20 && !tournamentById(id); i++) await new Promise(r => setTimeout(r, 250));
+  }
+  if (!tournamentById(id)) { showToast('Het tornooi is nog niet binnen. Probeer het zo meteen opnieuw.', 'err'); return; }
+  goTournament(id);
+}
 // HET KADERTJE OP 'JOUW PLOEGEN'. Enkel wat er nu loopt, plus — voor wie een club beheert — één regel
 // naar het volledige scherm. Bewust niet meer: de rest van de speeldag maakte van dit kader een
 // tweede wedstrijdenlijst op een scherm dat over ploegen hoort te gaan.
@@ -5434,7 +5473,12 @@ function speeldagVerdeling(cid) {
   const vandaag = speeldagFocusDag();
   const vanVandaag = r => String(r.m.date || '') === vandaag;
   const gepland = rijen.filter(r => r.m.status !== 'live' && r.m.status !== 'done' && vanVandaag(r));
+  // De tornooien van die dag (v3.0.103), met dezelfde clubfilter als de wedstrijden.
+  const tornooien = ((_speeldag && _speeldag.tornooien) || [])
+    .filter(x => (!club || (x.cid || teamClubIds[x.tid]) === club) && String(x.t.date || '') === vandaag)
+    .sort((a, b) => String((teamNames[a.tid] || a.t.teamName || '')).localeCompare(String(teamNames[b.tid] || b.t.teamName || ''), 'nl'));
   return {
+    tornooien,
     bezig: rijen.filter(r => r.m.status === 'live' && vanVandaag(r)),
     gespeeld: rijen.filter(r => r.m.status === 'done' && vanVandaag(r)),
     nietAf: gepland.filter(r => speeldagNietAfgesloten(r, vandaag)),
@@ -5469,6 +5513,7 @@ function speeldagDoorTekst(zonderLopend, cid) {
     const n = g.komt.length + g.nietAf.length + g.gespeeld.length;
     delen.push(tel.join(', ') + (n === 1 ? ' wedstrijd' : ' wedstrijden'));
   }
+  if (g.tornooien.length) delen.push(`${g.tornooien.length} ${g.tornooien.length === 1 ? 'tornooi' : 'tornooien'}`);
   // OP EEN STILLE DAG ZEGT DEZE REGEL WAT ER ACHTER ZIT (Tim, 15-10-2026: "moet daar ook iets staan
   // dat je terug kan kijken in de tijd?"). Er stond "Alles van vandaag", en dat beloofde net op de
   // dag zonder één wedstrijd het meest terwijl er niets was. Nu wijst hij naar de dagbalk van v2.10.0.
@@ -5500,6 +5545,7 @@ function speeldagAantalTekst() {
       : (_speeldagDag < isoVandaag()) ? 'niet doorgegaan' : 'op het programma';
     stukken.push(`${g.komt.length} ${woord}`);
   }
+  if (g.tornooien.length) stukken.push(`${g.tornooien.length} ${g.tornooien.length === 1 ? 'tornooi' : 'tornooien'}`);
   return stukken.length ? stukken.join(' · ') : (_speeldagDag ? 'niets die dag' : 'niets vandaag');
 }
 
@@ -5529,7 +5575,7 @@ function speeldagVolledigHtml() {
   // OOK NIET-AFGESLOTEN TELT MEE (Tim, 11-11-2026: "als er op een dag enkel niet afgesloten wedstrijden
   // staan, dan worden ze niet getoond"). Die vierde hoopje werd onderaan wél getekend, maar deze
   // controle zei al eerder "er staat niets" zodra de andere drie leeg waren.
-  if (!g.bezig.length && !g.gespeeld.length && !g.komt.length && !g.nietAf.length) {
+  if (!g.bezig.length && !g.gespeeld.length && !g.komt.length && !g.nietAf.length && !g.tornooien.length) {
     const wanneer = _speeldagDag ? `Op ${speeldagDagTekst(_speeldagDag)} stond er niets` : 'Vandaag staat er niets';
     return mislukteRegel + `<div class="empty"><div class="ei">${IC.ball}</div><p>${esc(wanneer)} op het programma bij ${bij}.</p></div>`;
   }
@@ -5570,7 +5616,10 @@ function speeldagVolledigHtml() {
     ? [[kopBezig, g.bezig.concat(g.nietAf)], [kopGespeeld, g.gespeeld], [kopKomt, g.komt]]
     : [[kopBezig, g.bezig], [kopGespeeld, g.gespeeld], [kopKomt, g.komt], ['Niet afgesloten', g.nietAf]];
   const gevuld = hoopjes.filter(([, rijen]) => rijen.length);
-  return mislukteRegel + gevuld.map(([kop, rijen], i) => deel(kop, rijen, i === 0)).join('');
+  // De tornooien van die dag staan bovenaan: een tornooi is een dag op zich, geen uur in de rij (v3.0.103).
+  const trnHtml = g.tornooien.length
+    ? `<div class="sec" style="margin-top:0">${icI(IC.medal)} ${g.tornooien.length === 1 ? 'Tornooi' : 'Tornooien'}</div><div class="sd-rooster sd-ruim">${g.tornooien.map(speeldagTornooiHtml).join('')}</div>` : '';
+  return mislukteRegel + trnHtml + gevuld.map(([kop, rijen], i) => deel(kop, rijen, i === 0 && !trnHtml)).join('');
 }
 function renderLiveSpeeldag() {
   setTimeout(speeldagZoNodig, 0);

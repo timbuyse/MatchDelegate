@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.103 — Tornooien op het Vandaag-scherm van de club
+
+- Op "Vandaag in mijn club" staan nu ook de tornooien van die dag: kaartjes bovenaan (ploeg, naam, plaats, afgesloten), een groene stip op de weekstrook en een telling in het kadertje op de homepage ("… · 2 tornooien"). Een tik opent het tornooi als je lid bent van die ploeg. Tornooien van een zusterploeg die je niet mag lezen, vallen stil weg.
+
 ## v3.0.102 — Meerdere wedstrijden tegelijk verwijderen, en een betere dubbeldetectie bij de import
 
 - Bij Meerdere aanpassen staat nu een knop "Verwijderen…". Je vinkt wedstrijden aan, ziet een lijst van wat verdwijnt en bevestigt. Per wedstrijd wordt eerst een veiligheidskopie bewaard (terug te vinden bij Teruggevonden); lukt de kopie niet, dan blijft die wedstrijd staan. Enkel geplande en geannuleerde wedstrijden; een gespeelde of lopende wedstrijd blijft altijd staan.
