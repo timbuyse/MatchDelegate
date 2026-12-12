@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.104 — "Zet in mijn agenda": zelf kiezen wat in je agenda komt
+
+- De knop opent een venster met elke komende wedstrijd en elk komend tornooi, met een vinkje. Alles staat standaard aan. Snelle keuzes bovenaan: Alles, één chip per ploeglabel (als er meer dan één is) en Tornooien. De groene knop toont het aantal.
+- Tornooien komen als hele dag in de agenda, met de plaats.
+
 ## v3.0.103 — Tornooien op het Vandaag-scherm van de club
 
 - Op "Vandaag in mijn club" staan nu ook de tornooien van die dag: kaartjes bovenaan (ploeg, naam, plaats, afgesloten), een groene stip op de weekstrook en een telling in het kadertje op de homepage ("… · 2 tornooien"). Een tik opent het tornooi als je lid bent van die ploeg. Tornooien van een zusterploeg die je niet mag lezen, vallen stil weg.

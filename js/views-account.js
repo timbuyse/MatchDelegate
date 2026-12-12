@@ -8656,7 +8656,8 @@ async function loadAgenda() {
       ${teams.map(t => `<option value="${esc(t)}" ${homeFilter === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
     </select></div>` : '';
   _agendaLijst = list;   // wat er nu op het scherm staat, voor "Zet in mijn agenda"
-  const aantalKomend = agendaKomende(list).length;
+  _agendaTrns = trns;
+  const aantalKomend = agendaKomende(list).length + agendaKomendeTrn(trns).length;
   const agendaKnop = aantalKomend ? `<div style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="btn btn-pale btn-sm" style="width:auto;margin:0" onclick="agendaExport()" title="Download de geplande wedstrijden als agenda-bestand">${icI(IC.calendar)} Zet in mijn agenda (${aantalKomend})</button></div>` : '';
   el.innerHTML = filterBar + agendaKnop + renderKalender(list, trns);
 }
@@ -8687,7 +8688,7 @@ function icsVouw(regel) {
   uit.push(huidig);
   return uit.map((r, i) => (i ? ' ' : '') + r).join('\r\n');
 }
-function maakIcs(wedstrijden, kalenderNaam) {
+function maakIcs(wedstrijden, kalenderNaam, tornooien) {
   const p2 = n => String(n).padStart(2, '0');
   const stamp = (() => { const d = new Date(); return `${d.getUTCFullYear()}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}T${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}Z`; })();
   const lokaal = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
@@ -8714,20 +8715,100 @@ function maakIcs(wedstrijden, kalenderNaam) {
     if (omschrijving) regels.push('DESCRIPTION:' + icsTekst(omschrijving));
     regels.push('END:VEVENT');
   }
+  // Tornooien (v3.0.104): een hele dag, met de plaats. De uid is het id van het tornooi, zodat een nieuwe download het bijwerkt in plaats van dubbelt.
+  for (const t of (tornooien || [])) {
+    const [j, mnd, dag] = String(t.date).split('-').map(Number), volgende = new Date(j, mnd - 1, dag + 1);
+    regels.push('BEGIN:VEVENT', 'UID:' + icsTekst(t.id) + '@matchdelegate', 'DTSTAMP:' + stamp,
+      `DTSTART;VALUE=DATE:${j}${p2(mnd)}${p2(dag)}`, `DTEND;VALUE=DATE:${volgende.getFullYear()}${p2(volgende.getMonth() + 1)}${p2(volgende.getDate())}`,
+      'SUMMARY:' + icsTekst('Tornooi: ' + (t.name || '')));
+    if (t.location) regels.push('LOCATION:' + icsTekst(t.location));
+    const ploeg = (cloudReady ? teamNames[activeTeamId] : '') || t.teamName || '';
+    if (ploeg) regels.push('DESCRIPTION:' + icsTekst(ploeg));
+    regels.push('END:VEVENT');
+  }
   regels.push('END:VCALENDAR');
   return regels.map(icsVouw).join('\r\n') + '\r\n';
 }
+// KIEZEN WAT IN DE AGENDA KOMT (v3.0.104, Tim 12-12-2026: "je zou moeten kunnen selecteren welke je in de agenda wil plaatsen", met een filter op ploeglabel).
+// "Zet in mijn agenda" opent nu een venster met elke komende wedstrijd en elk komend tornooi, met een vinkje. Alles staat standaard aan, dus wie
+// niets wil kiezen tikt gewoon op de groene knop. Bovenaan staan snelle keuzes: Alles, één chip per ploeglabel (enkel als er meer dan één is) en
+// Tornooien. Een label kiezen vinkt precies de wedstrijden van dat label aan (de tornooien blijven zoals ze stonden).
+let _agendaTrns = [];
+let _agKeuze = new Set();     // 'm:<id>' of 't:<id>'
+let _agItems = [];            // [{ sleutel, soort: 'm'|'t', m|t, label }]
+function agendaKomendeTrn(list) {
+  const vandaag = isoDagVan(new Date());
+  return (list || []).filter(t => t && !tournamentClosed(t) && /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') && t.date >= vandaag)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
 function agendaExport() {
-  const komend = agendaKomende(_agendaLijst);
-  if (!komend.length) { showToast('Er zijn geen geplande wedstrijden om toe te voegen.', 'err'); return; }
-  const naam = (cloudReady ? teamNames[activeTeamId] : '') || tName(komend[0]) || 'wedstrijden';
-  const tekst = maakIcs(komend, naam + ' — wedstrijden');
+  const komend = agendaKomende(_agendaLijst), trns = agendaKomendeTrn(_agendaTrns);
+  if (!komend.length && !trns.length) { showToast('Er zijn geen geplande wedstrijden of tornooien om toe te voegen.', 'err'); return; }
+  _agItems = [
+    ...komend.map(m => ({ sleutel: 'm:' + m.id, soort: 'm', m, label: m.subteam || '', datum: m.date, uur: m.time || '' })),
+    ...trns.map(t => ({ sleutel: 't:' + t.id, soort: 't', t, label: '', datum: t.date, uur: '' })),
+  ].sort((a, b) => (a.datum + a.uur).localeCompare(b.datum + b.uur));
+  _agKeuze = new Set(_agItems.map(i => i.sleutel));
+  agendaTekenKeuze();
+}
+function agendaTekenKeuze() {
+  const labels = [...new Set(_agItems.filter(i => i.soort === 'm').map(i => i.label))].sort((a, b) => a.localeCompare(b, 'nl'));
+  const heeftTrn = _agItems.some(i => i.soort === 't');
+  const alleAan = _agItems.every(i => _agKeuze.has(i.sleutel));
+  const aanLabel = l => { const rij = _agItems.filter(i => i.soort === 'm' && i.label === l); return rij.length && rij.every(i => _agKeuze.has(i.sleutel)) && _agItems.filter(i => i.soort === 'm' && i.label !== l).every(i => !_agKeuze.has(i.sleutel)); };
+  const chip = (txt, aan, klik) => `<button type="button" class="btn ${aan ? 'btn-green' : 'btn-pale'} btn-sm" style="width:auto;margin:0" onclick="${klik}">${txt}</button>`;
+  const chips = [chip('Alles', alleAan, 'agAlles()')]
+    .concat(labels.length > 1 ? labels.map(l => chip(esc(l || 'Zonder label'), aanLabel(l), `agLabel(${JSON.stringify(l).replace(/"/g, '&quot;')})`)) : [])
+    .concat(heeftTrn ? [chip(`${icI(IC.medal)} Tornooien`, _agItems.filter(i => i.soort === 't').every(i => _agKeuze.has(i.sleutel)), 'agTornooien()')] : []);
+  const dagTxt = iso => new Date(iso + 'T00:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+  const rij = i => {
+    const aan = _agKeuze.has(i.sleutel);
+    const kop = i.soort === 'm' ? esc(i.m.opponent || '(geen tegenstander)') : `${esc(i.t.name || 'Tornooi')} <span style="color:var(--txt2);font-weight:400">(tornooi)</span>`;
+    const sub = i.soort === 'm'
+      ? [dagTxt(i.datum), i.uur, isAway(i.m) ? 'uit' : 'thuis', i.label].filter(Boolean).join(' · ')
+      : [dagTxt(i.datum), i.t.location].filter(Boolean).join(' · ');
+    return `<div class="stat-row" style="cursor:pointer;align-items:center;gap:10px" onclick="agTik('${jsq(i.sleutel)}')">
+      <span style="width:20px;height:20px;border-radius:5px;border:1.5px solid ${aan ? 'var(--grn)' : 'var(--bdr)'};background:${aan ? 'var(--grn)' : 'transparent'};color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px">${aan ? '✓' : ''}</span>
+      <span style="flex:1;min-width:0"><b style="font-weight:600">${kop}</b><small style="display:block;color:var(--txt2)">${esc(sub)}</small></span></div>`;
+  };
+  const n = _agKeuze.size;
+  openModal(`<h3>${icI(IC.calendar)} Zet in mijn agenda</h3>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">${chips.join('')}</div>
+    <div style="max-height:42vh;overflow-y:auto">${_agItems.map(rij).join('')}</div>
+    <p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Het is een kopie van nu: een wedstrijd die later verschuift, verandert niet vanzelf in je agenda.</p>
+    <button class="btn btn-green" style="margin-top:10px" onclick="agendaDoeExport()">${icI(IC.calendar)} ${n ? `Zet ${n} in mijn agenda` : 'Niets aangevinkt'}</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+}
+function agTik(sleutel) { if (_agKeuze.has(sleutel)) _agKeuze.delete(sleutel); else _agKeuze.add(sleutel); agendaTekenKeuze(); }
+function agAlles() {
+  const alle = _agItems.every(i => _agKeuze.has(i.sleutel));
+  _agKeuze = alle ? new Set() : new Set(_agItems.map(i => i.sleutel));   // nog eens tikken = alles uit
+  agendaTekenKeuze();
+}
+function agLabel(l) {
+  const trn = _agItems.filter(i => i.soort === 't' && _agKeuze.has(i.sleutel)).map(i => i.sleutel);
+  _agKeuze = new Set([...trn, ..._agItems.filter(i => i.soort === 'm' && i.label === l).map(i => i.sleutel)]);
+  agendaTekenKeuze();
+}
+function agTornooien() {
+  const trn = _agItems.filter(i => i.soort === 't').map(i => i.sleutel);
+  const alleAan = trn.every(s => _agKeuze.has(s));
+  trn.forEach(s => { if (alleAan) _agKeuze.delete(s); else _agKeuze.add(s); });
+  agendaTekenKeuze();
+}
+function agendaDoeExport() {
+  const gekozen = _agItems.filter(i => _agKeuze.has(i.sleutel));
+  if (!gekozen.length) { showToast('Vink eerst minstens één wedstrijd of tornooi aan.', 'err'); return; }
+  const wedstrijden = gekozen.filter(i => i.soort === 'm').map(i => i.m), trns = gekozen.filter(i => i.soort === 't').map(i => i.t);
+  const naam = (cloudReady ? teamNames[activeTeamId] : '') || (wedstrijden[0] ? tName(wedstrijden[0]) : '') || 'wedstrijden';
+  const tekst = maakIcs(wedstrijden, naam + ' — wedstrijden', trns);
   const bestand = 'wedstrijden-' + String(naam).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.ics';
   const blob = new Blob([tekst], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = bestand; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  showToast(`${komend.length} ${komend.length === 1 ? 'wedstrijd' : 'wedstrijden'} klaar voor je agenda. Het is een kopie van nu.`, 'ok');
+  closeModal();
+  showToast(`${gekozen.length} ${gekozen.length === 1 ? 'item' : 'items'} klaar voor je agenda. Het is een kopie van nu.`, 'ok');
 }
 
 // ===================== MEERDERE WEDSTRIJDEN TEGELIJK AANPASSEN =====================
