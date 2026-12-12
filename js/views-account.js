@@ -7950,7 +7950,7 @@ const views = {
     // via loadMatches() en blijft dus wél bewaard.
     calMaand = null; calDag = null;
     loadMatches();
-    return `<div class="hdr"><button class="back" onclick="terug('home')">‹</button><h1>${icI(IC.ball)} Wedstrijden</h1></div>
+    return `<div class="hdr"><button class="back" onclick="terug('home')">‹</button><h1 id="matches-titel">${matchesTitelHtml()}</h1></div>
       <div class="content" id="matches-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
   },
   // renderHerstel woont in stats-settings.js, dat ná dit bestand geladen wordt — dus pas oplossen
@@ -8160,7 +8160,7 @@ async function loadHome() {
   // in plaats van twee volle rijen onder elkaar. Met één van de twee blijft die tegel over de volle breedte.
   const beideTegels = !isGuest && !!mijnSpelerTegelHtml() && !!trainerTegelHtml();
   const tiles = isGuest ? '' : `<div class="home-tiles" style="grid-template-columns:1fr 1fr">
-    <button class="tile" onclick="go('matches')"><span class="tile-fi ic-i" aria-hidden="true">${IC.ball}</span><span class="tl">Wedstrijden</span><span class="tc">${tileMatches.length}</span></button>
+    <button class="tile" onclick="go('matches')"><span class="tile-fi ic-i" aria-hidden="true">${IC.ball}</span><span class="tl">Agenda</span><span class="tc">${tileMatches.length} ${tileMatches.length === 1 ? 'wedstrijd' : 'wedstrijden'}</span></button>
     ${teamTile}
     <button class="tile" onclick="go('tournaments')"><span class="tile-fi ic-i" aria-hidden="true">${IC.medal}</span><span class="tl">Tornooien</span><span class="tc">${trnCount} ${trnCount===1?'tornooi':'tornooien'}</span></button>
     <button class="tile" onclick="go('stats')"><span class="tile-fi ic-i" aria-hidden="true">${IC.chart}</span><span class="tl">Statistieken</span><span class="tc">bekijk</span></button>
@@ -8431,9 +8431,13 @@ const CAL_DAGEN = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 const CAL_MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni',
   'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
+// De kop van het scherm volgt de weergave (v3.0.106): "Wedstrijden" in de lijst, "Agenda" in de kalender. De tegel op het ploegscherm heet "Agenda".
+function matchesTitelHtml() { return matchesWeergave === 'kalender' ? `${icI(IC.calendar)} Agenda` : `${icI(IC.ball)} Wedstrijden`; }
+function matchesTitelBijwerken() { const el = document.getElementById('matches-titel'); if (el) el.innerHTML = matchesTitelHtml(); }
 function setMatchesWeergave(v) {
   matchesWeergave = v === 'kalender' ? 'kalender' : 'lijst';
   try { localStorage.setItem('voetbal_matches_weergave', matchesWeergave); } catch (e) {}
+  matchesTitelBijwerken();
   loadMatches();
 }
 // ===================== FILTER OP DE WEDSTRIJDENLIJST =====================

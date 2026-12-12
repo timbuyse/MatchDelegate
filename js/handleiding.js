@@ -117,7 +117,7 @@ const HANDLEIDING_PAGINAS = [
     titel: 'Als kijker',
     img: 'handleiding/screenshots/04_homescherm_kijker.png',
     inhoud: `
-      <p>Als kijker zie je het homescherm met de tegels <b>Wedstrijden</b>, <b>Ploeg</b>, <b>Tornooien</b> en <b>Statistieken</b>. Rechtsboven staat de knop <b>'Kijken'</b>. Je kan niets wijzigen.</p>
+      <p>Als kijker zie je het homescherm met de tegels <b>Agenda</b> (je wedstrijden), <b>Ploeg</b>, <b>Tornooien</b> en <b>Statistieken</b>. Rechtsboven staat de knop <b>'Kijken'</b>. Je kan niets wijzigen.</p>
       <p>Bij <b>Statistieken</b> zie je de secties die de beheerder heeft vrijgegeven; de overige statistieken en het individuele spelersdetail blijven voorbehouden aan ploegbeheerders.</p>
       <p>Ben je <b>ouder</b> van een speler? Lees dan ook de pagina <b>'Als ouder'</b>: daar staat hoe je de carrière van je kind volgt en hoe je aan hem gekoppeld wordt.</p>
       <p>Een <b>geplande</b> wedstrijd zie je wél in de lijst — je weet dus dat er zaterdag gevoetbald wordt — maar je kan ze niet openen: daarachter zit het werk van de trainer. Zodra de wedstrijd <b>begint</b> kan je ze volgen, en een <b>afgesloten</b> wedstrijd kan je gewoon openen en nalezen.</p>
@@ -202,7 +202,7 @@ const HANDLEIDING_PAGINAS = [
     titel: 'Wedstrijd aanmaken',
     img: 'handleiding/screenshots/06_nieuwe_wedstrijd_stap1.png',
     inhoud: `
-      <p>Open de tegel <b>'Wedstrijden'</b> op het homescherm en tik bovenaan op de blauwe knop <b>'+ Nieuwe wedstrijd'</b>. De wizard heeft 3 stappen:</p>
+      <p>Open de tegel <b>'Agenda'</b> op het homescherm en tik bovenaan op de blauwe knop <b>'+ Nieuwe wedstrijd'</b>. De wizard heeft 3 stappen:</p>
       <div class="sec">Stap 1 — Wedstrijd</div>
       <ul class="hdl-list">
         <li><b>Tegenstander</b>, <b>Datum</b> en <b>Startuur</b>.</li>

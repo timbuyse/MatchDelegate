@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.106 — De tegel Wedstrijden heet nu Agenda
+
+- De tegel op het ploegscherm heet "Agenda", met "N wedstrijden" eronder. De kop van het scherm volgt de weergave: "Wedstrijden" in de lijst, "Agenda" in de kalender. De handleiding is aangepast.
+
 ## v3.0.105 — Agenda en Wedstrijden samengevoegd
 
 - De tegel Agenda op het ploegscherm is weg. De kalender bij Wedstrijden (weergave Kalender) toont nu ook de tornooien, met de groene stip en de legende, en heeft bovenaan de knop "Zet in mijn agenda" met het selectievenster. Het aparte Agenda-scherm bestaat niet meer; de handleiding is aangepast.
