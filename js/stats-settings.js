@@ -521,6 +521,9 @@ async function loadStats() {
       // net als daar vóór getp(), zodat deze wedstrijd hem ook geen lege regel bezorgt.
       if (p.absent && p.absentReason === 'elders') continue;
       const r = getp(p.rosterId, p.name, p.number); const ms = mins[p.id] ? mins[p.id].ms : 0;
+      // EEN GASTSPELER HEEFT GEEN SELECTIEPERCENTAGE (Tim, 12-12-2026): hij hoort niet bij deze ploeg, dus "in hoeveel speeldagen zat hij in de selectie" slaat
+      // nergens op — één keer meespelen zette hem op 100% en elke speeldag daarna telde als gemist. We onthouden of hij ooit als eigen speler voorkwam.
+      if (p.guest) r.gast = true; else r.eigen = true;
       // No-show ("Niet aanwezig" tijdens de wedstrijd): telt als afwezig, niet als geselecteerd —
       // anders staat hij bovenaan Fair-play met 0' alsof de trainer hem geen kansen gaf, terwijl
       // hij zelf niet kwam opdagen. (selectedOnDate hierboven bevat hem wél, zodat een ✗ bij een
@@ -770,7 +773,9 @@ async function loadStats() {
   }
   const attendMee = p => (p.dagenMee != null ? p.dagenMee : p.squad);
   const attendTot = p => attendMee(p) + (p.dagenGemist != null ? p.dagenGemist : p.absent);
-  const attend = players.filter(p => attendTot(p) > 0).sort((a, b) => (attendMee(b) / attendTot(b)) - (attendMee(a) / attendTot(a)) || attendMee(b) - attendMee(a));
+  // Gastspelers (enkel als gast voorgekomen) staan niet in dit blok (v3.0.107); zie de uitleg bij p.guest in de wedstrijdlus.
+  const gasten = players.filter(p => p.gast && !p.eigen && p.squad > 0).sort((a, b) => b.squad - a.squad || a.name.localeCompare(b.name, 'nl'));
+  const attend = players.filter(p => attendTot(p) > 0 && !(p.gast && !p.eigen)).sort((a, b) => (attendMee(b) / attendTot(b)) - (attendMee(a) / attendTot(a)) || attendMee(b) - attendMee(a));
   el.innerHTML = filterBar
     + nietAfgeslotenRegel
     + `<div class="card">
@@ -851,11 +856,11 @@ async function loadStats() {
       return `<div class="stat-row" ${prow(p)}><span style="flex:1">${esc(p.name)}${plekken && linies ? `<small style="color:var(--txt2);display:block">${linies}</small>` : ''}</span>`
         + `<span style="color:var(--txt2);font-size:13px">${plekken || linies}</span></div>`;
     }).join('')) : '')
-    + (attend.length ? sect('selected', `${icI(IC.clipboard)} Geselecteerd <span style="font-weight:400;text-transform:none;color:var(--txt2)">(in selectie / speeldagen sinds hij erbij is)</span>`, attend.map(p=>{const tot=attendTot(p);const mee=attendMee(p);const pct=tot?Math.round(mee/tot*100):0;
+    + ((attend.length || gasten.length) ? sect('selected', `${icI(IC.clipboard)} Geselecteerd <span style="font-weight:400;text-transform:none;color:var(--txt2)">(in selectie / speeldagen sinds hij erbij is)</span>`, attend.map(p=>{const tot=attendTot(p);const mee=attendMee(p);const pct=tot?Math.round(mee/tot*100):0;
       // Afgemeld en niet-komen-opdagen apart onder de naam (Tims keuze, 25-08-2026) — enkel wanneer
       // er iets te melden is, anders krijgt elke rij een lege tweede regel.
       const redenen = [p.nb ? `${p.nb}× afgemeld` : '', p.noshow ? `${p.noshow}× niet komen opdagen` : ''].filter(Boolean).join(' · ');
-      return `<div class="stat-row" ${prow(p)}><span style="flex:1">${esc(p.name)}${redenen ? `<small style="color:var(--txt2);display:block">${redenen}</small>` : ''}</span><span style="color:var(--txt2);font-size:13px">${mee}/${tot}</span><span style="font-weight:800;min-width:46px;text-align:right${pct<60?';color:var(--org)':''}">${pct}%</span></div>`;}).join('')) : '')
+      return `<div class="stat-row" ${prow(p)}><span style="flex:1">${esc(p.name)}${redenen ? `<small style="color:var(--txt2);display:block">${redenen}</small>` : ''}</span><span style="color:var(--txt2);font-size:13px">${mee}/${tot}</span><span style="font-weight:800;min-width:46px;text-align:right${pct<60?';color:var(--org)':''}">${pct}%</span></div>`;}).join('') + gasten.map(p => `<div class="stat-row" ${prow(p)}><span style="flex:1">${esc(p.name)}<small style="color:var(--txt2);display:block">gastspeler</small></span><span style="font-weight:800;min-width:46px;text-align:right">${p.squad}×</span></div>`).join('')) : '')
     + ((!isMgr && hiddenCount > 0) ? `<p class="stat-locked">${icI(IC.eyeOff)} Meer statistieken enkel beschikbaar voor ploegbeheerders.</p>` : '')
     // SEIZOEN EXPORTEREN (Tims keuze, 25-08-2026). Dezelfde export als de clubexport, maar voor deze
     // ene ploeg — die zat tot nu enkel bij Clubbeheer, waar een gewone ploegbeheerder niet komt. Voor

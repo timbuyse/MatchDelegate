@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.107 — Statistieken: gastspelers krijgen geen selectiepercentage
+
+- In het blok "Geselecteerd" bij de statistieken staat een speler die enkel als gast voorkwam niet meer met "1/4" en een percentage (één keer meespelen zette hem op 100% en elke speeldag daarna telde als gemist). Hij staat nu onder de gewone spelers met "gastspeler" en het aantal keer ("2×"). Een speler die ook ooit als gewoon lid voorkwam, blijft zoals voorheen.
+
 ## v3.0.106 — De tegel Wedstrijden heet nu Agenda
 
 - De tegel op het ploegscherm heet "Agenda", met "N wedstrijden" eronder. De kop van het scherm volgt de weergave: "Wedstrijden" in de lijst, "Agenda" in de kalender. De handleiding is aangepast.
