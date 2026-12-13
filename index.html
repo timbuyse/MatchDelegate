@@ -1000,6 +1000,12 @@
     /* Een KADER per club (Tim, 29-11-2026): clubbalk, Vandaag, Mijn ploegen en Mijn spelers van één club samen, zodat een tweede
        club er duidelijk apart onder staat. Enkel een dunne rand en een heel lichte tint, zodat de kaartjes erin blijven opvallen. */
     /* Ook licht zonder kader (Tim, 02-12-2026): de kaartjes staan los op de pagina, zoals in de donkere stand. */
+    .nk-kaart{display:flex;align-items:flex-start;gap:10px;background:var(--ornp);border-left:4px solid var(--orn);border-radius:12px;padding:11px 8px 11px 14px;margin:0 0 14px;color:#1f2937}
+    .nk-tekst{flex:1;min-width:0;font-size:13.5px;line-height:1.45}
+    .nk-tekst b{display:block;font-size:14.5px;margin-bottom:2px}
+    .nk-x{flex-shrink:0;width:30px;height:30px;border:0;background:transparent;color:inherit;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.7}
+    .nk-x svg{width:16px;height:16px}
+    body.dark .nk-kaart{background:#3a2a1a;color:#f3f4f6}
     .ts-club-kader{border-radius:16px;padding:2px 12px 6px;margin:0 0 12px;background:transparent}
     /* Bij één club geen vlak, wel dezelfde indeling en ruimte (Tim, 29-11-2026). */
     .ts-club-kader.enkel{background:transparent;border:1px solid transparent;padding:2px 12px 8px;border-radius:16px}

@@ -5848,6 +5848,34 @@ function fbVerwijder(uid, id) {
   }, 'Verwijderen', 'btn-red');
 }
 // ===================== TEAM SELECT VIEW =====================
+// ----- Nieuwskaartjes op het homescherm (v3.0.109, Tims vraag 13-12-2026) -----
+// Een mededeling die niet in een venster hoort: een kaartje bovenaan het ploegenscherm met een kruisje.
+// Wie op het kruisje tikt, ziet ze nooit meer terugkomen (per toestel, in localStorage). Een nieuw
+// kaartje erbij = één regel in NIEUWS_KAARTJES met een eigen, nooit hergebruikte `id`.
+// `enkelBeheerders`: zoals bij de versiemelding (nieuwsBeheerder) — wie enkel meekijkt heeft er niets aan.
+const NIEUWS_KAARTJES = [
+  { id: 'kalender-2de-helft-2026', enkelBeheerders: true,
+    kop: 'Kalender tweede seizoenshelft',
+    tekst: 'De wedstrijden van de tweede seizoenshelft staan nu in de app. Je vindt ze bij Wedstrijden van je ploeg.' },
+];
+const NIEUWS_KAARTJES_KEY = 'voetbal_nieuws_kaartjes_weg';
+function nieuwsKaartjesWeg() {
+  try { return JSON.parse(localStorage.getItem(NIEUWS_KAARTJES_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function nieuwsKaartjeSluit(id) {
+  try { const w = nieuwsKaartjesWeg(); w[id] = true; localStorage.setItem(NIEUWS_KAARTJES_KEY, JSON.stringify(w)); } catch (e) {}
+  const el = document.querySelector('.nk-kaart[data-id="' + id + '"]');
+  if (el) el.remove();
+}
+function nieuwsKaartjesHtml() {
+  if (isGuest) return '';
+  const weg = nieuwsKaartjesWeg();
+  return NIEUWS_KAARTJES.filter(k => !weg[k.id] && (!k.enkelBeheerders || nieuwsBeheerder())).map(k =>
+    `<div class="nk-kaart" data-id="${esc(k.id)}">
+      <div class="nk-tekst"><b>${esc(k.kop)}</b><span>${esc(k.tekst)}</span></div>
+      <button class="nk-x" onclick="nieuwsKaartjeSluit('${jsq(k.id)}')" aria-label="Sluiten" title="Sluiten">${icI(IC.close)}</button>
+    </div>`).join('');
+}
 function renderTeamSelect() {
   // "Wat is er nieuw" ook hier (v3.0): de app opent nu op dit scherm, dus wie pas in een ploeg komt zou de
   // melding nooit zien. Eén keer per sessie proberen; de melding beslist zelf of ze getoond wordt, zie
@@ -6027,6 +6055,7 @@ function renderTeamSelect() {
       <button class="hdr-knop tandwiel" onclick="_settingsFrom=view;go('settings')" title="Instellingen" aria-label="Instellingen">${icI(IC.gear)}</button>
     </div>
     <div class="ts-content">
+      ${nieuwsKaartjesHtml()}
       ${/* DE SPEELDAG BOVENAAN (Tim, 02-10-2026). Het enige scherm van de app dat over alle ploegen
             heen gaat, dus de enige plek waar dit hoort. Het blok tekent zichzelf zodra de gegevens
             binnen zijn (speeldagTeken) en blijft leeg wanneer er niets te melden valt — dan ziet dit
