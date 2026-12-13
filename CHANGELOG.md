@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.108 — Tornooien en wedstrijden: overal dezelfde kleuren
+
+- Een tornooi dat nog niet afgesloten is, staat oranje (zoals een geplande wedstrijd); een afgesloten tornooi groenblauw (zoals een gespeelde wedstrijd). Dat geldt in de kalender van een ploeg, op "Vandaag in mijn club" en op het ploegscherm.
+- Op "Vandaag in mijn club" is een gespeelde wedstrijd nu groenblauw in plaats van groen, gelijk aan de kalender.
+- De aparte groene tornooistip en de legenda "tornooi" zijn weg; de badge "Tornooi" is blauw.
+
 ## v3.0.107 — Statistieken: gastspelers krijgen geen selectiepercentage
 
 - In het blok "Geselecteerd" bij de statistieken staat een speler die enkel als gast voorkwam niet meer met "1/4" en een percentage (één keer meespelen zette hem op 100% en elke speeldag daarna telde als gemist). Hij staat nu onder de gewone spelers met "gastspeler" en het aantal keer ("2×"). Een speler die ook ooit als gewoon lid voorkwam, blijft zoals voorheen.

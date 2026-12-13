@@ -5069,7 +5069,7 @@ function speeldagDagBalkHtml() {
   const dm = iso => new Date(iso + 'T12:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }).replace('.', '');
   const cellen = dagen.map((iso, i) => {
     const stip = rijen.filter(r => r.m.date === iso).slice(0, 3).map(r => `<i class="sd-stip ${r.m.status === 'live' ? 'live' : r.m.status === 'done' ? 'klaar' : 'plan'}"></i>`).join('')
-      + (((_speeldag && _speeldag.tornooien) || []).some(x => x.t.date === iso) ? '<i class="sd-stip trn"></i>' : '');
+      + ((_speeldag && _speeldag.tornooien) || []).filter(x => x.t.date === iso).slice(0, 1).map(x => `<i class="sd-stip ${tournamentClosed(x.t) ? 'klaar' : 'plan'}"></i>`).join('');
     return `<button class="sd-dag${iso === dag ? ' kies' : ''}${iso === vandaag ? ' nu' : ''}" onclick="speeldagKiesDag('${iso}')" aria-label="${esc(speeldagDagTekst(iso))}"><span class="sd-dn">${kort[i]}</span><span class="sd-dd">${Number(iso.slice(8))}</span><span class="sd-ds">${stip}</span></button>`;
   }).join('');
   const dagTekst = speeldagDagTekst(dag);
@@ -5257,7 +5257,7 @@ function speeldagKaartHtml(rij) {
   // scherm. Op het kadertje van 'Mijn ploegen' komt dit nooit voor: daar staat enkel vandaag.
   const blijvenStaan = m.status === 'live' && !!m.date && m.date < isoVandaag();
   const kleur = blijvenStaan ? 'var(--yl)' : m.status === 'live' ? 'var(--rd)' : af ? 'var(--txt2)'
-    : nietAf ? 'var(--yl)' : m.status === 'planned' ? 'var(--orn)' : 'var(--grn)';
+    : nietAf ? 'var(--yl)' : m.status === 'planned' ? 'var(--orn)' : 'var(--tel)';
   // Onderaan links: wat er aan de hand is. Bij een lopende wedstrijd ook wélk blok loopt — op een
   // tornooidag is dat net wat je wil weten, en het past hier omdat de stand er maar vier tekens bij is.
   // Staat de klok stil tussen twee blokken, dan is "rust" het antwoord op diezelfde vraag.
@@ -5328,7 +5328,7 @@ function speeldagTornooiHtml(x) {
   const t = x.t, af = tournamentClosed(t);
   const mag = !!(userTeams || {})[x.tid];
   const ploegNaam = teamNames[x.tid] || t.teamName || 'Ploeg';
-  return `<div class="sd-kaart" style="border-left-color:var(--grn)${mag ? '' : ';cursor:default'}" onclick="speeldagOpenTornooi('${jsq(x.tid)}','${jsq(t.id)}')">
+  return `<div class="sd-kaart" style="border-left-color:${af ? 'var(--tel)' : 'var(--orn)'}${mag ? '' : ';cursor:default'}" onclick="speeldagOpenTornooi('${jsq(x.tid)}','${jsq(t.id)}')">
       <div class="sd-ploeg">${esc(ploegNaam)}</div><div class="sd-tegen">${esc(t.name || 'Tornooi')}</div>
       <div class="sd-onder"><span>${t.location ? esc(t.location) : 'Tornooi'}</span>${af ? '<span>afgesloten</span>' : ''}</div>
     </div>`;
@@ -8557,7 +8557,7 @@ function renderKalender(matches, tornooien = []) {
   // Zelfde vijf toestanden als het wedstrijdkaartje (matchItemHtml), zodat een stip en een regel in de
   // lijst nooit iets anders beweren over dezelfde wedstrijd.
   matches.forEach(m => voegToe(m.date, m.status === 'live' ? 'live' : matchCancelled(m) ? 'cancel' : matchNietAfgesloten(m) ? 'open' : m.status === 'planned' ? 'plan' : 'done'));
-  tornooien.forEach(t => voegToe(t.date, 'trn'));
+  tornooien.forEach(t => voegToe(t.date, tournamentClosed(t) ? 'done' : 'plan'));
 
   // Maandag als eerste kolom (getDay() geeft zondag = 0).
   const eerste = new Date(jaar, maand - 1, 1);
@@ -8596,7 +8596,7 @@ function renderKalender(matches, tornooien = []) {
     // Enkel écht afgesloten, niet "de datum is voorbij": een tornooi dat nog niet afgesloten is
     // hoort ook niet zo te heten (zie tournamentClosed).
     const af = tournamentClosed(t);
-    return `<div class="match-item trn-border" onclick="goTournament('${t.id}')">
+    return `<div class="match-item ${af ? '' : 'plan-border'}" onclick="goTournament('${t.id}')">
       <div class="mi-info"><div class="mi-opp">${esc(t.name || 'Tornooi')}</div>
       <div class="mi-date">${t.date ? fmtDate(new Date(t.date + 'T00:00:00').getTime()) : ''}${t.location ? ' · ' + esc(t.location) : ''}${af ? ' · afgesloten' : ''}</div>
       <span class="badge badge-trn">${icI(IC.medal)} Tornooi</span>${af ? `<span class="badge badge-done" style="margin-left:5px">${icI(IC.done)} Afgesloten</span>` : ''}</div></div>`;
@@ -8618,7 +8618,6 @@ function renderKalender(matches, tornooien = []) {
            je nooit ziet. Zelfde regel als bij de tornooistip hiernaast. */ ''}
       ${matches.some(matchNietAfgesloten) ? '<span><i class="cal-dot open"></i> niet afgesloten</span>' : ''}
     ${matches.some(matchCancelled) ? '<span><i class="cal-dot cancel"></i> geannuleerd</span>' : ''}
-      ${tornooien.length ? '<span><i class="cal-dot trn"></i> tornooi</span>' : ''}
     </div>
     <div class="sec">${esc(kop)}</div>
     ${lijst}`;
