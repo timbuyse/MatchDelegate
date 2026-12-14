@@ -5595,7 +5595,7 @@ function speeldagVolledigHtml() {
   // (matchNietAfgesloten in core.js). "Niet gespeeld" klonk als een uitspraak over de wedstrijd zelf
   // — misschien is ze wél gespeeld en is ze enkel niet ingegeven, en dát is net wat er moet gebeuren.
   // Wat er op een voorbije dag nog bij `komt` staat, is geannuleerd: die hebben hun eigen kop.
-  const kopKomt = !_speeldagDag ? 'Nog te spelen' : voorbij ? 'Niet doorgegaan' : 'Op het programma';
+  const kopKomt = !_speeldagDag ? 'Nog te spelen' : voorbij ? 'Niet doorgegaan' : 'Wedstrijden';
   // OOK 'NU BEZIG' KLOPT NIET OP EEN OUDE DAG (Tim, 16-10-2026: "ja maak daar niet afgesloten van").
   // Staat een wedstrijd van vorige week nog als lopend, dan is ze niet bezig maar blijven staan. Het
   // rode bolletje gaat dan mee weg — dat betekent in deze app "er wordt nu gevoetbald". Het kaartje
@@ -5616,10 +5616,10 @@ function speeldagVolledigHtml() {
     ? [[kopBezig, g.bezig.concat(g.nietAf)], [kopGespeeld, g.gespeeld], [kopKomt, g.komt]]
     : [[kopBezig, g.bezig], [kopGespeeld, g.gespeeld], [kopKomt, g.komt], ['Niet afgesloten', g.nietAf]];
   const gevuld = hoopjes.filter(([, rijen]) => rijen.length);
-  // De tornooien van die dag staan bovenaan: een tornooi is een dag op zich, geen uur in de rij (v3.0.103).
+  // De tornooien van die dag staan ONDER de wedstrijden (Tim, 14-12-2026): een tornooi is een dag op zich, geen uur in de rij (v3.0.103).
   const trnHtml = g.tornooien.length
-    ? `<div class="sec" style="margin-top:0">${icI(IC.medal)} ${g.tornooien.length === 1 ? 'Tornooi' : 'Tornooien'}</div><div class="sd-rooster sd-ruim">${g.tornooien.map(speeldagTornooiHtml).join('')}</div>` : '';
-  return mislukteRegel + trnHtml + gevuld.map(([kop, rijen], i) => deel(kop, rijen, i === 0 && !trnHtml)).join('');
+    ? `<div class="sec"${gevuld.length ? "" : " style=\"margin-top:0\""}>${icI(IC.medal)} ${g.tornooien.length === 1 ? 'Tornooi' : 'Tornooien'}</div><div class="sd-rooster sd-ruim">${g.tornooien.map(speeldagTornooiHtml).join('')}</div>` : '';
+  return mislukteRegel + gevuld.map(([kop, rijen], i) => deel(kop, rijen, i === 0)).join('') + trnHtml;
 }
 function renderLiveSpeeldag() {
   setTimeout(speeldagZoNodig, 0);

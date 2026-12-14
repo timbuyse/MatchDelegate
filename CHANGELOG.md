@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.110 — Vandaag in mijn club: Wedstrijden boven Tornooien
+
+- Op een dag in de toekomst heet de kop "Wedstrijden" (was "Op het programma"), en de tornooien staan nu onder de wedstrijden in plaats van erboven.
+
 ## v3.0.109 — Nieuwskaartjes op het homescherm
 
 - Mededelingen staan nu als kaartje bovenaan het ploegenscherm, met een kruisje: wie erop tikt, ziet het kaartje op dat toestel niet meer terug. Enkel voor beheerders.
