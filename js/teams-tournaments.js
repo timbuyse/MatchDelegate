@@ -1316,6 +1316,17 @@ function renderTournament() {
   <div class="content" id="trn-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
 }
 
+// De geselecteerden van een tornooi als groepen [label, lijst]: bij twee ploegen per ploeg en daarna wie
+// aan geen ploeg toegekend is, anders één groep "Geselecteerd:". Eén bron voor pagina, verslag en PDF.
+function trnSelectieGroepen(t, mee) {
+  const subs = (t && t.subteams) || [];
+  if (subs.length !== 2) return [['Geselecteerd:', mee]];
+  const team = teamById(t.teamId), basis = team ? team.name : (t.teamName || '');
+  const g = subs.map(lab => { const l = mee.filter(s => s.ploeg === lab); return [`${basis} ${lab} (${l.length}):`.replace(/^ /, ''), l]; });
+  const los = mee.filter(s => !subs.includes(s.ploeg));
+  if (los.length) g.push(['Niet toegekend aan een ploeg:', los]);
+  return g;
+}
 async function loadTournamentDetail() {
   const t = currentTournament;
   if (!t) return;
@@ -1684,7 +1695,7 @@ async function loadTournamentReport() {
       // Deze voetnoot stond enkel in de PDF, terwijl de vraag "waarom staat onze score eerst?" juist
       // op het scherm opkomt. Een tornooi is neutraal terrein, dus er is geen thuisploeg.
       + `<p style="font-size:11px;color:var(--txt2);margin-top:8px">Bij een tornooi staat de eigen ploeg altijd eerst — er is geen thuis- of uitploeg.</p>`)}
-    ${sec(`Dagselectie (${r.squadMee.length})`, `<p style="font-size:14px;line-height:1.6"><span style="color:var(--txt2)">Geselecteerd:</span> ${nameList(r.squadMee)}</p>`
+    ${sec(`Dagselectie (${r.squadMee.length})`, trnSelectieGroepen(t, r.squadMee).map(([lbl, l], i) => `<p style="font-size:14px;line-height:1.6${i ? ";margin-top:6px" : ""}"><b>${esc(lbl)}</b> ${l.length ? nameList(l) : "nog niemand"}</p>`).join("")
       + (mag('selected')
         ? (r.notPresent.length ? `<p style="font-size:14px;line-height:1.6;margin-top:6px"><span style="color:var(--txt2)">Geselecteerd maar niet aanwezig:</span> ${esc(r.notPresent.map(p => p.name).join(', '))}</p>` : '')
           + (r.squadNotSelected.length ? `<p style="font-size:14px;line-height:1.6;margin-top:6px"><span style="color:var(--txt2)">Niet geselecteerd:</span> ${nameList(r.squadNotSelected)}</p>` : '')
@@ -1852,7 +1863,7 @@ async function exportTournamentPDF() {
   // Zelfde zichtbaarheidsregels als het verslag op het scherm: een kijker kan deze PDF downloaden,
   // dus wat daar verborgen is, hoort hier ook niet in. Wie meegaat mag wel altijd vermeld worden.
   const pdfMag = statSectionVisible;
-  const selGroups = [['Geselecteerd:', r.squadMee, true],
+  const selGroups = [...trnSelectieGroepen(t, r.squadMee).map(([lbl, l]) => [lbl, l, true]),
     ...(pdfMag('selected') ? [
       ['Geselecteerd maar niet aanwezig:', r.notPresent, false],
       ['Niet geselecteerd:', r.squadNotSelected, false],

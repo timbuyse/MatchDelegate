@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.112 — Selectie op de wedstrijdkaart en per ploeg in het tornooiverslag
+
+- Een geplande wedstrijd met selectie toont op de kaart "Selectie · N", en "Opstelling · N" zodra ook de opstelling er is (gewone en tornooiwedstrijden).
+- Het tornooiverslag en de PDF delen de dagselectie bij twee ploegen in per ploeg, met daarna wie aan geen ploeg is toegekend.
+
 ## v3.0.111 — Tornooi met twee ploegen: selectie per ploeg
 
 - Op de tornooipagina staat de selectie bij twee ploegen per ploeg (met aantal), daarna wie aan geen enkele ploeg is toegekend, en dan de niet-beschikbaren.

@@ -8105,6 +8105,11 @@ function matchItemHtml(m, opties) {
   // De vorm blijft in TWEE chips ("8v8" en "4 × 15'"): samenvoegen was geprobeerd en op 29-11-2026 op Tims verzoek
   // teruggedraaid.
   const vormChip = `<span class="badge badge-type">${m.matchType||''}</span>${m.numQuarters&&m.quarterDuration?`<span class="badge badge-type">${m.numQuarters} × ${m.quarterDuration}'</span>`:''}`;
+  // DE SELECTIE STAAT OP HET KAARTJE (Tim, 15-12-2026): een geplande wedstrijd waarvoor de selectie al is
+  // ingegeven, maar nog geen opstelling, zag er hetzelfde uit als eentje zonder. Nu staat er "Selectie · 12",
+  // en "Opstelling" zodra die er ook is. Enkel bij een geplande, niet-geannuleerde wedstrijd.
+  const selChip = (st === 'planned' && !af && heeftSelectie(m))
+    ? `<span class="badge badge-type">${icI(IC.players)} ${heeftOpstelling(m) ? 'Opstelling' : 'Selectie'} · ${m.players.filter(p => !p.absent).length}</span>` : '';
   const statusWeg = !!(opties && opties.zonderStatus === true) && !af && !nietAf && (st === 'planned' || st === 'done');
   return `<div class="match-item ${border}" data-s="${esc(sdata)}" ${klik(target)} style="${cursor}">
     <div class="mi-info">
@@ -8113,7 +8118,7 @@ function matchItemHtml(m, opties) {
       ${/* De SOORT wedstrijd hoort hier bij: op een kaartje zag je wel "Gepland" en "5v5", maar niet
            of het om competitie, beker of een oefenmatch ging — net wat bepaalt hoe zwaar ze weegt.
            Vrije tekst, dus we tonen wat er staat (ook een eigen soort via "Andere…"); leeg = niets. */ ''}
-      ${statusWeg ? '' : badge}${verborgenBadge}${forfaitVan(m) ? `<span class="badge badge-forfait">${icI(IC.warn)} Forfait: ${esc(forfaitNaam(m))}</span>` : ''}${(m.competition && !(opties && opties.zonderSoort === true)) ? `<span class="badge badge-kind">${esc(m.competition)}</span>` : ''}${vormChip}
+      ${statusWeg ? '' : badge}${verborgenBadge}${selChip}${forfaitVan(m) ? `<span class="badge badge-forfait">${icI(IC.warn)} Forfait: ${esc(forfaitNaam(m))}</span>` : ''}${(m.competition && !(opties && opties.zonderSoort === true)) ? `<span class="badge badge-kind">${esc(m.competition)}</span>` : ''}${vormChip}
     </div>${right}</div>`;
 }
 // HOME = dashboard: tegels + komende wedstrijd (filterbaar per ploeg) + recent.
