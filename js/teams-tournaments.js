@@ -1327,6 +1327,21 @@ function trnSelectieGroepen(t, mee) {
   if (los.length) g.push(['Niet toegekend aan een ploeg:', los]);
   return g;
 }
+// De resultaten van een tornooi als groepen: bij twee ploegen één groep per ploeg (met eigen W/G/V en
+// doelpunten), anders één groep zonder label. `items` zijn { m, res, … }; eenzelfde bron voor de
+// tornooipagina, het verslag en de PDF.
+function trnResultaatGroepen(t, items) {
+  const subs = (t && t.subteams) || [];
+  const tel = (lab, l) => ({ lab, items: l,
+    w: l.filter(x => x.res === 'W').length, g: l.filter(x => x.res === 'G').length, v: l.filter(x => x.res === 'V').length,
+    gf: l.reduce((s, x) => s + (x.m.scoreUs || 0), 0), ga: l.reduce((s, x) => s + (x.m.scoreThem || 0), 0) });
+  if (subs.length !== 2) return [tel('', items)];
+  const team = teamById(t.teamId), basis = team ? team.name : (t.teamName || '');
+  const g = subs.map(s => tel((basis + ' ' + s).trim(), items.filter(x => x.m.subteam === s))).filter(x => x.items.length);
+  const rest = items.filter(x => !subs.includes(x.m.subteam));
+  if (rest.length) g.push(tel(g.length ? 'Overige wedstrijden' : '', rest));
+  return g.length ? g : [tel('', items)];
+}
 let _trnPloegFilter = { id: '', ploeg: '' };
 function trnZetPloegFilter(p) { _trnPloegFilter.ploeg = p; loadTournamentDetail(); }
 async function loadTournamentDetail() {
@@ -1390,7 +1405,17 @@ async function loadTournamentDetail() {
     + namesP('Geselecteerd maar niet aanwezig:', meeNietAanwezig)
     + namesP('Niet beschikbaar:', sg.absent);
   const cleanSheets = done.filter(m => m.scoreThem === 0).length;
-  const statsHtml = done.length ? `<div class="card" style="margin-bottom:12px">
+  // BIJ TWEE PLOEGEN PER PLOEG (Tim, 15-12-2026): één W/G/V over beide ploegen heen zegt niets over hoe elk het deed.
+  const resGroepen = trnResultaatGroepen(t, done.map(m => ({ m, res: matchResultaat(m) })));
+  const statsHtml = (done.length && resGroepen.length > 1) ? `<div class="card" style="margin-bottom:12px">
+    ${resGroepen.map((g, i) => `<div${i ? ' style="margin-top:12px"' : ''}><div style="font-weight:800;font-size:14px;margin-bottom:4px">${esc(g.lab)}</div>
+      <div class="stat-big">
+        <div class="stat-box"><div class="v" style="color:var(--grn)">${g.w}</div><div class="l">Gewonnen</div></div>
+        <div class="stat-box"><div class="v">${g.g}</div><div class="l">Gelijk</div></div>
+        <div class="stat-box"><div class="v" style="color:var(--rd)">${g.v}</div><div class="l">Verloren</div></div>
+        <div class="stat-box"><div class="v">${g.gf}–${g.ga}</div><div class="l">Doelpunten</div></div>
+      </div></div>`).join('')}
+  </div>` : done.length ? `<div class="card" style="margin-bottom:12px">
     <div class="stat-big">
       <div class="stat-box"><div class="v" style="color:var(--grn)">${w}</div><div class="l">Gewonnen</div></div>
       <div class="stat-box"><div class="v">${d}</div><div class="l">Gelijk</div></div>
@@ -1645,7 +1670,7 @@ async function loadTournamentReport() {
   // Resultaten: één rij per wedstrijd, met de doelpuntenmakers eronder. Tikken opent het verslag
   // van die wedstrijd.
   const resColor = res => res === 'W' ? 'var(--grn)' : res === 'V' ? 'var(--rd)' : 'var(--txt2)';
-  const resultRows = r.results.map(({ m, res, scorers }) => {
+  const resRij = ({ m, res, scorers }) => {
     const cnt = {};
     scorers.forEach(n => { cnt[n] = (cnt[n] || 0) + 1; });
     const scLine = Object.entries(cnt).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ');
@@ -1654,7 +1679,9 @@ async function loadTournamentReport() {
       <span style="flex:1">${esc(m.opponent || '')}<small style="display:block;color:var(--txt2)">${scLine ? icI(IC.ball) + ' ' + esc(scLine) : '—'}</small></span>
       <span style="font-weight:800;min-width:52px;text-align:right;color:${resColor(res)}">${scoreTxt(m)}</span>
     </div>`;
-  }).join('');
+  };
+  // Bij twee ploegen de uitslagen per ploeg, elk met zijn eigen W/G/V en doelpunten (Tim, 15-12-2026).
+  const resultRows = trnResultaatGroepen(t, r.results).map(g => (g.lab ? `<div style="font-weight:800;font-size:14px;margin:10px 0 2px">${esc(g.lab)} <span style="font-weight:600;color:var(--txt2)">· ${g.w}W ${g.g}G ${g.v}V · ${g.gf}–${g.ga}</span></div>` : '') + g.items.map(resRij).join('')).join('');
   // Speeltijd: squad = het aantal wedstrijden waarin de speler in de selectie stond (bank inbegrepen),
   // dus 0 minuten na 4x op de bank is zichtbaar. Dat is net het punt van een tornooiverslag.
   const played = r.players.filter(p => p.squad > 0);
@@ -1859,9 +1886,11 @@ async function exportTournamentPDF() {
   doc.setTextColor(23, 23, 23);
 
   // ---- Uitslagen ----
-  tableBlock(`Uitslagen (${r.done.length})`, {
+  // Bij twee ploegen een tabel per ploeg, met zijn eigen W/G/V in de kop (Tim, 15-12-2026).
+  const pdfResGroepen = trnResultaatGroepen(t, r.results);
+  pdfResGroepen.forEach((grp, gi) => tableBlock(grp.lab ? `${grp.lab} — ${grp.w}W ${grp.g}G ${grp.v}V · ${grp.gf}–${grp.ga}` : `Uitslagen (${r.done.length})`, {
     head: [['Uur', 'Tegenstander', 'Uitslag', 'W/G/V', 'Doelpuntenmakers']],
-    body: r.results.map(({ m, res, scorers }) => {
+    body: grp.items.map(({ m, res, scorers }) => {
       const cnt = {};
       scorers.forEach(n => { cnt[n] = (cnt[n] || 0) + 1; });
       return [m.time || '', m.opponent || '', scoreTxt(m), res, Object.entries(cnt).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ') || '-'];
@@ -1869,7 +1898,7 @@ async function exportTournamentPDF() {
     styles: { fontSize: 10, cellPadding: 5, valign: 'top' }, headStyles: HEAD_STYLE,
     // Kolom 3 breed genoeg voor de kop "W/G/V" op één regel (die wikkelde bij 38 pt).
     columnStyles: { 0: { cellWidth: 42 }, 2: { cellWidth: 50, halign: 'center' }, 3: { cellWidth: 50, halign: 'center', fontStyle: 'bold' } },
-  }, 24, 'Bij een tornooi staat de eigen ploeg altijd eerst.');
+  }, 24, gi === pdfResGroepen.length - 1 ? 'Bij een tornooi staat de eigen ploeg altijd eerst.' : undefined));
 
   // ---- Dagselectie ----
   // Zelfde zichtbaarheidsregels als het verslag op het scherm: een kijker kan deze PDF downloaden,
