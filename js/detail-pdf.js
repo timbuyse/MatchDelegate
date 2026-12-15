@@ -1621,7 +1621,10 @@ function selectionCardHtml(m) {
   // kaart misleidend (de kaart valt dan trouwens al weg via de blocks.length-check hierboven).
   const toontNotPresent = blocks.some(b => b[1] === groups.notPresent);
   const title = (m.tournamentId && toontNotPresent) ? `Niet aanwezig (${groups.notPresent.length})` : `Selectie (${groups.selected.length})`;
-  return vsec('selectie', title, `<div class="card">
+  // POTLOODJE VOOR DE BEHEERDER (Tim, 15-12-2026): bij een geplande wedstrijd (ook een tornooiwedstrijd) de selectie meteen aanpassen, zonder via het menu Bewerken.
+  const pen = (m.status === "planned" && canManage() && typeof startSelectieWizard === "function")
+    ? `<button class="evt-edit plan-pen" style="float:right;margin:0 0 4px 8px" onclick="startSelectieWizard()" title="Selectie aanpassen" aria-label="Selectie aanpassen">${icI(IC.edit)}</button>` : "";
+  return vsec("selectie", title, `<div class="card">${pen}
       ${blocks.map(([lbl, list]) => `<p style="font-size:14px;line-height:1.6;margin-bottom:6px">${lbl ? `<span style="color:var(--txt2)">${esc(lbl)}</span> ` : ''}${esc(list.map(nameWithNum).join(', '))}</p>`).join('')}
     </div>`);
 }
