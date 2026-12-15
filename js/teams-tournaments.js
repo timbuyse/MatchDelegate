@@ -1364,7 +1364,16 @@ async function loadTournamentDetail() {
   const noShowNamen = [...new Set(done.flatMap(m => (m.players || []).filter(p => p.absent).map(p => (p.name || '').trim())))]
     .filter(Boolean).sort((a, b) => _lastName(a).localeCompare(_lastName(b), 'nl'));
   const meeNietAanwezig = sg.mee.filter(s => noShowNamen.includes((s.name || '').trim()));
-  const squadBlock = namesP('Geselecteerd:', sg.mee)
+  // BIJ TWEE PLOEGEN PER PLOEG (Tim, 15-12-2026): één lange lijst "Geselecteerd" zegt niet wie in welke
+  // ploeg zit. Dan een lijst per ploeg, en daarna wie aan geen enkele ploeg toegekend is (die kan in
+  // beide ploegen opgesteld worden, zie trnSpelerInPloeg).
+  const trnPloegen = (t.subteams || []).length === 2 ? t.subteams : null;
+  const ploegNaamVoor = lab => ((team ? team.name : (t.teamName || '')) + ' ' + lab).trim();
+  const geselecteerdBlok = trnPloegen
+    ? trnPloegen.map(lab => { const l = sg.mee.filter(s => s.ploeg === lab); return `<p style="font-size:14px;line-height:1.6;margin-top:6px"><b>${esc(ploegNaamVoor(lab))} (${l.length})</b><br>${l.length ? esc(l.map(nameWithNum).join(', ')) : '<span style="color:var(--txt2)">Nog niemand</span>'}</p>`; }).join('')
+      + (sg.mee.some(s => !trnPloegen.includes(s.ploeg)) ? namesP('Niet toegekend aan een ploeg:', sg.mee.filter(s => !trnPloegen.includes(s.ploeg))) : '')
+    : namesP('Geselecteerd:', sg.mee);
+  const squadBlock = geselecteerdBlok
     + namesP('Geselecteerd maar niet aanwezig:', meeNietAanwezig)
     + namesP('Niet geselecteerd:', sg.notSelected) + namesP('Niet beschikbaar:', sg.absent);
   const cleanSheets = done.filter(m => m.scoreThem === 0).length;
@@ -1459,7 +1468,7 @@ function tournamentSelectionGroups(t) {
   // nummers, die je daar leeg kan laten of wissen.
   const num = p => p.number || '';
   const mee = all.filter(s => s.sel !== 'absent')
-    .map(s => ({ name: s.name || '', number: num(s), guest: !!s.guest, fromName: s.fromName || '' })).sort(byLast);
+    .map(s => ({ name: s.name || '', number: num(s), guest: !!s.guest, fromName: s.fromName || '', ploeg: s.ploeg || '' })).sort(byLast);
   // Een reden hoort enkel bij een NB'er: staat er door oudere of half bewerkte data toch een reden
   // bij iemand die meegaat, dan negeren we die (anders leest de selectie als "(speelt elders)").
   const absent = all.filter(s => s.sel === 'absent')

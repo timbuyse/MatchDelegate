@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.111 — Tornooi met twee ploegen: selectie per ploeg
+
+- Op de tornooipagina staat de selectie bij twee ploegen per ploeg (met aantal), daarna wie aan geen enkele ploeg is toegekend, en dan de niet-beschikbaren.
+
 ## v3.0.110 — Vandaag in mijn club: Wedstrijden boven Tornooien
 
 - Op een dag in de toekomst heet de kop "Wedstrijden" (was "Op het programma"), en de tornooien staan nu onder de wedstrijden in plaats van erboven.
