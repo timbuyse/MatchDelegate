@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.114 — Geplande tornooiwedstrijd toont zijn selectie
+
+- Op het scherm van een geplande tornooiwedstrijd staat de selectie zodra ze is ingegeven, ook als de opstelling nog niet gemaakt is. Een gespeelde tornooiwedstrijd blijft enkel de afwijkingen tonen.
+
 ## v3.0.113 — Tornooi: Ploegen & selectie samen, filter op ploeg
 
 - Bij een tornooi met twee ploegen staan "Ploegen" en "Selectie" samen in één regel, standaard uitgeklapt; "Niet geselecteerd" is van de tornooipagina weg.

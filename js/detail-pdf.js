@@ -1596,6 +1596,9 @@ function selectionBlocks(m, voorPdf) {
   // statistiekenpagina. Geldt hier in één keer voor het scherm (selectionCardHtml) én de PDF.
   const nevengroepen = statSectionVisible('selected');
   if (m.tournamentId) {
+    // MAAR VOOR EEN GEPLANDE TORNOOIWEDSTRIJD WEL (Tim, 15-12-2026): zolang ze niet gespeeld is, wil je op het
+    // scherm van die wedstrijd zien wie er meegaat — ook als de opstelling nog niet gemaakt is.
+    if (m.status === 'planned' && g.selected.length) blocks.push(['Geselecteerd:', g.selected, true]);
     // Zonder label: de sectiekop is hier al "Niet aanwezig (n)".
     if (nevengroepen && g.notPresent.length) blocks.push(['', g.notPresent, true]);
     if (nevengroepen && g.notSelected.length) blocks.push(['Niet voor deze wedstrijd geselecteerd:', g.notSelected]);
