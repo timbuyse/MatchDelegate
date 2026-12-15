@@ -1255,7 +1255,18 @@ function trnPlanRijen(matches) {
     .map(r => Object.assign(r, { totaalMin: r.gespeeldMin + r.geplandMin, perWed: r.perWed.sort((a, b) => a.nr - b.nr) }))
     .sort((a, b) => b.totaalMin - a.totaalMin || b.basis - a.basis || a.naam.localeCompare(b.naam, 'nl'));
 }
-function trnPlanHtml(matches) {
+// De wedstrijden van een tornooi als groepen per ploeg (bij twee ploegen), anders één groep zonder label.
+// De nummering van een wedstrijd ("1", "2", …) loopt binnen zo'n groep, niet over de hele dag.
+function trnPlanGroepen(t, matches) {
+  const subs = (t && t.subteams) || [];
+  if (subs.length !== 2) return [{ lab: '', matches: matches || [] }];
+  const team = teamById(t.teamId), basis = team ? team.name : (t.teamName || '');
+  const g = subs.map(s => ({ lab: (basis + ' ' + s).trim(), matches: (matches || []).filter(m => m.subteam === s) })).filter(x => x.matches.length);
+  const rest = (matches || []).filter(m => !subs.includes(m.subteam));
+  if (rest.length) g.push({ lab: g.length ? 'Overige wedstrijden' : '', matches: rest });
+  return g.length ? g : [{ lab: '', matches: matches || [] }];
+}
+function trnPlanEnkel(matches, lab) {
   const rijen = trnPlanRijen(matches);
   if (!rijen.length) return '';
   const nGespeeld = (matches || []).filter(m => m.status === 'done').length;
@@ -1289,10 +1300,16 @@ function trnPlanHtml(matches) {
     ? `Over de <b>${nWed}</b> ${nWed === 1 ? 'wedstrijd' : 'wedstrijden'} die je al ingaf${nGespeeld ? `, waarvan <b>${nGespeeld}</b> gespeeld` : ''}. De geplande minuten zijn een plan, niet de wedstrijd: geplande wissels gaan nooit vanzelf af.`
     : `Over de <b>${nWed}</b> gespeelde ${nWed === 1 ? 'wedstrijd' : 'wedstrijden'} van dit tornooi.`;
   return `<details class="card" style="margin-bottom:12px">
-    <summary style="cursor:pointer;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2)">Speeltijd over het tornooi</summary>
+    <summary style="cursor:pointer;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2)">Speeltijd over het tornooi${lab ? ' — ' + esc(lab) : ''}</summary>
     <p style="font-size:12px;color:var(--txt2);margin:8px 0 6px">${uitleg}</p>
     ${rijen.map(rij).join('')}
   </details>`;
+}
+// Bij twee ploegen een blok per ploeg, met nummering per ploeg (Tim, 15-12-2026).
+function trnPlanHtml(matches, t) {
+  const groepen = trnPlanGroepen(t, matches);
+  if (groepen.length < 2) return trnPlanEnkel(matches);
+  return groepen.map(g => trnPlanEnkel(g.matches, g.lab)).join('');
 }
 
 // Zonder tornooi in het geheugen (bv. na een refresh op deze pagina) stond hier een kale regel
@@ -1334,7 +1351,9 @@ function trnResultaatGroepen(t, items) {
   const subs = (t && t.subteams) || [];
   const tel = (lab, l) => ({ lab, items: l,
     w: l.filter(x => x.res === 'W').length, g: l.filter(x => x.res === 'G').length, v: l.filter(x => x.res === 'V').length,
-    gf: l.reduce((s, x) => s + (x.m.scoreUs || 0), 0), ga: l.reduce((s, x) => s + (x.m.scoreThem || 0), 0) });
+    gf: l.reduce((s, x) => s + (x.m.scoreUs || 0), 0), ga: l.reduce((s, x) => s + (x.m.scoreThem || 0), 0),
+    schoon: l.filter(x => x.m.scoreThem === 0).length,
+    punten: (() => { const p = tournamentPoints(t), nil = l.filter(x => x.res === 'G' && x.m.scoreUs === 0 && x.m.scoreThem === 0).length; const gl = l.filter(x => x.res === 'G').length; return l.filter(x => x.res === 'W').length * p.win + (gl - nil) * p.draw + nil * p.drawNil + l.filter(x => x.res === 'V').length * p.loss; })() });
   if (subs.length !== 2) return [tel('', items)];
   const team = teamById(t.teamId), basis = team ? team.name : (t.teamName || '');
   const g = subs.map(s => tel((basis + ' ' + s).trim(), items.filter(x => x.m.subteam === s))).filter(x => x.items.length);
@@ -1493,7 +1512,7 @@ async function loadTournamentDetail() {
     ${/* Volgt dezelfde publiek/privé-keuze als de sectie Speelminuten in het wedstrijdverslag: een
          tabel met de speeltijd van elke speler over de hele dag is precies waar die schakelaar over
          gaat. Zie statSectionVisible in stats-settings.js. */ ''}
-    ${(typeof statSectionVisible !== 'function' || statSectionVisible('minutes')) ? trnPlanHtml(matches) : ''}
+    ${(typeof statSectionVisible !== 'function' || statSectionVisible('minutes')) ? trnPlanHtml(matches, t) : ""}
     ${planPdfBtn}
     ${newMatchBtn}
     ${matchList}
@@ -1703,8 +1722,26 @@ async function loadTournamentReport() {
   const mag = statSectionVisible;
   let verborgen = 0;
   const secIf = (k, title, body) => { if (!mag(k)) { verborgen++; return ''; } return sec(title, body); };
+  // Bij twee ploegen een blok per ploeg in plaats van één som over beide heen (Tim, 15-12-2026): die telde een
+  // onderlinge wedstrijd als winst én verlies en de punten van twee ploegen bij elkaar.
+  const topGroepen = trnResultaatGroepen(t, r.results);
+  const topHtml = topGroepen.length > 1
+    ? `<div class="card">${topGroepen.map((g, i) => `<div${i ? ' style="margin-top:14px"' : ''}>
+        <div style="font-weight:800;font-size:15px;margin-bottom:6px">${esc(g.lab)}</div>
+        <div class="stat-big" style="margin-bottom:10px">
+          <div class="stat-box"><div class="v">${g.items.length}</div><div class="l">Gespeeld</div></div>
+          <div class="stat-box"><div class="v" style="color:var(--grn)">${g.w}</div><div class="l">Winst</div></div>
+          <div class="stat-box"><div class="v">${g.g}</div><div class="l">Gelijk</div></div>
+          <div class="stat-box"><div class="v" style="color:var(--rd)">${g.v}</div><div class="l">Verlies</div></div>
+        </div>
+        <div class="stat-big">
+          <div class="stat-box"><div class="v">${g.gf}–${g.ga}</div><div class="l">Doelpunten</div></div>
+          ${r.usesPoints ? `<div class="stat-box"><div class="v">${g.punten}</div><div class="l">Punten</div></div>` : (g.schoon ? `<div class="stat-box"><div class="v">${g.schoon}</div><div class="l">Nul gehouden</div></div>` : '')}
+        </div></div>`).join('')}
+      ${r.usesPoints ? `<p style="font-size:11px;color:var(--txt2);text-align:center;margin-top:8px">Punten volgens ${r.pointsLabel} (${r.pointsLegend}) — geen officiële eindstand van het tornooi.</p>` : ''}
+    </div>` : '';
   el.innerHTML = `
-    <div class="card">
+    ${topHtml || `<div class="card">
       <div class="stat-big" style="margin-bottom:10px">
         <div class="stat-box"><div class="v">${r.done.length}</div><div class="l">Gespeeld</div></div>
         <div class="stat-box"><div class="v" style="color:var(--grn)">${r.w}</div><div class="l">Winst</div></div>
@@ -1721,7 +1758,7 @@ async function loadTournamentReport() {
           : r.cleanSheets ? `<div class="stat-box"><div class="v">${r.cleanSheets}</div><div class="l">Nul gehouden</div></div>` : ''}
       </div>
       ${r.usesPoints ? `<p style="font-size:11px;color:var(--txt2);text-align:center;margin-top:8px">Punten volgens ${r.pointsLabel} (${r.pointsLegend}) over je eigen wedstrijden — geen officiële eindstand van het tornooi.${r.cleanSheets ? ` De ploeg hield ${r.cleanSheets}× de nul.` : ''}</p>` : ''}
-    </div>
+    </div>`}
     ${/* GEEN PDF VOOR EEN KIJKER (Tim, 01-09-2026: "enkel in de app kijken") — zelfde grens als op het
          wedstrijdverslag. "Delen" blijft: dat is een tekstbericht met de uitslagen, geen document. */ ''}
     <div style="display:grid;grid-template-columns:${canLive() ? '1fr 1fr' : '1fr'};gap:8px;margin-bottom:12px">
@@ -1752,10 +1789,11 @@ async function loadTournamentReport() {
       // die tabel); anders op totale speeltijd, zoals de speeltijdtabel deed.
       // Iedereen die in de selectie zat, ook wie enkel wedstrijden zonder geregistreerde tijd had
       // ("Snel resultaat"): die heeft geen gemiddelde per selectie, maar hoort wel in de lijst.
-      const lijst = played.slice().sort(toonFair
+      const bouw = (spelers, titel) => {
+      const lijst = spelers.slice().sort(toonFair
         ? (a, b) => (a.fTimed ? a.fMs / a.fTimed : Infinity) - (b.fTimed ? b.fMs / b.fTimed : Infinity)
         : (a, b) => b.ms - a.ms);
-      if (!lijst.length) return sec(`${icI(IC.timer)} Speeltijd over de dag`, '<p style="color:var(--txt2);font-size:14px">—</p>');
+      if (!lijst.length) return sec(`${icI(IC.timer)} ${titel}`, '<p style="color:var(--txt2);font-size:14px">—</p>');
       const uitleg = `<p style="font-size:12px;color:var(--txt2);margin-bottom:8px">${toonFair
         ? 'Twee gemiddelden per speler: <b>per gespeelde match</b> (hoe lang hij speelde als hij speelde) en <b>per selectie</b> (bank inbegrepen) — dat laatste toont of iedereen ongeveer gelijk aan spelen kwam. '
         : ''}Een wedstrijd waarvoor de speler als "niet aanwezig" stond telt niet mee, en een wedstrijd waarvan je enkel de uitslag ingaf ook niet: daar is geen speeltijd bijgehouden.</p>`;
@@ -1767,7 +1805,12 @@ async function loadTournamentReport() {
         const rechts = toonMin ? `${mn(p.ms)}'` : (p.fTimed ? `${mn(p.fMs / p.fTimed)}'` : '–');
         return row(esc(p.name) + `<small style="color:var(--txt2);display:block">${bits.join(' · ')}</small>`, '', rechts);
       }).join('');
-      return sec(`${icI(IC.timer)} Speeltijd over de dag`, uitleg + rijen);
+      return sec(`${icI(IC.timer)} ${titel}`, uitleg + rijen);
+      };
+      // Bij twee ploegen een blok per ploeg, berekend op de wedstrijden van die ploeg alleen (Tim, 15-12-2026).
+      const spGroepen = trnPlanGroepen(t, matches);
+      if (spGroepen.length > 1) return spGroepen.map(g => bouw(tournamentReportData(t, g.matches).players.filter(p => p.squad > 0), `Speeltijd over de dag — ${esc(g.lab)}`)).join('');
+      return bouw(played, 'Speeltijd over de dag');
     })()}
     ${(scorers.length || assisters.length) ? sec(`${icI(IC.ball)} Doelpunten &amp; assists`,
       scorers.map(p => row(esc(p.name), '', p.goals + '×')).join('')
@@ -1791,13 +1834,25 @@ async function shareTournamentReport() {
   const lines = [`🏅 ${t.name}${t.date ? ' — ' + fmtDate(new Date(t.date + 'T00:00:00').getTime()) : ''}`];
   lines.push(`${team ? team.name : (t.teamName || '')}${t.location ? ' · ' + t.location : ''}`);
   lines.push('');
-  r.results.forEach(({ m, scorers }) => {
+  // Bij twee ploegen per ploeg: eigen uitslagen en eigen balans (de punten gaan enkel over de eigen wedstrijden van een enkele ploeg).
+  const shGroepen = trnResultaatGroepen(t, r.results);
+  const shRij = ({ m, scorers }) => {
     const cnt = {};
     scorers.forEach(n => { cnt[n] = (cnt[n] || 0) + 1; });
     const scLine = Object.entries(cnt).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ');
-    lines.push(`${m.time ? m.time + ' ' : ''}vs ${m.opponent || ''}: ${scoreTxt(m)}${scLine ? ' — ⚽ ' + scLine : ''}`);
-  });
-  lines.push('', `${r.w}W · ${r.d}G · ${r.l}V — doelpunten ${r.gf}-${r.ga}${r.usesPoints ? ` — ${r.points} punten (${r.pointsLabel})` : ''}`);
+    return `${m.time ? m.time + ' ' : ''}vs ${m.opponent || ''}: ${scoreTxt(m)}${scLine ? ' — ⚽ ' + scLine : ''}`;
+  };
+  if (shGroepen.length > 1) {
+    shGroepen.forEach((g, i) => {
+      if (i) lines.push('');
+      lines.push(`${g.lab} — ${g.w}W · ${g.g}G · ${g.v}V · doelpunten ${g.gf}-${g.ga}`);
+      g.items.forEach(x => lines.push(shRij(x)));
+    });
+    lines.push('');
+  } else {
+    r.results.forEach(x => lines.push(shRij(x)));
+    lines.push('', `${r.w}W · ${r.d}G · ${r.l}V — doelpunten ${r.gf}-${r.ga}${r.usesPoints ? ` — ${r.points} punten (${r.pointsLabel})` : ''}`);
+  }
   // Het scherm en de PDF waarschuwen hier expliciet voor; zonder deze regel las "1W · 1G · 1V" in
   // de ploeggroep als het volledige tornooi terwijl er nog wedstrijden op de planning stonden.
   if (r.planned) lines.push(`⏳ ${r.planned} van de ${r.done.length + r.planned} wedstrijden nog niet afgewerkt — deze cijfers gaan over de rest.`);
@@ -1862,6 +1917,18 @@ async function exportTournamentPDF() {
   L.y += 26;
 
   // ---- Dagresultaat ----
+  // Bij twee ploegen een regel per ploeg in plaats van één som (Tim, 15-12-2026).
+  const pdfTop = trnResultaatGroepen(t, r.results);
+  if (pdfTop.length > 1) {
+    pdfTop.forEach(g => {
+      doc.setFont(undefined, 'bold'); doc.setFontSize(15); doc.setTextColor(23, 23, 23);
+      doc.text(`${g.lab}: ${g.w}W · ${g.g}G · ${g.v}V`, PW / 2, L.y + 12, { align: 'center', maxWidth: CW });
+      L.y += 22;
+      doc.setFont(undefined, 'normal'); doc.setFontSize(10.5); doc.setTextColor(107, 114, 128);
+      doc.text([`${g.items.length} ${g.items.length === 1 ? 'wedstrijd' : 'wedstrijden'}`, `doelpunten ${g.gf}-${g.ga}`, r.usesPoints ? `${g.punten} punten volgens ${r.pointsLabel}` : '', g.schoon ? `${g.schoon}× de nul gehouden` : ''].filter(Boolean).join(' · '), PW / 2, L.y, { align: 'center', maxWidth: CW });
+      L.y += 18;
+    });
+  } else {
   doc.setFont(undefined, 'bold'); doc.setFontSize(20); doc.setTextColor(23, 23, 23);
   doc.text(`${r.w}W · ${r.d}G · ${r.l}V`, PW / 2, L.y + 16, { align: 'center' });
   L.y += 34;
@@ -1871,6 +1938,7 @@ async function exportTournamentPDF() {
     r.usesPoints ? `${r.points} punten volgens ${r.pointsLabel}` : '',
     r.cleanSheets ? `${r.cleanSheets}× de nul gehouden` : ''].filter(Boolean);
   doc.text(resBits.join(' · '), PW / 2, L.y, { align: 'center', maxWidth: CW });
+  }
   L.y += 16;
   if (r.planned) {
     doc.setFontSize(9.5);
@@ -1939,6 +2007,11 @@ async function exportTournamentPDF() {
   // blijven wel los werken — "Gem. per selectie" hoort bij fair-play, de rest bij de speelminuten —
   // dus de kolommen verschijnen naargelang wat een kijker mag zien.
   const toonMin = pdfMag('minutes'), toonFair = pdfMag('fairplay');
+  // Bij twee ploegen een tabel per ploeg, op de wedstrijden van die ploeg alleen (Tim, 15-12-2026).
+  const pdfSpGroepen = trnPlanGroepen(t, matches).length > 1
+    ? trnPlanGroepen(t, matches).map(g => ({ lab: g.lab, spelers: tournamentReportData(t, g.matches).players.filter(p => p.squad > 0) }))
+    : [{ lab: '', spelers: played }];
+  pdfSpGroepen.forEach(grp => { const played = grp.spelers;
   if (played.length && (toonMin || toonFair)) {
     // Minste speeltijd per selectie eerst zodra die kolom er staat (dat was het punt van de
     // fair-play-lijst); anders de langste totale speeltijd eerst. Wie enkel wedstrijden zonder
@@ -1953,7 +2026,7 @@ async function exportTournamentPDF() {
     let k = 3;
     if (toonMin) { head.push('Totaal speelminuten', 'Gem. per gespeelde match'); breedtes[k++] = { cellWidth: 100, halign: 'right' }; breedtes[k++] = { cellWidth: 129, halign: 'right' }; }
     if (toonFair) { head.push('Gem. per selectie'); breedtes[k++] = { cellWidth: 89, halign: 'right' }; }
-    tableBlock('Speeltijd over de dag', {
+    tableBlock(grp.lab ? `Speeltijd over de dag — ${grp.lab}` : 'Speeltijd over de dag', {
       head: [head],
       body: rijen.map(p => {
         const rij = [...numCell(p), p.name || '', `${p.mp} van ${p.squad}${p.notPresent ? ` · ${p.notPresent}× niet aanwezig` : ''}`];
@@ -1967,6 +2040,7 @@ async function exportTournamentPDF() {
       didParseCell: rechtsUitgelijndeKoppen,
     }, 24, `"Gespeeld" is in hoeveel van de wedstrijden waarvoor hij geselecteerd was, hij effectief speelde.${toonFair ? ' Het gemiddelde per selectie telt de bank mee en laat zo zien of iedereen ongeveer gelijk aan spelen kwam.' : ''} Een wedstrijd waarvoor hij zich afmeldde telt niet mee, en een wedstrijd waarvan enkel de uitslag ingegeven is ook niet: daar is geen speeltijd bijgehouden.`);
   }
+  });
 
   // ---- Doelpunten, assists, keepers, kaarten ----
   const tally = (arr, val) => arr.map(p => `${p.name}${val(p) > 1 ? ` (${val(p)})` : ''}`).join(', ');

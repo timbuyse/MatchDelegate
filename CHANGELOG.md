@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.117 — Tornooi met twee ploegen: alles per ploeg
+
+- De selectiekaart bij een wedstrijd toont geen spelers van de andere ploeg meer onder "Niet voor deze wedstrijd geselecteerd".
+- Het deelbericht, de samenvatting bovenaan het tornooiverslag en de PDF staan per ploeg (eigen balans en punten), in plaats van één som over beide ploegen.
+- "Speeltijd over het tornooi" en "Speeltijd over de dag" (pagina, verslag, verslag-PDF en tornooiplan-PDF) zijn per ploeg, met wedstrijden genummerd per ploeg.
+
 ## v3.0.116 — Tornooi met twee ploegen: resultaten per ploeg
 
 - De cijfers (gewonnen, gelijk, verloren, doelpunten) op de tornooipagina, de uitslagen in het tornooiverslag en de tabellen in de PDF staan bij twee ploegen per ploeg, elk met zijn eigen balans.

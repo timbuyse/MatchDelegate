@@ -1536,7 +1536,7 @@ function matchSelectionGroups(m) {
     // Squad-entries van vóór dit veld hebben geen addedAt en blijven dus gewoon meegerekend.
     const naDezeMatch = s => s.addedAt && m.createdAt && s.addedAt > m.createdAt;
     const notSelected = tournamentSquadMee(trn)
-      .filter(s => !known.has(s.srcId) && !known.has(s.name) && !naDezeMatch(s))
+      .filter(s => !known.has(s.srcId) && !known.has(s.name) && !naDezeMatch(s) && trnSpelerInPloeg(s, m.subteam))
       .map(s => ({ name: s.name || '', number: num(s), rosterId: s.srcId || null, guest: !!s.guest, fromName: s.fromName || '' })).sort(byLast);
     return { selected, notAvailable: [], notPresent, notSelected };
   }
@@ -2533,23 +2533,25 @@ async function exportTornooiplanPDF(id) {
   // ---- Per wedstrijd, en binnen een wedstrijd per deel ----
   // Een tornooiwedstrijd is meestal één blok; heeft ze er meer, dan komt het deelnummer erbij zodat
   // de kop nooit twee keer hetzelfde zegt.
-  matches.forEach((m, i) => {
+  const planGroepen = (typeof trnPlanGroepen === 'function') ? trnPlanGroepen(t, matches) : [{ lab: '', matches }];
+  planGroepen.forEach(grp => grp.matches.forEach((m, i) => {
     const nr = i + 1;
     const uitslag = (m.status === 'done' && !geenUitslag(m))
       ? ` · ${isAway(m) ? `${m.scoreThem}-${m.scoreUs}` : `${m.scoreUs}-${m.scoreThem}`}`
       : '';
-    const kopBasis = [`Wedstrijd ${nr}`, (m.time || '').trim(), (m.opponent || '').trim()].filter(Boolean).join(' · ') + uitslag;
+    const kopBasis = [grp.lab, `Wedstrijd ${nr}`, (m.time || '').trim(), (m.opponent || '').trim()].filter(Boolean).join(' · ') + uitslag;
     const delen = plannedPartsCount(m);
     for (let q = 1; q <= delen; q++) {
       pdfPlanDeelBlok(doc, L, m, q, delen > 1 ? `${kopBasis} — ${pSing(m)} ${q}` : kopBasis);
     }
-  });
+  }));
 
   // ---- Speeltijd over het tornooi ----
   // Dezelfde cijfers als het blok op de tornooifiche (trnPlanRijen), zodat het blad dat je meeneemt
   // niet iets anders zegt dan de app. Gespeeld en gepland blijven twee kolommen: een plan naast
   // gemeten tijd optellen zou het plan als gemeten tijd laten lezen.
-  if (typeof trnPlanRijen === 'function') {
+  if (typeof trnPlanRijen === 'function') planGroepen.forEach(grp => {
+    const matches = grp.matches;
     const rijen = trnPlanRijen(matches);
     if (rijen.length) {
       const nGespeeld = matches.filter(m => m.status === 'done').length;
@@ -2559,7 +2561,7 @@ async function exportTornooiplanPDF(id) {
       if (nTeGaan) kolommen.push('Gepland');
       if (nGespeeld && nTeGaan) kolommen.push('Samen');
       kolommen.push('Per wedstrijd');
-      L.tableBlock('Speeltijd over het tornooi', {
+      L.tableBlock(grp.lab ? `Speeltijd over het tornooi — ${grp.lab}` : 'Speeltijd over het tornooi', {
         head: [kolommen],
         body: rijen.map(r => {
           const rij = [r.naam, `${r.basis}/${r.mee}`];
@@ -2576,7 +2578,7 @@ async function exportTornooiplanPDF(id) {
       }, 24, `Per speler hoe vaak hij in de basis staat en hoeveel hij speelt over de ${matches.length === 1 ? 'wedstrijd' : matches.length + ' wedstrijden'} van dit tornooi.`
         + (nTeGaan ? ` De minuten met een sterretje zijn gepland, niet gespeeld: geplande wissels gaan nooit vanzelf af.` : ''));
     }
-  }
+  });
 
   L.footer(voetLogo);
   const naam = (t.name || 'tornooi').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
