@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.113 — Tornooi: Ploegen & selectie samen, filter op ploeg
+
+- Bij een tornooi met twee ploegen staan "Ploegen" en "Selectie" samen in één regel, standaard uitgeklapt; "Niet geselecteerd" is van de tornooipagina weg.
+- Boven de wedstrijden van zo'n tornooi staat een filter op ploeg (Alle / ploeg 1 / ploeg 2). De cijfers van het tornooi blijven die van de hele dag.
+
 ## v3.0.112 — Selectie op de wedstrijdkaart en per ploeg in het tornooiverslag
 
 - Een geplande wedstrijd met selectie toont op de kaart "Selectie · N", en "Opstelling · N" zodra ook de opstelling er is (gewone en tornooiwedstrijden).

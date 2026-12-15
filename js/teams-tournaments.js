@@ -1327,6 +1327,8 @@ function trnSelectieGroepen(t, mee) {
   if (los.length) g.push(['Niet toegekend aan een ploeg:', los]);
   return g;
 }
+let _trnPloegFilter = { id: '', ploeg: '' };
+function trnZetPloegFilter(p) { _trnPloegFilter.ploeg = p; loadTournamentDetail(); }
 async function loadTournamentDetail() {
   const t = currentTournament;
   if (!t) return;
@@ -1358,14 +1360,14 @@ async function loadTournamentDetail() {
     // Tournify-link voor iedereen, kijkers incluis. Opnieuw door trnTournifyNorm gehaald: ook een
     // waarde die uit de cloud komt mag nooit als iets anders dan http(s) in een href belanden.
     + (trnTournifyNorm(t.tournifyUrl) ? `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">Uitslagen &amp; stand</span><span style="font-weight:600"><a href="${esc(trnTournifyNorm(t.tournifyUrl))}" target="_blank" rel="noopener noreferrer" style="color:var(--grn)">Bekijk op Tournify ↗</a></span></div>` : '')
-    + ((t.subteams || []).length === 2 ? `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">Ploegen</span><span style="font-weight:600">${esc(t.subteams.map(s => (team ? team.name : (t.teamName || '')) + ' ' + s).join(' · '))}</span></div>` : '');
+    ;
   // Selectie van de tornooidag. NB en "niet geselecteerd" gelden voor de hele dag en zijn dus
   // identiek voor elke wedstrijd: ze staan hier (en in het tornooiverslag), niet in elk
   // wedstrijdverslag apart. Namen staan als doorlopende, links uitgelijnde tekst onder elkaar —
   // rechts uitlijnen in een stat-row werkte niet voor lijsten die over meerdere regels lopen.
   const squadAll = tournamentSquadList(t);
   const sg = tournamentSelectionGroups(t);
-  const squadRow = `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">Selectie</span><span style="font-weight:600">${sg.mee.length} spelers${t.matchType?' · '+t.matchType:''}</span></div>`;
+  const squadRow = `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">${(t.subteams || []).length === 2 ? 'Ploegen &amp; selectie' : 'Selectie'}</span><span style="font-weight:600">${sg.mee.length} spelers${t.matchType?' · '+t.matchType:''}</span></div>`;
   const namesP = (label, arr) => arr.length
     ? `<p style="font-size:14px;line-height:1.6;margin-top:6px">${label ? `<span style="color:var(--txt2)">${label}</span> ` : ''}${esc(arr.map(nameWithNum).join(', '))}</p>`
     : '';
@@ -1386,7 +1388,7 @@ async function loadTournamentDetail() {
     : namesP('Geselecteerd:', sg.mee);
   const squadBlock = geselecteerdBlok
     + namesP('Geselecteerd maar niet aanwezig:', meeNietAanwezig)
-    + namesP('Niet geselecteerd:', sg.notSelected) + namesP('Niet beschikbaar:', sg.absent);
+    + namesP('Niet beschikbaar:', sg.absent);
   const cleanSheets = done.filter(m => m.scoreThem === 0).length;
   const statsHtml = done.length ? `<div class="card" style="margin-bottom:12px">
     <div class="stat-big">
@@ -1440,15 +1442,25 @@ async function loadTournamentDetail() {
   // De knop "Kloon als nieuwe wedstrijd" onder elke wedstrijd is weg (Tim, 01-12-2026); cloneTournamentMatch blijft bestaan.
   const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true, zonderLocatie: true })}</div>`;
   const kop = (tekst, n) => `<div class="sec">${tekst} (${n})</div>`;
+  // FILTER OP PLOEG (Tim, 15-12-2026): bij een tornooi met twee ploegen staan hun wedstrijden door elkaar.
+  // Drie chips boven de lijst; enkel de lijst wordt gefilterd, de cijfers van het tornooi blijven die van de hele dag.
+  const trnPloegen2 = (t.subteams || []).length === 2 ? t.subteams : null;
+  if (_trnPloegFilter.id !== t.id || !trnPloegen2 || !trnPloegen2.includes(_trnPloegFilter.ploeg)) _trnPloegFilter = { id: t.id, ploeg: '' };
+  const pf = _trnPloegFilter.ploeg;
+  const lMatches = pf ? matches.filter(m => m.subteam === pf) : matches;
+  const lDone = lMatches.filter(m => m.status === 'done'), lTeGaan = lMatches.filter(m => m.status !== 'done');
+  const ploegChips = (trnPloegen2 && matches.length)
+    ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 2px">${[['', 'Alle']].concat(trnPloegen2.map(l => [l, ((team ? team.name : (t.teamName || '')) + ' ' + l).trim()])).map(([w, l]) => `<span class="start-chip${pf === w ? ' on' : ''}" onclick="trnZetPloegFilter('${jsq(w)}')">${esc(l)}</span>`).join('')}</div>` : '';
   const matchList = !matches.length
     ? kop('Wedstrijden', 0) + `<div class="empty" style="padding:20px 0"><div class="ei" style="font-size:36px">${IC.ball}</div><p>Nog geen wedstrijden.${canManage() && !noSquad && !gesloten ? ' Voeg er een toe!' : ''}</p></div>`
-    : (done.length && teGaan.length)
-      ? kop('Nog te spelen', teGaan.length) + teGaan.map(rij).join('') + kop('Gespeeld', done.length) + done.map(rij).join('')
-      : kop('Wedstrijden', matches.length) + matches.map(rij).join('');
+    : !lMatches.length ? ploegChips + kop('Wedstrijden', 0) + '<p style="text-align:center;color:var(--txt2);font-size:14px">Geen wedstrijden voor deze ploeg.</p>'
+    : (lDone.length && lTeGaan.length)
+      ? ploegChips + kop('Nog te spelen', lTeGaan.length) + lTeGaan.map(rij).join('') + kop('Gespeeld', lDone.length) + lDone.map(rij).join('')
+      : ploegChips + kop('Wedstrijden', lMatches.length) + lMatches.map(rij).join('');
   el.innerHTML = `
     ${conceptBanner}
     ${closedBanner}
-    <div class="card">${infoRows}${squadBlock ? `<details class="trn-sel">${squadRow.replace('</span></div>', '<span class="tsel-pijl">›</span></span></div>').replace('<div class="stat-row">', '<summary class="stat-row">').replace(/<\/div>$/, '</summary>')}${squadBlock}</details>` : squadRow}</div>
+    <div class="card">${infoRows}${squadBlock ? `<details class="trn-sel" open>${squadRow.replace('</span></div>', '<span class="tsel-pijl">›</span></span></div>').replace('<div class="stat-row">', '<summary class="stat-row">').replace(/<\/div>$/, '</summary>')}${squadBlock}</details>` : squadRow}</div>
     ${squadWarning}
     ${statsHtml}
     ${/* De knop Tornooiverslag staat BOVEN de kaart "Speeltijd over het tornooi" (Tim, 01-12-2026). */ ''}
