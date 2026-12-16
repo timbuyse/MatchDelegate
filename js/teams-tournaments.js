@@ -1442,7 +1442,7 @@ async function loadTournamentDetail() {
     // Enkel vermelden als de puntenverdeling afwijkt van de standaard 3/1/0, anders is het ruis.
     // Alles op 0 = er wordt niet op punten gespeeld; dan hoort er geen "0/0/0"-regel te staan.
     ['Punten', (!tournamentUsesPoints(t) || tournamentPointsLabel(t) === '3/1/0') ? '' : tournamentPointsLabel(t) + ' (' + tournamentPointsLegend(t) + ')'],
-  ].filter(([, v]) => v).map(([k, v]) => `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">${k}</span><span style="font-weight:600">${esc(v)}</span></div>`).join('')
+  ].filter(([, v]) => v).map(([k, v]) => `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">${k}</span><span style="font-weight:600;flex:1">${esc(v)}</span>${(k === 'Ploeg' && !isGuest && t.id) ? `<button class="evt-edit plan-pen" style="margin:-4px 0 -4px 8px;flex-shrink:0" onclick="deelTornooiLink('${t.id}')" title="Link delen" aria-label="Link delen">${icI(IC.share)}</button>` : ''}</div>`).join('')
     // Tournify-link voor iedereen, kijkers incluis. Opnieuw door trnTournifyNorm gehaald: ook een
     // waarde die uit de cloud komt mag nooit als iets anders dan http(s) in een href belanden.
     + (trnTournifyNorm(t.tournifyUrl) ? `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">Uitslagen &amp; stand</span><span style="font-weight:600"><a href="${esc(trnTournifyNorm(t.tournifyUrl))}" target="_blank" rel="noopener noreferrer" style="color:var(--grn)">Bekijk op Tournify ↗</a></span></div>` : '')
@@ -1558,7 +1558,6 @@ async function loadTournamentDetail() {
     ${closedBanner}
     <div class="card">${infoRows}${squadBlock ? `<details class="trn-sel" open>${squadRow.replace('</span></div>', '<span class="tsel-pijl">›</span></span></div>').replace('<div class="stat-row">', '<summary class="stat-row">').replace(/<\/div>$/, '</summary>')}${squadBlock}</details>` : squadRow}</div>
     ${squadWarning}
-    ${(isGuest || !t.id) ? "" : `<button class="btn btn-pale" style="margin-bottom:12px" onclick="deelTornooiLink('${t.id}')">${icI(IC.share)} Link delen</button>`}
     ${statsHtml}
     ${/* De knop Tornooiverslag staat BOVEN de kaart "Speeltijd over het tornooi" (Tim, 01-12-2026). */ ''}
     ${reportBtn}

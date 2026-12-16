@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.120 — Link delen: klein icoontje bij de ploegnaam
+
+- De grote knop "Link delen" op de tornooipagina is vervangen door een klein deelicoontje rechts op de regel "Ploeg" in de infokaart.
+
 ## v3.0.119 — Tornooi: "Afspraakuur"
 
 - "Verzamelen om" heet nu "Afspraakuur", in het invulscherm en bij de info van het tornooi. Het staat enkel bij de info als het is ingevuld; bestaande gegevens blijven ongewijzigd.
