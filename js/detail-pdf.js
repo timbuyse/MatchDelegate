@@ -2788,6 +2788,7 @@ async function init() {
     localStorage.setItem('voetbal_pending_join', joinParam.trim().toUpperCase());
     window.history.replaceState({}, '', window.location.pathname);
   }
+  tornooiLinkOpvangen(); tornooiLinkAfwachten();
   view = 'home';
   // Splash blijft zichtbaar tot auth klaar is; toon spinner na 2 sec als Firebase traag is.
   //

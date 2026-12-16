@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.118 — Link naar een tornooi delen
+
+- Op de tornooipagina staat een knop "Link delen": een link naar het tornooi die je via WhatsApp kan sturen. Wie de ploeg volgt, landt na het openen (en aanmelden) op dat tornooi; wie ze niet volgt, krijgt een melding. Geen publieke link: de rechten blijven zoals ze waren. Een tornooi op concept kan niet gedeeld worden.
+
 ## v3.0.117 — Tornooi met twee ploegen: alles per ploeg
 
 - De selectiekaart bij een wedstrijd toont geen spelers van de andere ploeg meer onder "Niet voor deze wedstrijd geselecteerd".

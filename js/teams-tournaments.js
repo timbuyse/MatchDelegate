@@ -1361,6 +1361,58 @@ function trnResultaatGroepen(t, items) {
   if (rest.length) g.push(tel(g.length ? 'Overige wedstrijden' : '', rest));
   return g.length ? g : [tel('', items)];
 }
+// ===================== LINK NAAR EEN TORNOOI (v3.0.118, Tim 16-12-2026) =====================
+// "Link delen" op de tornooipagina: een gewone link naar de app met het tornooi erin. Wie ze opent en de ploeg
+// al volgt, landt op dat tornooi; wie nog niet aangemeld is, meldt zich eerst aan en komt daarna op hetzelfde
+// punt. Het is GEEN publieke link: de gegevens blijven achter de aanmelding en de rechten veranderen niet.
+// Wie de ploeg niet volgt, krijgt een melding. Een tornooi op concept is voor kijkers onzichtbaar, dus daar
+// delen we niets.
+const TORNOOI_LINK_BASIS = 'https://timbuyse.github.io/MatchDelegate/';
+const TORNOOI_LINK_KEY = 'voetbal_pending_trn';
+function tornooiLinkUrl(t) {
+  const ploeg = activeTeamId || t.teamId || '';
+  return TORNOOI_LINK_BASIS + '?trn=' + encodeURIComponent(t.id) + '&ploeg=' + encodeURIComponent(ploeg);
+}
+async function deelTornooiLink(id) {
+  const t = tournamentById(id); if (!t) return;
+  if (trnIsConcept(t)) { showToast('Dit tornooi staat nog op concept: kijkers zien het niet. Deel het eerst met de ploeg.', 'err'); return; }
+  const team = teamById(t.teamId);
+  const url = tornooiLinkUrl(t);
+  const tekst = `🏅 ${t.name}${t.date ? ' — ' + fmtDate(new Date(t.date + 'T00:00:00').getTime()) : ''}\n${team ? team.name : (t.teamName || '')}${t.location ? ' · ' + t.location : ''}\n${url}`;
+  if (navigator.share) { try { await navigator.share({ title: t.name, text: tekst }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(tekst); showToast('Link gekopieerd — plak ze in WhatsApp', 'ok'); } catch (e) { showToast(url, ''); } }
+}
+// Bij het openen van de app: de link onthouden (ook als je nog moet aanmelden) en de URL opruimen.
+function tornooiLinkOpvangen() {
+  const p = new URLSearchParams(window.location.search);
+  const trn = p.get('trn'), ploeg = p.get('ploeg');
+  if (!trn) return;
+  try { localStorage.setItem(TORNOOI_LINK_KEY, JSON.stringify({ trn, ploeg: ploeg || '', at: Date.now() })); } catch (e) {}
+  window.history.replaceState({}, '', window.location.pathname);
+}
+// Wacht tot je aangemeld bent en je ploegen geladen zijn, en ga dan naar het tornooi. Geeft op na een kwartier;
+// een link ouder dan een week wordt genegeerd.
+function tornooiLinkAfwachten() {
+  let ticks = 0;
+  const iv = setInterval(async () => {
+    let l = null;
+    try { l = JSON.parse(localStorage.getItem(TORNOOI_LINK_KEY) || 'null'); } catch (e) {}
+    if (!l || !l.trn || Date.now() - (l.at || 0) > 7 * 86400000) { try { localStorage.removeItem(TORNOOI_LINK_KEY); } catch (e) {} clearInterval(iv); return; }
+    if (++ticks > 900) { clearInterval(iv); return; }
+    if (!currentUser || isGuest || !cloudReady || document.getElementById('splash')) return;
+    if (!Object.keys(userTeams || {}).length) return;
+    clearInterval(iv);
+    try { localStorage.removeItem(TORNOOI_LINK_KEY); } catch (e) {}
+    if (!l.ploeg || !userTeams[l.ploeg]) { showToast('Je volgt de ploeg van dit tornooi nog niet. Vraag een uitnodiging aan de ploegbeheerder.', 'err'); return; }
+    if (activeTeamId !== l.ploeg || view === 'teamselect') await selectTeam(l.ploeg);
+    // De tornooien komen binnen via de ploeg; even geduld.
+    for (let i = 0; i < 40; i++) {
+      if (tournamentById(l.trn)) { goTournament(l.trn); return; }
+      await new Promise(r => setTimeout(r, 250));
+    }
+    showToast('Dit tornooi is niet beschikbaar (misschien is het nog niet gedeeld met de ploeg).', 'err');
+  }, 1000);
+}
 let _trnPloegFilter = { id: '', ploeg: '' };
 function trnZetPloegFilter(p) { _trnPloegFilter.ploeg = p; loadTournamentDetail(); }
 async function loadTournamentDetail() {
@@ -1506,6 +1558,7 @@ async function loadTournamentDetail() {
     ${closedBanner}
     <div class="card">${infoRows}${squadBlock ? `<details class="trn-sel" open>${squadRow.replace('</span></div>', '<span class="tsel-pijl">›</span></span></div>').replace('<div class="stat-row">', '<summary class="stat-row">').replace(/<\/div>$/, '</summary>')}${squadBlock}</details>` : squadRow}</div>
     ${squadWarning}
+    ${(isGuest || !t.id) ? "" : `<button class="btn btn-pale" style="margin-bottom:12px" onclick="deelTornooiLink('${t.id}')">${icI(IC.share)} Link delen</button>`}
     ${statsHtml}
     ${/* De knop Tornooiverslag staat BOVEN de kaart "Speeltijd over het tornooi" (Tim, 01-12-2026). */ ''}
     ${reportBtn}
