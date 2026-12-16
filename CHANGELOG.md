@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.119 — Tornooi: "Afspraakuur"
+
+- "Verzamelen om" heet nu "Afspraakuur", in het invulscherm en bij de info van het tornooi. Het staat enkel bij de info als het is ingevuld; bestaande gegevens blijven ongewijzigd.
+
 ## v3.0.118 — Link naar een tornooi delen
 
 - Op de tornooipagina staat een knop "Link delen": een link naar het tornooi die je via WhatsApp kan sturen. Wie de ploeg volgt, landt na het openen (en aanmelden) op dat tornooi; wie ze niet volgt, krijgt een melding. Geen publieke link: de rechten blijven zoals ze waren. Een tornooi op concept kan niet gedeeld worden.

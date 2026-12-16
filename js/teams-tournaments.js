@@ -2511,7 +2511,7 @@ function trnExtraInfoRows(t) {
   return [
     ['Indoor / outdoor', TRN_OMGEVING[t.omgeving] || ''],
     ['Ondergrond', t.ondergrond],
-    ['Verzamelen om', t.gatherTime],
+    ['Afspraakuur', t.gatherTime],
     ['Startuur', t.startTime],
   ];
 }
@@ -2901,7 +2901,7 @@ function renderTrnStep1() {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <div class="fg"><label>Indoor / outdoor</label><select id="trn-omg"><option value="">—</option>${Object.entries(TRN_OMGEVING).map(([k, l]) => `<option value="${k}" ${trnWiz.omgeving===k?'selected':''}>${l}</option>`).join('')}</select></div>
       <div class="fg"><label>Ondergrond</label><input id="trn-ond" type="text" placeholder="bv. kunstgras" value="${esc(trnWiz.ondergrond||'')}" autocomplete="off"></div>
-      <div class="fg"><label>Verzamelen om</label><input id="trn-gather" type="time" value="${esc(trnWiz.gatherTime||'')}"></div>
+      <div class="fg"><label>Afspraakuur</label><input id="trn-gather" type="time" value="${esc(trnWiz.gatherTime||'')}"></div>
       <div class="fg"><label>Startuur</label><input id="trn-start" type="time" value="${esc(trnWiz.startTime||'')}"></div>
     </div>
     <div class="fg"><label>Tournify-link (optioneel)</label>
