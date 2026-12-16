@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.121 — "Niet geselecteerd" weg uit het tornooiverslag
+
+- "Niet geselecteerd" staat niet meer in het tornooiverslag en de tornooi-PDF, en "Niet voor deze wedstrijd geselecteerd" niet meer bij een tornooiwedstrijd.
+
 ## v3.0.120 — Link delen: klein icoontje bij de ploegnaam
 
 - De grote knop "Link delen" op de tornooipagina is vervangen door een klein deelicoontje rechts op de regel "Ploeg" in de infokaart.

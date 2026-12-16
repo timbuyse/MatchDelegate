@@ -1601,7 +1601,7 @@ function selectionBlocks(m, voorPdf) {
     if (m.status === 'planned' && g.selected.length) blocks.push(['Geselecteerd:', g.selected, true]);
     // Zonder label: de sectiekop is hier al "Niet aanwezig (n)".
     if (nevengroepen && g.notPresent.length) blocks.push(['', g.notPresent, true]);
-    if (nevengroepen && g.notSelected.length) blocks.push(['Niet voor deze wedstrijd geselecteerd:', g.notSelected]);
+    // "Niet voor deze wedstrijd geselecteerd" staat niet meer in het verslag (Tim, 16-12-2026), net als bij een gewone wedstrijd.
     return { groups: g, blocks };
   }
   if (g.selected.length) blocks.push(['Geselecteerd:', g.selected, true]);

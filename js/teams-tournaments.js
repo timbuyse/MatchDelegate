@@ -1826,9 +1826,8 @@ async function loadTournamentReport() {
     ${sec(`Dagselectie (${r.squadMee.length})`, trnSelectieGroepen(t, r.squadMee).map(([lbl, l], i) => `<p style="font-size:14px;line-height:1.6${i ? ";margin-top:6px" : ""}"><b>${esc(lbl)}</b> ${l.length ? nameList(l) : "nog niemand"}</p>`).join("")
       + (mag('selected')
         ? (r.notPresent.length ? `<p style="font-size:14px;line-height:1.6;margin-top:6px"><span style="color:var(--txt2)">Geselecteerd maar niet aanwezig:</span> ${esc(r.notPresent.map(p => p.name).join(', '))}</p>` : '')
-          + (r.squadNotSelected.length ? `<p style="font-size:14px;line-height:1.6;margin-top:6px"><span style="color:var(--txt2)">Niet geselecteerd:</span> ${nameList(r.squadNotSelected)}</p>` : '')
           + (r.squadAbsent.length ? `<p style="font-size:14px;line-height:1.6;margin-top:6px"><span style="color:var(--txt2)">Niet beschikbaar:</span> ${nameList(r.squadAbsent)}</p>` : '')
-        : (() => { const rest = r.notPresent.length + r.squadNotSelected.length + r.squadAbsent.length; if (rest) verborgen++; return ''; })()))}
+        : (() => { const rest = r.notPresent.length + r.squadAbsent.length; if (rest) verborgen++; return ''; })()))}
     ${(() => {
       // Speeltijd en fair-play stonden in twee tabellen onder elkaar, met dezelfde elf namen en
       // twee gemiddelden die je moest vergelijken door heen en weer te kijken. Nu één lijst, met
@@ -2027,7 +2026,6 @@ async function exportTournamentPDF() {
   const selGroups = [...trnSelectieGroepen(t, r.squadMee).map(([lbl, l]) => [lbl, l, true]),
     ...(pdfMag('selected') ? [
       ['Geselecteerd maar niet aanwezig:', r.notPresent, false],
-      ['Niet geselecteerd:', r.squadNotSelected, false],
       ['Niet beschikbaar:', r.squadAbsent, false]] : [])].filter(g => g[1].length);
   if (selGroups.length) {
     doc.setFont(undefined, 'normal'); doc.setFontSize(11);
