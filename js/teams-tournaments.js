@@ -629,7 +629,12 @@ async function trainerHernoemingDoe() {
   getTournaments().filter(t => t && (t.teamId === s.ploegId || s.ploegNamen.includes(t.teamName))).forEach(t => {
     let nu = t.trainer, raak = false;
     for (const p of s.telling) { const n = trainerNaamVervangen(nu, p.van, p.naar); if (n !== null) { nu = n; raak = true; } }
-    if (raak) { t.trainer = nu; saveTournament(t); }
+    if (raak) {
+      t.trainer = nu;
+      // De indeling per ploeg volgt de nieuwe naam (sleutel = naam in kleine letters).
+      if (t.trainerPloeg) for (const p of s.telling) { const k = String(p.van || '').toLowerCase(), k2 = String(p.naar || '').toLowerCase(); if (k !== k2 && t.trainerPloeg[k]) { t.trainerPloeg[k2] = t.trainerPloeg[k]; delete t.trainerPloeg[k]; } }
+      saveTournament(t);
+    }
   });
   // De koppeling account → trainer volgt de naam, anders vindt ze straks geen wedstrijden meer. Enkel
   // voor wie ze beheert (eigenaar of clubbeheerder); een gewone ploegbeheerder mag ze niet schrijven.
@@ -1436,8 +1441,8 @@ async function loadTournamentDetail() {
     ['Locatie', t.location],
     ...trnExtraInfoRows(t),
     ['Wedstrijdduur', tournamentPeriodsLabel(t)],
-    [trainerLabel(t.trainer), t.trainer],
-    [responsibleLabel(t.responsible), t.responsible],
+    [trainerLabel(t.trainer), trnStaffTekst(t, 'trn')],
+    [responsibleLabel(t.responsible), trnStaffTekst(t, 'resp')],
     ['Eindstand', t.standing],
     // Enkel vermelden als de puntenverdeling afwijkt van de standaard 3/1/0, anders is het ruis.
     // Alles op 0 = er wordt niet op punten gespeeld; dan hoort er geen "0/0/0"-regel te staan.
@@ -1733,8 +1738,8 @@ async function loadTournamentReport() {
     ...trnExtraInfoRows(t),
     ['Format', t.matchType],
     ['Wedstrijdduur', tournamentPeriodsLabel(t)],
-    [trainerLabel(t.trainer), t.trainer],
-    [responsibleLabel(t.responsible), t.responsible],
+    [trainerLabel(t.trainer), trnStaffTekst(t, 'trn')],
+    [responsibleLabel(t.responsible), trnStaffTekst(t, 'resp')],
     ['Eindstand', t.standing],
   ].filter(([, v]) => v).map(([k, v]) => `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">${k}</span><span style="font-weight:600">${esc(v)}</span></div>`).join('')
     + (trnTournifyNorm(t.tournifyUrl) ? `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">Uitslagen &amp; stand</span><span style="font-weight:600"><a href="${esc(trnTournifyNorm(t.tournifyUrl))}" target="_blank" rel="noopener noreferrer" style="color:var(--grn)">Bekijk op Tournify ↗</a></span></div>` : '');
@@ -1958,7 +1963,7 @@ async function exportTournamentPDF() {
   const metaBits = [team ? team.name : (t.teamName || ''), t.date ? fmtDate(new Date(t.date + 'T00:00:00').getTime()) : '', t.location, t.matchType, tournamentPeriodsLabel(t)].filter(Boolean);
   const metaLines = doc.splitTextToSize(metaBits.join(' · '), tw);
   doc.text(metaLines, tx, my); my += metaLines.length * 13;
-  const infoBits = [t.trainer && (trainerLabel(t.trainer) + ': ' + t.trainer), t.responsible && (responsibleLabel(t.responsible) + ': ' + t.responsible), t.standing && ('Eindstand: ' + t.standing)].filter(Boolean);
+  const infoBits = [t.trainer && (trainerLabel(t.trainer) + ': ' + trnStaffTekst(t, 'trn')), t.responsible && (responsibleLabel(t.responsible) + ': ' + trnStaffTekst(t, 'resp')), t.standing && ('Eindstand: ' + t.standing)].filter(Boolean);
   if (infoBits.length) {
     const infoLines = doc.splitTextToSize(infoBits.join(' · '), tw);
     doc.text(infoLines, tx, my); my += infoLines.length * 13;
@@ -2525,10 +2530,56 @@ function trnTournifyNorm(raw) {
     return u.href;
   } catch (e) { return ''; }
 }
+// ----- Trainers en afgevaardigden per ploeg (v3.0.122) -----
+// Bij twee ploegen komt onder de trainer- en afgevaardigdenkeuze een blokje per naam: "Beide / <ploeg 1> / <ploeg 2>".
+// De namen komen live uit de vakjes erboven; de keuze staat in trnWiz.trainerPloeg / responsiblePloeg.
+function trnLabelsNu() {
+  const aan = document.getElementById('trn-two');
+  if (aan) { if (!aan.checked) return null; const a = (document.getElementById('trn-sub1') || {}).value, b = (document.getElementById('trn-sub2') || {}).value; return a && b && a.trim() !== b.trim() ? [a.trim(), b.trim()] : null; }
+  return (trnWiz && (trnWiz.subteams || []).length === 2) ? trnWiz.subteams : null;
+}
+function trnStaffNamenNu(soort) {
+  if (!document.querySelector('.trn-' + soort + '-cb') && !document.getElementById('trn-' + soort + '-other')) return staffList(soort === 'trn' ? trnWiz.trainer : trnWiz.responsible);
+  const boxes = Array.from(document.querySelectorAll('.trn-' + soort + '-cb, .trn-' + soort + '-gcb')).filter(b => b.checked).map(b => b.value);
+  const other = document.getElementById('trn-' + soort + '-other');
+  const namen = boxes.slice();
+  if (other) staffList(other.value).forEach(n => { if (!namen.some(x => x.toLowerCase() === n.toLowerCase())) namen.push(n); });
+  return namen;
+}
+function trnStaffPloegHtml(soort) {
+  const labels = trnLabelsNu(), namen = trnStaffNamenNu(soort);
+  if (!labels || !namen.length) return '';
+  const veld = soort === 'trn' ? 'trainerPloeg' : 'responsiblePloeg';
+  const kaart = trnWiz[veld] || {};
+  const opties = [['', 'Beide']].concat(labels.map(l => [l, l]));
+  return `<div style="margin:-4px 0 12px;padding:8px 10px;border:1px solid var(--bdr);border-radius:10px">
+    <div style="font-size:12px;color:var(--txt2);margin-bottom:6px">Bij welke ploeg?</div>
+    ${namen.map(n => { const cur = labels.includes(kaart[n.toLowerCase()]) ? kaart[n.toLowerCase()] : '';
+      return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1;min-width:0;font-size:14px;font-weight:600">${esc(n)}</span>
+        <span style="display:flex;gap:4px;flex-shrink:0">${opties.map(([w, l]) => `<span class="start-chip${cur === w ? ' on' : ''}" style="padding:3px 9px;font-size:12px" onclick="trnStaffZetPloeg('${soort}','${jsq(n)}','${jsq(w)}')">${esc(l)}</span>`).join('')}</span></div>`; }).join('')}
+  </div>`;
+}
+function trnStaffPloegVerse() {
+  ['trn', 'resp'].forEach(s => { const el = document.getElementById('trn-sp-' + s); if (el) el.innerHTML = trnStaffPloegHtml(s); });
+}
+function trnStaffZetPloeg(soort, naam, label) {
+  const veld = soort === 'trn' ? 'trainerPloeg' : 'responsiblePloeg';
+  trnWiz[veld] = Object.assign({}, trnWiz[veld]);
+  if (label) trnWiz[veld][naam.toLowerCase()] = label; else delete trnWiz[veld][naam.toLowerCase()];
+  trnStaffPloegVerse();
+}
+// Bij het bewaren: enkel wat nog klopt (naam staat nog in de lijst, label bestaat nog), en niets bij één ploeg.
+function trnStaffKaartOpschonen(kaart, lijst, subs) {
+  const uit = {};
+  if (!kaart || (subs || []).length !== 2) return uit;
+  staffList(lijst).forEach(n => { const l = kaart[n.toLowerCase()]; if (l && subs.includes(l)) uit[n.toLowerCase()] = l; });
+  return uit;
+}
 function trnTwoToggle() {
   const on = document.getElementById('trn-two')?.checked;
   const box = document.getElementById('trn-two-box');
   if (box) box.style.display = on ? '' : 'none';
+  trnStaffPloegVerse();
 }
 function captureTrnStep1() {
   const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
@@ -2567,6 +2618,9 @@ function captureTrnStep1() {
   }
   trnWiz.trainer = readStaffPicker('trn', 'trn', trnWiz.trainer);
   trnWiz.responsible = readStaffPicker('trn', 'resp', trnWiz.responsible);
+  // Per ploeg toegekende trainers en afgevaardigden (zie trnStaffPloegHtml): opschonen tegen de huidige namen en labels.
+  trnWiz.trainerPloeg = trnStaffKaartOpschonen(trnWiz.trainerPloeg, trnWiz.trainer, trnWiz.subteams);
+  trnWiz.responsiblePloeg = trnStaffKaartOpschonen(trnWiz.responsiblePloeg, trnWiz.responsible, trnWiz.subteams);
   // Alleen overschrijven als het veld op dit scherm staat (stap 1) — anders zou stap 2 het wissen.
   if (document.getElementById('trn-standing')) trnWiz.standing = (v('trn-standing') || '').trim();
   if (document.getElementById('trn-pts-win')) {
@@ -2594,7 +2648,7 @@ function trnWizBack() { if (trnWiz.step > 1) { trnWiz.step--; render(); } }
 function trnWizSig() {
   if (!trnWiz) return '';
   return JSON.stringify([trnWiz.name, trnWiz.date, trnWiz.location, trnWiz.matchType, trnWiz.trainer,
-    trnWiz.responsible, trnWiz.standing, trnWiz.points, trnWiz.teamId, tournamentPeriods(trnWiz),
+    trnWiz.responsible, trnWiz.standing, trnWiz.points, trnWiz.teamId, tournamentPeriods(trnWiz), trnWiz.trainerPloeg || {}, trnWiz.responsiblePloeg || {},
     trnWiz.tournifyUrl || '', trnWiz.subteams || [],
     trnWiz.omgeving || '', trnWiz.ondergrond || '', trnWiz.gatherTime || '', trnWiz.startTime || '',
     // Enkel wie effectief gekozen is: bij een nieuw tornooi is de pool op stap 1 nog leeg en wordt
@@ -2756,6 +2810,9 @@ async function saveTournamentWiz() {
     numQuarters: tournamentPeriods(trnWiz).numQuarters,
     quarterDuration: tournamentPeriods(trnWiz).quarterDuration,
     trainer: trnWiz.trainer || '', responsible: trnWiz.responsible || '',
+    // Optioneel, enkel bij twee ploegen met een indeling (zie trnStaffVoor in core.js).
+    ...(Object.keys(trnWiz.trainerPloeg || {}).length ? { trainerPloeg: trnWiz.trainerPloeg } : {}),
+    ...(Object.keys(trnWiz.responsiblePloeg || {}).length ? { responsiblePloeg: trnWiz.responsiblePloeg } : {}),
     standing: trnWiz.standing || '', points: tournamentPoints(trnWiz), squad,
     // Nieuwe, optionele velden: een tornooi zonder ze (alles van vóór deze versie) blijft ongewijzigd.
     tournifyUrl: trnWiz.tournifyUrl || '', subteams: trnWiz.subteams || [],
@@ -2911,8 +2968,8 @@ function renderTrnStep1() {
       return `<div class="fg"><label class="chkrow" style="margin-top:0;font-size:14px;color:var(--txt);text-transform:none;letter-spacing:0"><input id="trn-two" type="checkbox" ${two ? 'checked' : ''} onchange="trnTwoToggle()"> Twee ploegen van ons spelen mee</label>
         <div id="trn-two-box" style="${two ? '' : 'display:none;'}margin-top:6px">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <input id="trn-sub1" type="text" value="${esc(a)}" maxlength="12" aria-label="Label eerste ploeg" autocomplete="off">
-            <input id="trn-sub2" type="text" value="${esc(b)}" maxlength="12" aria-label="Label tweede ploeg" autocomplete="off">
+            <input id="trn-sub1" oninput="trnStaffPloegVerse()" type="text" value="${esc(a)}" maxlength="12" aria-label="Label eerste ploeg" autocomplete="off">
+            <input id="trn-sub2" oninput="trnStaffPloegVerse()" type="text" value="${esc(b)}" maxlength="12" aria-label="Label tweede ploeg" autocomplete="off">
           </div>
           <div style="font-size:11px;color:var(--txt2);padding-top:4px">Dezelfde selectie voor beide ploegen. Per wedstrijd kies je welke ploeg speelt; het label staat achter de ploegnaam.</div>
         </div></div>`;
@@ -2934,8 +2991,8 @@ function renderTrnStep1() {
       </div>
       <div style="font-size:11px;color:var(--txt2);margin:-6px 0 12px">Geldt als standaard voor elke nieuwe wedstrijd van dit tornooi. Per wedstrijd kan je er nog van afwijken.</div>`;
     })()}
-    ${staffPickerHtml('trn', 'trn', teamTrainerNames(selectedTeam), trnWiz.trainer, gastTrainerKeuzes(teamTrainerNames(selectedTeam)))}
-    ${staffPickerHtml('trn', 'resp', teamResponsibleNames(selectedTeam), trnWiz.responsible)}
+    <div onchange="trnStaffPloegVerse()" oninput="trnStaffPloegVerse()">${staffPickerHtml('trn', 'trn', teamTrainerNames(selectedTeam), trnWiz.trainer, gastTrainerKeuzes(teamTrainerNames(selectedTeam)))}</div><div id="trn-sp-trn">${(() => { const l = trnWiz.subteams || []; return l.length === 2 ? trnStaffPloegHtml('trn') : ''; })()}</div>
+    <div onchange="trnStaffPloegVerse()" oninput="trnStaffPloegVerse()">${staffPickerHtml('trn', 'resp', teamResponsibleNames(selectedTeam), trnWiz.responsible)}</div><div id="trn-sp-resp">${(() => { const l = trnWiz.subteams || []; return l.length === 2 ? trnStaffPloegHtml('resp') : ''; })()}</div>
     <div class="fg"><label>Eindstand (optioneel)</label>
       <input id="trn-standing" type="text" value="${esc(trnWiz.standing||'')}" placeholder="bv. 3e van 8" autocomplete="off">
       <div style="font-size:11px;color:var(--txt2);padding-top:4px">Vul je zelf in na het tornooi — de app kent de uitslagen van de andere ploegen niet.</div>

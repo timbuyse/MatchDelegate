@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.121'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.122'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -1798,15 +1798,37 @@ function sorteerTornooiWedstrijden(arr) {
 // De kopie in de wedstrijd (m.trainer / m.responsible) blijft bestaan als terugval — een kijker of
 // een gewist tornooi levert hier geen tornooi op, en dan is de oude waarde nog altijd beter dan
 // niets. Het datamodel verandert niet.
+// TRAINERS EN AFGEVAARDIGDEN PER PLOEG BIJ EEN TORNOOI MET TWEE PLOEGEN (Tim, 18-12-2026).
+// `t.trainer` en `t.responsible` blijven de volledige, komma-gescheiden lijst (zo blijft alles leesbaar).
+// Nieuw en OPTIONEEL: `t.trainerPloeg` / `t.responsiblePloeg`, een kaart { 'naam in kleine letters': 'label' }.
+// Wie er niet in staat (of een leeg label heeft) hoort bij beide ploegen. Een tornooi zonder die velden
+// verandert niet.
+function trnStaffKaart(t, soort) { return (t && t[soort === 'trn' ? 'trainerPloeg' : 'responsiblePloeg']) || null; }
+// De lijst voor één ploeg (label), of de hele lijst als er geen label gevraagd wordt of geen kaart is.
+function trnStaffVoor(t, soort, sub) {
+  const lijst = soort === 'trn' ? t.trainer : t.responsible;
+  const kaart = trnStaffKaart(t, soort);
+  if (!sub || !kaart || (t.subteams || []).length !== 2) return lijst || '';
+  return staffJoin(staffList(lijst).filter(n => { const l = kaart[n.toLowerCase()]; return !l || l === sub; }));
+}
+// Voor het scherm: "Zwart: Anna, Bram · Wit: Cas" zodra er een indeling is, anders gewoon de lijst.
+function trnStaffTekst(t, soort) {
+  const lijst = soort === 'trn' ? t.trainer : t.responsible;
+  const kaart = trnStaffKaart(t, soort);
+  if (!kaart || (t.subteams || []).length !== 2 || !staffList(lijst).some(n => kaart[n.toLowerCase()])) return lijst || '';
+  return t.subteams.map(lab => lab + ': ' + (trnStaffVoor(t, soort, lab) || '—')).join(' · ');
+}
 function matchTrainer(m) {
   if (!m) return '';
   const t = m.tournamentId ? tournamentById(m.tournamentId) : null;
-  return (t && t.trainer) || m.trainer || '';
+  if (t && t.trainer) return trnStaffVoor(t, 'trn', m.subteam);
+  return m.trainer || '';
 }
 function matchResponsible(m) {
   if (!m) return '';
   const t = m.tournamentId ? tournamentById(m.tournamentId) : null;
-  return (t && t.responsible) || m.responsible || '';
+  if (t && t.responsible) return trnStaffVoor(t, 'resp', m.subteam);
+  return m.responsible || '';
 }
 // --- Meerdere trainers en ploegverantwoordelijken -----------------------------------------
 // Een wedstrijd (of tornooi) kan door meer dan één trainer én meer dan één ploegverantwoordelijke
@@ -1897,8 +1919,8 @@ function gastTrainerKeuzes(eigenNamen) {
 function syncTournamentStaff(m) {
   if (!m || !m.tournamentId) return;
   const t = tournamentById(m.tournamentId); if (!t) return;
-  m.trainer = t.trainer || '';
-  m.responsible = t.responsible || '';
+  m.trainer = trnStaffVoor(t, 'trn', m.subteam);
+  m.responsible = trnStaffVoor(t, 'resp', m.subteam);
 }
 // Standaard wedstrijdduur van een tornooi: hoeveel blokken en hoe lang een blok duurt. Op een
 // tornooidag ligt dat voor de hele dag vast, dus geef je het één keer bij het tornooi in en neemt

@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.122 — Tornooi met twee ploegen: trainers en afgevaardigden per ploeg
+
+- Bij twee ploegen kies je per trainer en per afgevaardigde: Beide, of één van de twee ploegen. Zonder keuze geldt iemand voor beide.
+- De tornooi-info en de PDF tonen de indeling ("Zwart: … · Wit: …"); een wedstrijd van een ploeg toont enkel de trainers en afgevaardigden van die ploeg (ook voor de trainerstatistieken).
+- Nieuwe optionele velden `trainerPloeg` en `responsiblePloeg` op het tornooi; de volledige lijst blijft ongewijzigd, dus geen migratie.
+
 ## v3.0.121 — "Niet geselecteerd" weg uit het tornooiverslag
 
 - "Niet geselecteerd" staat niet meer in het tornooiverslag en de tornooi-PDF, en "Niet voor deze wedstrijd geselecteerd" niet meer bij een tornooiwedstrijd.

@@ -2521,7 +2521,7 @@ async function exportTornooiplanPDF(id) {
     t.date ? fmtDate(new Date(t.date + 'T00:00:00').getTime()) : '',
     t.location || '', team ? team.name : (t.teamName || ''),
     `${matches.length} ${matches.length === 1 ? 'wedstrijd' : 'wedstrijden'}`,
-    t.trainer || '',
+    (typeof trnStaffTekst === 'function' ? trnStaffTekst(t, 'trn') : t.trainer) || '',
   ].filter(Boolean);
   const meta = doc.splitTextToSize(metaDelen.join(' · '), tw);
   doc.text(meta, tx, my);
