@@ -960,8 +960,8 @@ function wizWisselDelenHtml() {
   if (!wiz || !wiz.trnMode) return '';
   const drie = wiz.wisselDelen === 3;
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="wizZetWisselDelen(${n})">${t}</span>`;
-  return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;justify-content:center"><span style="font-size:13px;color:var(--txt2)">Wissels plannen:</span>${chip(2, 'Halfweg')}${chip(3, 'In 3 delen')}</div>
-    <div style="font-size:11px;color:var(--txt2);text-align:center;margin-bottom:10px">${drie ? 'Twee wisselmomenten per blok: na 1/3 en na 2/3 (bv. 5\' en 10\' bij 15\').' : 'Eén wisselmoment per blok, halverwege.'}</div>`;
+  return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;justify-content:center"><span style="font-size:13px;color:var(--txt2)">Gepland wisselen:</span>${chip(2, '1×')}${chip(3, '2×')}</div>
+    <div style="font-size:11px;color:var(--txt2);text-align:center;margin-bottom:10px">${drie ? 'Twee keer wisselen per blok: na 1/3 en na 2/3 (bv. na 5\' en 10\' bij 15\').' : 'Eén keer wisselen per blok, halverwege.'}</div>`;
 }
 function wizZetWisselDelen(n) { if (!wiz) return; wiz.wisselDelen = n === 3 ? 3 : 2; render(); }
 // "Verder": eerst de wedstrijd inplannen (de planner werkt op een bewaarde wedstrijd, niet op de
@@ -1793,8 +1793,8 @@ function planDelenKeuzeHtml(m, ro, inRij) {
   if (ro || !m.tournamentId || !canManage()) return '';
   const drie = wisselDelen(m) === 3;
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="planZetWisselDelen(${n})">${t}</span>`;
-  if (inRij) return `<span style="display:flex;align-items:center;gap:5px" title="Wisselen halfweg of in 3 delen">${chip(2, 'Halfweg')}${chip(3, 'In 3 delen')}</span>`;
-  return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px"><span style="font-size:12px;color:var(--txt2)">Wisselen:</span>${chip(2, 'Halfweg')}${chip(3, 'In 3 delen')}</div>`;
+  if (inRij) return `<span style="display:flex;align-items:center;gap:5px" title="Gepland wisselen: één keer (halfweg) of twee keer (in 3 delen)">${chip(2, '1× wisselen')}${chip(3, '2× wisselen')}</span>`;
+  return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px"><span style="font-size:12px;color:var(--txt2)">Gepland wisselen:</span>${chip(2, '1×')}${chip(3, '2×')}</div>`;
 }
 async function planZetWisselDelen(n) {
   if (!match || !canManage()) return;

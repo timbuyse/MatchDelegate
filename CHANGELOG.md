@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.129 — "1× wisselen / 2× wisselen"
+
+- De keuze tussen halfweg en in 3 delen heet nu "1× wisselen" en "2× wisselen" (titelregel van de planning) en "Gepland wisselen: 1× / 2×" in de wizard en het planvenster, zodat duidelijk is dat ze over wisselen gaat.
+
 ## v3.0.128 — Planningskaart compacter
 
 - Bij een wedstrijd met één deel staat de keuze "Halfweg / In 3 delen" op de titelregel "Opstelling", naast het potloodje.
