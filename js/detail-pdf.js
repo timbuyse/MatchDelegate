@@ -2285,12 +2285,69 @@ function planPosWisselsVanDeel(m, q) {
     return s.pB ? `${fieldName(m, s.pA)} met ${fieldName(m, s.pB)}` : '';
   }).filter(Boolean);
 }
+// Wissels in 3 delen (m.wisselDelen === 3, v3.0.126): drie velden naast elkaar — start, na het eerste en na het
+// tweede wisselmoment. De wissels van een moment staan ONDER het veld dat daarbij hoort: wat er gebeurt om 5' onder
+// het veld "Na 5'", wat er om 10' onder "Na 10'". Drie velden van deze breedte vullen precies de pagina.
+function pdfPlanDeelBlokDrie(doc, L, m, q, kopTekst) {
+  const { MG, CW } = L;
+  const gap = 8;
+  const veldW = (CW - 2 * gap) / 3;
+  const veldH = veldW / 326 * 480;
+  const start = planStartVanDeel(m, q);
+  const mid = _pasGeplandToe(m, start.map(p => ({ ...p })), q, { eerste: true });
+  const einde = _pasGeplandToe(m, start.map(p => ({ ...p })), q, null);
+  const capId = captainAtStartOfQuarter(m, q);
+  const lab = planBlokTijdLabels(m, q);
+  const bankTekst = veld => {
+    const opVeld = new Set(veld.map(p => p.id));
+    const bank = sortedByName((m.players || []).filter(p => magOpHetVeld(m, p) && !opVeld.has(p.id)));
+    return bank.length ? 'Bank: ' + bank.map(p => fieldName(m, p.id)).join(', ') : 'Geen bankspelers.';
+  };
+  doc.setFontSize(8.5);
+  const velden = [start, mid, einde];
+  const bankL = velden.map(v => doc.splitTextToSize(bankTekst(v), veldW));
+  const bankH = Math.max(...bankL.map(b => b.length)) * 10 + 6;
+  const swapTekst = s => s.naarPlek ? `${fieldName(m, s.pA)} naar ${matchGridLabel(m, s.naarPlek)}`
+    : s.naarPos ? `${fieldName(m, s.pA)} naar ${s.naarPos}` : s.pB ? `${fieldName(m, s.pA)} met ${fieldName(m, s.pB)}` : '';
+  const regelsVoor = eerste => [
+    ...(m.plannedSubs || []).filter(s => s.quarterNum === q && wisselIsEerste(m, s) === eerste).map(s => `${fieldName(m, s.inId)} voor ${fieldName(m, s.outId)}`),
+    ...(m.plannedPosSwaps || []).filter(s => s.quarterNum === q && wisselIsEerste(m, s) === eerste).map(swapTekst).filter(Boolean),
+  ];
+  // Onder veld 2 de wissels van het eerste moment, onder veld 3 die van het tweede; onder de start staat niets.
+  const tekst = [[], doc.splitTextToSize('', veldW), []];
+  tekst[1] = regelsVoor(true).flatMap(r => doc.splitTextToSize('• ' + r, veldW));
+  tekst[2] = regelsVoor(false).flatMap(r => doc.splitTextToSize('• ' + r, veldW));
+  const wisselH = 16 + Math.max(tekst[1].length, tekst[2].length, 1) * 11;
+  L.ensure(6 + veldH + 20 + bankH + wisselH + 12);
+  L.heading(kopTekst, 6 + veldH + 20 + bankH + wisselH);
+  const yVeld = L.y;
+  const kop = ['BIJ DE START', `NA ${lab.mid}`, `NA ${lab.na}`];
+  velden.forEach((v, i) => {
+    const x = MG + i * (veldW + gap);
+    doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.setTextColor(107, 114, 128);
+    doc.text(kop[i], x + veldW / 2, yVeld, { align: 'center' });
+    drawPitchPdf(doc, m, v, x, yVeld + 6, veldW, capId, q);
+    doc.setFont(undefined, 'normal'); doc.setFontSize(8.5); doc.setTextColor(107, 114, 128);
+    doc.text(bankL[i], x, yVeld + 6 + veldH + 20);
+  });
+  const ty = yVeld + 6 + veldH + 20 + bankH + 4;
+  [1, 2].forEach(i => {
+    const x = MG + i * (veldW + gap);
+    doc.setFont(undefined, 'bold'); doc.setFontSize(9); doc.setTextColor(245, 130, 31);
+    doc.text(`Wissels na ${i === 1 ? lab.mid : lab.na}`, x, ty);
+    doc.setFont(undefined, 'normal'); doc.setFontSize(8.5); doc.setTextColor(23, 23, 23);
+    (tekst[i].length ? tekst[i] : ['—']).forEach((r, k) => doc.text(r, x, ty + 12 + k * 11));
+  });
+  L.y = ty + wisselH;
+}
 // ÉÉN BLOK VAN HET PLAN OP PAPIER, als eigen functie (v1.36.0). Stond tot dan als de body van de
 // `for (let q ...)`-lus in exportWedstrijdplanPDF. Het tornooiplan hieronder tekent exact hetzelfde
 // blok, maar per WEDSTRIJD in plaats van per deel — en negentig regels zorgvuldige opmaak twee keer
 // onderhouden loopt gegarandeerd uit elkaar. `kopTekst` is het enige wat verschilt: "Kwart 2" in het
 // wedstrijdplan, "Wedstrijd 3 · 11:00 · Olsa Brakel" in het tornooiplan.
 function pdfPlanDeelBlok(doc, L, m, q, kopTekst) {
+  // Bij wissels in 3 delen en iets om te wisselen: drie velden naast elkaar.
+  if (wisselDelen(m) === 3 && ((m.plannedSubs || []).some(s => s.quarterNum === q) || (m.plannedPosSwaps || []).some(s => s.quarterNum === q))) return pdfPlanDeelBlokDrie(doc, L, m, q, kopTekst);
   const { MG, CW } = L;
   // De breedte is zo gekozen dat er ALTIJD twee delen op een pagina passen — ook op de eerste, waar de
   // kop al ruimte inneemt. Per deel kost dit ongeveer 73 pt naast het veld (kop, labels, bank,

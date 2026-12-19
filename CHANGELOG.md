@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.126 — Wedstrijdplan-PDF: middenveld bij wissels in 3 delen
+
+- Bij "In 3 delen" toont de wedstrijdplan-PDF (en het tornooiplan) drie velden naast elkaar: start, na 5' en na 10' (bij een blok van 15'). De wissels van elk moment staan onder het veld waar ze bij horen. Halfweg-wedstrijden blijven ongewijzigd.
+
 ## v3.0.125 — Keuze halfweg / in 3 delen ook in de wizard
 
 - Bij een tornooiwedstrijd staat de keuze "Wissels plannen: Halfweg / In 3 delen" ook in de wizard (stap Opstelling) en in het venster waar je de wissels plant.
