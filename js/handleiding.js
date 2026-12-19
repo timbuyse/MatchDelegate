@@ -441,7 +441,7 @@ const HANDLEIDING_PAGINAS = [
         <li><b>Forfait:</b> gaf een ploeg forfait, kies dan <b>'Forfait: …'</b> met de naam van die ploeg. Die ploeg
           <b>verliest</b>, de andere wint. De score blijft wat je invult (of laat je leeg, dan beslist enkel het forfait).
           Bij de wedstrijd staat een rood kaartje <b>'Forfait: naam'</b>, ook in het verslag, de pdf en het bericht met de uitslag.
-          Achteraf kan het via <b>Bewerken → 'Forfait'</b>. Bij een tornooiwedstrijd bestaat het niet.</li>
+          Achteraf kan het via <b>Bewerken → 'Forfait'</b>. Ook bij een tornooiwedstrijd: die ploeg verliest en de andere wint, en dat telt mee in de punten van het tornooi.</li>
       </ul>
       <p>Gaf je een selectie in, dan kan je onder <b>'Doelpuntenmakers aanduiden'</b> ook zeggen wie
         scoorde; die doelpunten tellen dan mee bij de spelers. Zonder selectie staat die lijst er niet,

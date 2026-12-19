@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.123 — Forfait bij een tornooiwedstrijd, tornooien aanklikbaar op Vandaag in mijn club
+
+- Forfait kan nu ook bij een tornooiwedstrijd (bij de uitslag en achteraf via Bewerken). De ploeg die forfait geeft verliest en telt zo mee in de punten van het tornooi.
+- Op "Vandaag in mijn club" openen eigenaar en clubbeheerder ook de tornooien van ploegen waar ze zelf geen lid van zijn.
+
 ## v3.0.122 — Tornooi met twee ploegen: trainers en afgevaardigden per ploeg
 
 - Bij twee ploegen kies je per trainer en per afgevaardigde: Beide, of één van de twee ploegen. Zonder keuze geldt iemand voor beide.

@@ -597,7 +597,7 @@ function modalDetailEditMenu() {
     ${(m.status === 'done' && !geenUitslag(m) && !heeftShootout(m))
       ? menuItemHtml(IC.penalty, 'Strafschoppen', 'Een gelijkspel beslissen met een strafschoppenreeks, of de reeks alsnog ingeven.', 'shootoutVanuitVerslag()') : ''}
     ${/* FORFAIT (Tim, 30-11-2026): achteraf aangeven welke ploeg forfait gaf, of het weer weghalen. Niet bij een tornooiwedstrijd. */ ''}
-    ${(m.status === 'done' && !m.tournamentId)
+    ${(m.status === 'done')
       ? menuItemHtml(IC.warn, 'Forfait', 'Aangeven dat een ploeg forfait gaf (die ploeg verliest), of het forfait weer weghalen.', 'modalForfait()') : ''}
     ${menuItemHtml(IC.log, 'Event toevoegen', 'Een doelpunt, kaart of andere gebeurtenis die je tijdens de wedstrijd gemist hebt.', 'modalAddPostEvent()')}
     ${/* Dezelfde ingang als bij een geplande wedstrijd (zie modalEditMatchMenu en import-vv.js).

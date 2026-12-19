@@ -5326,20 +5326,32 @@ function speeldagKaartHtml(rij) {
 // ploeg waar je lid van bent; bij een zusterploeg is het een kaartje om te lezen, net als een wedstrijd van een zusterploeg die je niet mag openen.
 function speeldagTornooiHtml(x) {
   const t = x.t, af = tournamentClosed(t);
-  const mag = !!(userTeams || {})[x.tid];
+  const mag = speeldagMagTornooiOpenen(x);
   const ploegNaam = teamNames[x.tid] || t.teamName || 'Ploeg';
-  return `<div class="sd-kaart" style="border-left-color:${af ? 'var(--tel)' : 'var(--orn)'}${mag ? '' : ';cursor:default'}" onclick="speeldagOpenTornooi('${jsq(x.tid)}','${jsq(t.id)}')">
+  return `<div class="sd-kaart" style="border-left-color:${af ? 'var(--tel)' : 'var(--orn)'}${mag ? '' : ';cursor:default'}" onclick="speeldagOpenTornooi('${jsq(x.tid)}','${jsq(t.id)}','${jsq(x.cid || '')}')">
       <div class="sd-ploeg">${esc(ploegNaam)}</div><div class="sd-tegen">${esc(t.name || 'Tornooi')}</div>
       <div class="sd-onder"><span>${t.location ? esc(t.location) : 'Tornooi'}</span>${af ? '<span>afgesloten</span>' : ''}</div>
     </div>`;
 }
 // Naar dat tornooi toe. Hoort het bij een andere ploeg, dan wisselt de app eerst van ploeg langs dezelfde weg als bij een wedstrijd en wacht ze tot het
 // tornooi binnen is (hoogstens een paar seconden): anders landt je tik op een scherm waar het nog niet staat.
-async function speeldagOpenTornooi(tid, id) {
-  if (!(userTeams || {})[tid]) { showToast('Dit tornooi hoort bij een ploeg waar je geen lid van bent.', 'err'); return; }
+// Mag deze persoon het tornooi van deze ploeg openen? Lid van de ploeg, of eigenaar / beheerder van de club
+// van die ploeg (Tim, 19-12-2026: "als eigenaar en ploegbeheerder moet je op alles kunnen doorklikken").
+// Zoals bij een wedstrijd (speeldagBeheert) telt kijkmodus niet mee.
+function speeldagMagTornooiOpenen(x) {
+  if (isGuest) return false;
+  if ((userTeams || {})[x.tid]) return true;
+  if (viewerMode) return false;
+  return !!(isOwner || (x.cid && myClubs && myClubs[x.cid]));
+}
+async function speeldagOpenTornooi(tid, id, cid) {
+  const lid = !!(userTeams || {})[tid];
+  if (!lid && !speeldagMagTornooiOpenen({ tid, cid })) { showToast('Dit tornooi hoort bij een ploeg waar je geen lid van bent.', 'err'); return; }
   if (activeTeamId !== tid) {
     showToast('Even de ploeg openen…', 'ok');
-    await selectTeam(tid);
+    if (!lid && cid) _clubBeheerId = cid;
+    if (!lid && typeof openTeamFromClub === 'function') await openTeamFromClub(tid);
+    else await selectTeam(tid);
     for (let i = 0; i < 20 && !tournamentById(id); i++) await new Promise(r => setTimeout(r, 250));
   }
   if (!tournamentById(id)) { showToast('Het tornooi is nog niet binnen. Probeer het zo meteen opnieuw.', 'err'); return; }
