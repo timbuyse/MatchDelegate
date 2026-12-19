@@ -957,7 +957,7 @@ function wizStep3() {
 // Tornooiwedstrijd in de wizard: halfweg wisselen of in 3 delen. Wordt bij het opslaan op de wedstrijd gezet (m.wisselDelen)
 // en bepaalt hoe de planner daarna het wissel-plan laat tekenen (zie wisselDelen in deze file).
 function wizWisselDelenHtml() {
-  if (!wiz || !wiz.trnMode) return '';
+  if (!wiz || !wiz.trnMode || wizDelen() > 1) return '';   // enkel bij een wedstrijd van één deel
   const drie = wiz.wisselDelen === 3;
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="wizZetWisselDelen(${n})">${t}</span>`;
   return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;justify-content:center"><span style="font-size:13px;color:var(--txt2)">Gepland wisselen:</span>${chip(2, '1×')}${chip(3, '2×')}</div>
@@ -1790,7 +1790,7 @@ function prepPlanHerkomstHtml(m, q) {
 // Per wedstrijd kiezen: halfweg wisselen (standaard) of in 3 delen (wissels na 1/3 en 2/3 van een blok). Voorlopig enkel
 // bij tornooiwedstrijden (Tim, 19-12-2026). Niet tijdens het tekenen: dan staan er werkkopieën open die bij een ander aantal momenten niet meer kloppen.
 function planDelenKeuzeHtml(m, ro, inRij) {
-  if (ro || !m.tournamentId || !canManage()) return '';
+  if (ro || !m.tournamentId || !canManage() || plannedPartsCount(m) !== 1) return '';   // enkel bij een wedstrijd van één deel
   const drie = wisselDelen(m) === 3;
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="planZetWisselDelen(${n})">${t}</span>`;
   if (inRij) return `<span style="display:flex;align-items:center;gap:5px" title="Gepland wisselen: één keer (halfweg) of twee keer (in 3 delen)">${chip(2, '1× wisselen')}${chip(3, '2× wisselen')}</span>`;

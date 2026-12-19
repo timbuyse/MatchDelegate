@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.130 — "1× / 2× wisselen" enkel bij één deel
+
+- De keuze "1× wisselen / 2× wisselen" verschijnt alleen nog bij een wedstrijd van één deel (planscherm, planvenster en wizard).
+
 ## v3.0.129 — "1× wisselen / 2× wisselen"
 
 - De keuze tussen halfweg en in 3 delen heet nu "1× wisselen" en "2× wisselen" (titelregel van de planning) en "Gepland wisselen: 1× / 2×" in de wizard en het planvenster, zodat duidelijk is dat ze over wisselen gaat.
