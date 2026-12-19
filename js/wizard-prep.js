@@ -1789,10 +1789,11 @@ function prepPlanHerkomstHtml(m, q) {
 }
 // Per wedstrijd kiezen: halfweg wisselen (standaard) of in 3 delen (wissels na 1/3 en 2/3 van een blok). Voorlopig enkel
 // bij tornooiwedstrijden (Tim, 19-12-2026). Niet tijdens het tekenen: dan staan er werkkopieën open die bij een ander aantal momenten niet meer kloppen.
-function planDelenKeuzeHtml(m, ro) {
+function planDelenKeuzeHtml(m, ro, inRij) {
   if (ro || !m.tournamentId || !canManage()) return '';
   const drie = wisselDelen(m) === 3;
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="planZetWisselDelen(${n})">${t}</span>`;
+  if (inRij) return `<span style="display:flex;align-items:center;gap:5px" title="Wisselen halfweg of in 3 delen">${chip(2, 'Halfweg')}${chip(3, 'In 3 delen')}</span>`;
   return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px"><span style="font-size:12px;color:var(--txt2)">Wisselen:</span>${chip(2, 'Halfweg')}${chip(3, 'In 3 delen')}</div>`;
 }
 async function planZetWisselDelen(n) {
@@ -1861,8 +1862,8 @@ function prepPlanningHtml(m, ro) {
     // was geen keuze maar een vergetelheid: een TORNOOIWEDSTRIJD bestaat standaard uit één blok, dus
     // precies daar zag je de geplande minuten nooit — terwijl een tornooi juist de plek is waar de
     // verdeling over de spelers telt.
-    return `<div class="card">${potlood ? `<div class="lc-nav"><span class="lc-nav-lbl">Opstelling</span>${potlood}</div>` : ''}
-      ${planDelenKeuzeHtml(m, ro)}${planTijdlijnHtml(m, 1, _prepPlanNa)}${slide(1)}</div>
+    return `<div class="card">${potlood ? `<div class="lc-nav"><span class="lc-nav-lbl">Opstelling</span>${planDelenKeuzeHtml(m, ro, true)}${potlood}</div>` : ''}
+      ${planTijdlijnHtml(m, 1, _prepPlanNa)}${slide(1)}</div>
       ${planSpeeltijdHtml(m)}`;
   }
   return `<div class="card"><div class="lc-wrap" id="pp-wrap">
@@ -2040,7 +2041,8 @@ function renderPrep() {
          cloud — lokaal is er niemand voor wie je iets kan verbergen. */ ''}
     `}
     <div class="sec">Info</div>
-    <div class="card">${info.length ? info.map(([k, v]) => `<div class="stat-row"><span style="color:var(--txt2);min-width:120px">${k}</span><span style="font-weight:600">${esc(v)}</span></div>`).join('') : '<p style="color:var(--txt2);font-size:14px">Geen extra info.</p>'}</div>
+    ${/* INFO IN TWEE KOLOMMEN (Tim, 19-12-2026): het label klein boven de waarde, korte gegevens naast elkaar. Lange waarden (trainers, adres) over de volle breedte, zodat ze niet in een smalle kolom afbreken. */ ''}
+    <div class="card">${info.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px">${info.map(([k, v]) => `<div style="min-width:0${String(v).length > 24 ? ';grid-column:1/-1' : ''}"><div style="font-size:11px;color:var(--txt2)">${k}</div><div style="font-weight:600;font-size:14px;overflow-wrap:anywhere">${esc(v)}</div></div>`).join('')}</div>` : '<p style="color:var(--txt2);font-size:14px">Geen extra info.</p>'}</div>
     ${/* EN DE SELECTIE, VOOR EEN KIJKER (Tim, 12-10-2026: "laat toe dat kijkers die op een match
          klikken ook de 'selectie' zien"). Wie meespeelt is iets anders dan het plan: een ouder wil
          weten of zijn kind erbij is, en dat staat los van wie waar begint.

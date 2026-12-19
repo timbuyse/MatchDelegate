@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.128 — Planningskaart compacter
+
+- Bij een wedstrijd met één deel staat de keuze "Halfweg / In 3 delen" op de titelregel "Opstelling", naast het potloodje.
+- De info op het scherm van een geplande wedstrijd staat in twee kolommen (label klein boven de waarde); lange waarden zoals trainers en adres over de volle breedte.
+
 ## v3.0.127 — Geen "Deel 1" bij één deel
 
 - Heeft een wedstrijd maar één deel, dan staat de titel "Deel 1" niet meer boven de wisselminuten in de planningskaart.
