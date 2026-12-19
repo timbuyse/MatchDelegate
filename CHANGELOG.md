@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.125 — Keuze halfweg / in 3 delen ook in de wizard
+
+- Bij een tornooiwedstrijd staat de keuze "Wissels plannen: Halfweg / In 3 delen" ook in de wizard (stap Opstelling) en in het venster waar je de wissels plant.
+
 ## v3.0.124 — Tornooiwedstrijd: wisselen in 3 delen
 
 - Bij een geplande tornooiwedstrijd kies je "Halfweg" (standaard) of "In 3 delen". Bij 3 delen teken je het veld bij de start, na 1/3 en na 2/3 van een blok (5' en 10' bij 15'); de wissels krijgen de minuut van hun moment. Nieuw optioneel veld `wisselDelen` op de wedstrijd.

@@ -945,7 +945,7 @@ function wizStep3() {
       if (wiz.editStatus === 'live') {
         return `<div class="wiz-nav"><button class="btn btn-gray" onclick="wizBack()">← Vorige (selectie aanpassen)</button>${opslaan}</div>`;
       }
-      return `<div class="wiz-nav"><button class="btn btn-gray" onclick="wizBack()">← Vorige (selectie aanpassen)</button>
+      return `${wizWisselDelenHtml()}<div class="wiz-nav"><button class="btn btn-gray" onclick="wizBack()">← Vorige (selectie aanpassen)</button>
       <button class="btn btn-green" onclick="finishWizardThenPlan()">${icI(IC.shirt)} ${delen > 1 ? `Verder → wissels en volgende ${pPlural(wiz)}` : 'Verder → wissels plannen'}</button></div>
     <div style="margin-top:8px">${opslaan}</div>
     ${/* Zeggen wat opslaan hier betekent: de volgende delen erven deze opstelling (zie
@@ -954,6 +954,16 @@ function wizStep3() {
     ${delen > 1 ? `<p style="text-align:center;color:var(--txt2);font-size:12px;margin-top:8px">Sla je nu op, dan beginnen alle ${pPlural(wiz)} met deze opstelling. Je kan ze later nog per ${pSingLow(wiz)} aanpassen.</p>` : ''}`;
     })()}`;
 }
+// Tornooiwedstrijd in de wizard: halfweg wisselen of in 3 delen. Wordt bij het opslaan op de wedstrijd gezet (m.wisselDelen)
+// en bepaalt hoe de planner daarna het wissel-plan laat tekenen (zie wisselDelen in deze file).
+function wizWisselDelenHtml() {
+  if (!wiz || !wiz.trnMode) return '';
+  const drie = wiz.wisselDelen === 3;
+  const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="wizZetWisselDelen(${n})">${t}</span>`;
+  return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px;justify-content:center"><span style="font-size:13px;color:var(--txt2)">Wissels plannen:</span>${chip(2, 'Halfweg')}${chip(3, 'In 3 delen')}</div>
+    <div style="font-size:11px;color:var(--txt2);text-align:center;margin-bottom:10px">${drie ? 'Twee wisselmomenten per blok: na 1/3 en na 2/3 (bv. 5\' en 10\' bij 15\').' : 'Eén wisselmoment per blok, halverwege.'}</div>`;
+}
+function wizZetWisselDelen(n) { if (!wiz) return; wiz.wisselDelen = n === 3 ? 3 : 2; render(); }
 // "Verder": eerst de wedstrijd inplannen (de planner werkt op een bewaarde wedstrijd, niet op de
 // wizard-pool), dan de planner openen op deel 1. Daar staan ook de wissels tijdens dat deel, en met
 // de pijlen wandel je verder. Stoppen kan overal — de wedstrijd staat op dat moment al ingepland,
@@ -1454,6 +1464,7 @@ async function finishWizard(startNow, zonderOpstelling, formatieBevestigd, veldM
     m.status = startNow ? 'live' : 'planned';
   }
   if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; }
+  if (wiz.tournamentId) { if (wiz.wisselDelen === 3) m.wisselDelen = 3; else delete m.wisselDelen; }
   // Het vlaggetje enkel zetten zolang er geen opstelling is; zodra je de opstelling ingeeft (of ze
   // er al lag) hoort het weg, anders blijft het prep-scherm de planning verbergen.
   if (zonderOpstelling) m.lineupPending = true; else delete m.lineupPending;
@@ -1587,7 +1598,7 @@ async function editMatchWizard(m) {
   // Tornooimatch: in tornooi-modus blijven (eigen stap 1 zonder ploegselector) en het aantal
   // blokken behouden — anders werd een 1-blok-tornooimatch bij herbewerken stil 3 delen en kon
   // een ploegwissel de match inconsistent maken met het tornooi.
-  if (m.tournamentId) { wiz.trnMode = true; wiz.tournamentId = m.tournamentId; wiz.numQuarters = m.numQuarters; wiz.tornooiUit = m.tornooiUit === true; }
+  if (m.tournamentId) { wiz.wisselDelen = m.wisselDelen === 3 ? 3 : 2; wiz.trnMode = true; wiz.tournamentId = m.tournamentId; wiz.numQuarters = m.numQuarters; wiz.tornooiUit = m.tornooiUit === true; }
   // Bewaar de bestaande kapitein (de eerste pool-entries volgen de volgorde van m.players)
   wiz.pool.forEach((pp, i) => { if (m.players[i] && m.players[i].id === m.captainId) wiz.captainPid = pp.pid; });
   // De bestaande opstelling terugzetten op het rooster. Wie na v0.34.0 bewaard werd, draagt zijn code
@@ -1779,18 +1790,21 @@ function prepPlanHerkomstHtml(m, q) {
 // Per wedstrijd kiezen: halfweg wisselen (standaard) of in 3 delen (wissels na 1/3 en 2/3 van een blok). Voorlopig enkel
 // bij tornooiwedstrijden (Tim, 19-12-2026). Niet tijdens het tekenen: dan staan er werkkopieën open die bij een ander aantal momenten niet meer kloppen.
 function planDelenKeuzeHtml(m, ro) {
-  if (ro || !m.tournamentId || !canManage() || _planInline) return '';
+  if (ro || !m.tournamentId || !canManage()) return '';
   const drie = wisselDelen(m) === 3;
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="planZetWisselDelen(${n})">${t}</span>`;
   return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px"><span style="font-size:12px;color:var(--txt2)">Wisselen:</span>${chip(2, 'Halfweg')}${chip(3, 'In 3 delen')}</div>`;
 }
 async function planZetWisselDelen(n) {
-  if (!match || !canManage() || _planInline) return;
+  if (!match || !canManage()) return;
   if ((n === 3) === (wisselDelen(match) === 3)) return;
+  // Wat je al getekend had, eerst bewaren volgens de oude indeling; daarna pas omschakelen.
+  await _schrijfPlanDraft();
+  _planLineupDraft = {}; _planLineupSel = null;
   if (n === 3) match.wisselDelen = 3; else delete match.wisselDelen;
   _prepPlanNa = false; _prepPlanMid = false; _planNaOpen = 0;
   await dbSave(match);
-  render();
+  if (!_planInline && document.querySelector('#modal .modal')) modalPlannedLineups(_planLineupQ); else render();
 }
 function prepPlanningHtml(m, ro) {
   const total = plannedPartsCount(m);
@@ -2305,6 +2319,7 @@ async function finishStep1Only(alGelezen) {
     formation: '', players: [], absentPlayers: [], status: 'planned',
   }, common);
   if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; }
+  if (wiz.tournamentId) { if (wiz.wisselDelen === 3) m.wisselDelen = 3; else delete m.wisselDelen; }
   syncTournamentStaff(m);
   if (m.tournamentId) currentTournament = tournamentById(m.tournamentId);
   // Blokken kunnen op stap 1 verlaagd zijn: dan valt het plan van de blokken die niet meer bestaan weg.
@@ -3029,6 +3044,7 @@ function plannerBodyHtml(m, deel, inline) {
     ${/* Inline heeft de kaart zelf al pijltjes en een label per blok; die knoppenrij zou dat dubbel
          doen. In het venster is ze de enige manier om te springen, dus daar blijft ze staan. */ ''}
     ${(totaal > 1 && !inline) ? `<div class="tgl" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${chips}</div>${bolUitleg}` : ''}
+    ${inline ? '' : planDelenKeuzeHtml(m, ro)}
     ${/* VASTE HOOGTE: deze uitleg verschilt per chip en per blok, en zonder deze hoogte schoof het
          veld eronder telkens een regel op of neer bij het bladeren (Tims melding, 25-08-2026). */ ''}
     <div style="min-height:60px;display:flex;align-items:center;justify-content:center"><p style="text-align:center;color:var(--txt2);font-size:13px;margin:0">${uitleg}</p></div>
