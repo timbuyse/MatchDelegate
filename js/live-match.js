@@ -5439,7 +5439,7 @@ function planningTijdensMatchHtml(m) {
   return `<div class="sec">Planning${delen.length > 1 ? ` <span style="font-weight:400;text-transform:none;color:var(--txt2)">(nog te spelen)</span>` : ''}</div>
     <div class="card"><div class="lc-wrap" id="pl-wrap">
       ${delen.length > 1 ? `<div class="lc-nav">
-        <button class="lc-btn" id="pl-prev" onclick="_planLiveNav(-1)" ${(_planLiveQ === vanaf && !_prepPlanNa) ? 'disabled' : ''}>‹</button>
+        <button class="lc-btn" id="pl-prev" onclick="_planLiveNav(-1)" ${(_planLiveQ === vanaf && !_prepPlanNa && !_prepPlanMid) ? 'disabled' : ''}>‹</button>
         <span class="lc-nav-lbl" id="pl-lbl" style="flex:1;text-align:center">${pSing(m)} ${_planLiveQ} van ${totaal}</span>
         <button class="lc-btn" id="pl-next" onclick="_planLiveNav(1)" ${(_planLiveQ === totaal && _prepPlanNa) ? 'disabled' : ''}>›</button>
       </div>` : `<div class="lc-nav"><span class="lc-nav-lbl" style="flex:1;text-align:center">${pSing(m)} ${_planLiveQ}</span></div>`}
@@ -5460,11 +5460,10 @@ function _planLiveNav(dir) {
   const m = match;
   const totaal = plannedPartsCount(m);
   const vanaf = plannedHuidigDeel(m) + (m.quarterStatus === 'between' ? 0 : 1);
-  if (dir > 0 && !_prepPlanNa) { _prepPlanNa = true; render(); return; }
-  if (dir < 0 && _prepPlanNa) { _prepPlanNa = false; render(); return; }
+  if (planMomentStap(m, dir)) { render(); return; }
   const doel = Math.min(Math.max(vanaf, _planLiveQ + dir), totaal);
   if (doel === _planLiveQ) return;
-  _planLiveQ = doel; _prepPlanNa = dir < 0;
+  _planLiveQ = doel; _prepPlanNa = dir < 0; _prepPlanMid = false;
   render();
 }
 
@@ -5666,8 +5665,10 @@ function _plekVanNummer(m, num) {
 // toe. Werkt op kopieën — de echte spelers worden hier nooit aangeraakt.
 function _pasGeplandToe(m, veld, deel, tot) {
   const hoort = s => (deel ? s.quarterNum === deel : !s.quarterNum);
-  const subs = (m.plannedSubs || []).filter(hoort);
-  const swaps = (m.plannedPosSwaps || []).filter(hoort);
+  // tot.eerste: enkel de wissels van het EERSTE wisselmoment (bij wissels in 3 delen), zie wisselIsEerste.
+  const eerstePas = !!(tot && tot.eerste);
+  const subs = (m.plannedSubs || []).filter(hoort).filter(s => !eerstePas || wisselIsEerste(m, s));
+  const swaps = (m.plannedPosSwaps || []).filter(hoort).filter(s => !eerstePas || wisselIsEerste(m, s));
   const nSubs = (tot && tot.soort === 'sub') ? tot.index : subs.length;
   for (let i = 0; i < nSubs; i++) {
     const s = subs[i];

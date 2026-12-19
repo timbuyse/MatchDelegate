@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.124 — Tornooiwedstrijd: wisselen in 3 delen
+
+- Bij een geplande tornooiwedstrijd kies je "Halfweg" (standaard) of "In 3 delen". Bij 3 delen teken je het veld bij de start, na 1/3 en na 2/3 van een blok (5' en 10' bij 15'); de wissels krijgen de minuut van hun moment. Nieuw optioneel veld `wisselDelen` op de wedstrijd.
+- De wedstrijdplan-PDF toont bij 3 delen nog start en einde met alle wissels ertussen.
+
 ## v3.0.123 — Forfait bij een tornooiwedstrijd, tornooien aanklikbaar op Vandaag in mijn club
 
 - Forfait kan nu ook bij een tornooiwedstrijd (bij de uitslag en achteraf via Bewerken). De ploeg die forfait geeft verliest en telt zo mee in de punten van het tornooi.
