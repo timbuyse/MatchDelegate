@@ -2887,7 +2887,7 @@ function planTijdlijnHtml(m, q, na, vanaf, bron) {
     // nummering van de chips in plaats van als het blok waar ze bij horen. pSing volgt de soort van de
     // wedstrijd, dus bij helften staat er "Helft 1".
     blokken.push(`<div class="plantl-blok">
-      <span class="plantl-nr">${pSing(m)} ${k}</span>
+      ${totaal > 1 ? `<span class="plantl-nr">${pSing(m)} ${k}</span>` : ''}
       <span class="plantl-paar${wisselDelen(m) === 3 ? ' drie' : ''}">${chip(k === q && !na && !_prepPlanMid, eigen, dur ? lab.start : 'start', 'false')}${wisselDelen(m) === 3 ? chip(k === q && !na && _prepPlanMid, iets, lab.mid, "'mid'") : ''}${chip(k === q && !!na, iets, dur ? lab.na : 'na', 'true')}</span>
     </div>`);
   }

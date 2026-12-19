@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.127 — Geen "Deel 1" bij één deel
+
+- Heeft een wedstrijd maar één deel, dan staat de titel "Deel 1" niet meer boven de wisselminuten in de planningskaart.
+
 ## v3.0.126 — Wedstrijdplan-PDF: middenveld bij wissels in 3 delen
 
 - Bij "In 3 delen" toont de wedstrijdplan-PDF (en het tornooiplan) drie velden naast elkaar: start, na 5' en na 10' (bij een blok van 15'). De wissels van elk moment staan onder het veld waar ze bij horen. Halfweg-wedstrijden blijven ongewijzigd.
