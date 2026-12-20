@@ -2188,6 +2188,11 @@ async function closeTournamentConfirm(id) {
   const wedstrijden = `${n} wedstrijd${n === 1 ? '' : 'en'}`;
   openModal(`<h3>${icI(IC.done)} Tornooi afsluiten?</h3>
     <p style="text-align:center;color:var(--txt2);margin-bottom:12px">"${esc(t.name)}" verhuist naar de gespeelde tornooien en er kunnen geen wedstrijden meer bijkomen. Je kan het altijd heropenen.</p>
+    ${/* DE EINDSTAND VRAGEN BIJ HET AFSLUITEN (Tim, 20-12-2026): ze stond enkel bij de info van het tornooi, en daar denk je er bij het afsluiten niet meer aan. Optioneel; een al ingevulde stand staat er alvast. */ ''}
+    <div class="fg"><label>Eindstand (optioneel)</label>
+      <input id="trn-close-standing" type="text" value="${esc(t.standing || '')}" placeholder="bv. 3e van 8" autocomplete="off">
+      <div style="font-size:11px;color:var(--txt2);padding-top:4px">Waar de ploeg eindigde. Je kan ze later nog aanpassen bij de gegevens van het tornooi.</div>
+    </div>
     ${n ? `<p style="text-align:center;font-size:13px;color:#b45309;background:var(--org-pale,#fff3e0);border:1px solid #fbbf24;border-radius:10px;padding:8px 10px;margin-bottom:14px">${icI(IC.warn)} Er ${n === 1 ? 'staat' : 'staan'} nog ${wedstrijden} op gepland.</p>` : ''}
     <button class="btn btn-green" onclick="doCloseTournament('${id}',false)">${icI(IC.check)} Afsluiten</button>
     ${n ? `<button class="btn btn-red" style="margin-top:8px" onclick="doCloseTournament('${id}',true)">${icI(IC.trash)} Afsluiten en ${wedstrijden} verwijderen</button>` : ''}
@@ -2198,11 +2203,14 @@ async function doCloseTournament(id, verwijderGepland) {
   const t = tournamentById(id); if (!t) return;
   if (_trnCloseBusy) return;   // dubbeltik-guard: zou de wedstrijden twee keer proberen te wissen
   _trnCloseBusy = true;
+  const standIn = ((document.getElementById('trn-close-standing') || {}).value || '').trim();   // vóór de awaits: het venster kan intussen weg zijn
   try {
     if (verwijderGepland) {
       const gepland = (await dbAll()).filter(m => m.tournamentId === id && m.status === 'planned');
       for (const m of gepland) await dbDel(m.id);
     }
+    // De eindstand uit het venster "Tornooi afsluiten" (leeg laten wist ze niet: enkel een ingevulde waarde overschrijft).
+    if (standIn) t.standing = standIn;
     t.status = 'done';
     t.closedAt = Date.now();
     saveTournament(t);

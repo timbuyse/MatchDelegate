@@ -844,11 +844,13 @@ function psdMomentNaarDeel(minuut, duur, aantalDelen) {
   if (!duur) return null;
   const q = minuut / duur;
   const rond = Math.round(q);
-  const isStart = Math.abs(q - rond) < 0.25;
+  // Een moment op de grens van twee delen (15', 30', 45' bij delen van 15) is het BEGIN van het volgende deel; elk ander moment valt
+  // erin. De marge is een halve minuut: 46' is dus een wisselmoment in het vierde deel en niet de start ervan (v3.0.131, "Merelbeke"-blad).
+  const isStart = Math.abs(minuut - rond * duur) <= 0.5;
   const deel = isStart ? rond + 1 : Math.floor(q) + 1;
   if (deel < 1 || deel > aantalDelen) return null;
   if (deel === 1 && isStart) return { deel: 1, na: false };
-  return { deel, na: !isStart };
+  return { deel, na: !isStart, rel: minuut - (deel - 1) * duur };
 }
 function psdMomentLabel(m, moment, blok) {
   if (blok.minuut === null) return 'Startopstelling';
@@ -1398,20 +1400,47 @@ async function psdOvernemen(bevestigd, enkelSelectie) {
   let aantal = 0, overgeslagen = 0;
   _planLineupDraft = {};
   _planNaDraft = {};
-  for (const b of (enkelSelectie ? [] : lz.blokken)) {
-    if (b.minuut === null) continue;
+  _planMidDraft = {};
+  // De wisselmomenten (alles wat geen begin van een deel is) per deel verzamelen: hun AANTAL bepaalt hoeveel keer er in dat deel
+  // gewisseld wordt (0×, 1× of 2×), en hun minuut wordt de minuut van de wissel (v3.0.131).
+  const naPerDeel = {};
+  const blokken = (enkelSelectie ? [] : lz.blokken).filter(b => b.minuut !== null).slice().sort((a, b) => a.minuut - b.minuut);
+  for (const b of blokken) {
     const mm = psdMomentNaarDeel(b.minuut, duur, delen);
     if (!mm) { overgeslagen++; continue; }
     const entries = naarEntries(b);
     if (!entries.length) { overgeslagen++; continue; }
-    if (mm.na) _planNaDraft[mm.deel] = entries; else _planLineupDraft[mm.deel] = entries;
+    if (mm.na) (naPerDeel[mm.deel] = naPerDeel[mm.deel] || []).push({ entries, rel: mm.rel });
+    else _planLineupDraft[mm.deel] = entries;
     aantal++;
+  }
+  const perDeelAantal = {}, minuten = {};
+  for (let k = 1; k <= delen; k++) {
+    const lijst = (naPerDeel[k] || []).sort((a, b) => a.rel - b.rel);
+    if (lijst.length > 2) overgeslagen += lijst.length - 2;
+    const gebruikt = lijst.slice(0, 2);
+    perDeelAantal[k] = gebruikt.length;
+    if (gebruikt.length === 1) { _planNaDraft[k] = gebruikt[0].entries; minuten[k] = [Math.round(gebruikt[0].rel) + 1, null]; }
+    if (gebruikt.length === 2) { _planMidDraft[k] = gebruikt[0].entries; _planNaDraft[k] = gebruikt[1].entries; minuten[k] = [Math.round(gebruikt[0].rel) + 1, Math.round(gebruikt[1].rel) + 1]; }
+  }
+  if (aantal && !enkelSelectie) {
+    // Het blad bepaalt hoeveel keer er per deel gewisseld wordt; een deel zonder wisselmoment op het blad krijgt 0×, met de wissels van een eerder plan eruit.
+    const kaart = {};
+    for (let k = 1; k <= delen; k++) kaart[k] = perDeelAantal[k] || 0;
+    for (const t of [m, match]) {
+      if (!t || t.id !== m.id) continue;
+      t.wisselPerDeel = kaart;
+      t.plannedSubs = (t.plannedSubs || []).filter(s => !(kaart[s.quarterNum] === 0)); if (!t.plannedSubs.length) delete t.plannedSubs;
+      t.plannedPosSwaps = (t.plannedPosSwaps || []).filter(s => !(kaart[s.quarterNum] === 0)); if (!t.plannedPosSwaps.length) delete t.plannedPosSwaps;
+    }
+    _planWisselMinuten = minuten;
   }
   if (aantal) {
     await _schrijfPlanDraft();
   } else {
-    _planLineupDraft = null; _planNaDraft = null;
+    _planLineupDraft = null; _planNaDraft = null; _planMidDraft = null;
   }
+  _planWisselMinuten = null;
 
   psdSt = null;
   await go('prep', m.id);

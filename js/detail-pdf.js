@@ -619,12 +619,6 @@ function modalDetailEditMenu() {
       ? 'Een speler toevoegen of vervangen. Iemand weghalen kan hier niet: bij een tornooi geldt één selectie voor de hele dag, die je op de tornooipagina aanpast.'
       : 'Een speler toevoegen, een verkeerde speler vervangen, of iemand weghalen die uiteindelijk niets deed.',
       'modalSelectieVerslag()')}
-    ${/* Zelfde ingang als bij een geplande wedstrijd (modalEditMatchMenu) en als het oogje in de
-         kopregel van het voorbereidingsscherm. Ook ná de wedstrijd zinvol: het verslag blijft anders
-         gewoon leesbaar voor wie je er net buiten wou houden.
-         Enkel voor de eigenaar (magKijkerBlokkeren): bij een gespeelde wedstrijd bestaat enkel nog het
-         deel per persoon, en dat is aan hem voorbehouden. */ ''}
-    ${(cloudReady && magKijkerBlokkeren()) ? menuItemHtml(IC.eye, 'Wie ziet deze wedstrijd?', 'Eén bepaalde kijker deze wedstrijd en dit verslag niet laten zien.', `modalWieZietWedstrijd('${m.id}')`) : ''}
     ${/* Enkel wanneer er ook echt een losse naam in staat — anders is het een menu-item dat bij elke
          wedstrijd belooft dat er iets recht te zetten valt. De kandidatenlijst rekent hier zonder de
          zusterploegen (die staan pas ná een cloud-lezing klaar), dus dit kan hooguit één item te veel
@@ -1626,7 +1620,7 @@ function selectionCardHtml(m) {
     ? `<button class="evt-edit plan-pen" style="float:right;margin:0 0 4px 8px" onclick="startSelectieWizard()" title="Selectie aanpassen" aria-label="Selectie aanpassen">${icI(IC.edit)}</button>` : "";
   return vsec("selectie", title, `<div class="card">${pen}
       ${blocks.map(([lbl, list]) => `<p style="font-size:14px;line-height:1.6;margin-bottom:6px">${lbl ? `<span style="color:var(--txt2)">${esc(lbl)}</span> ` : ''}${esc(list.map(nameWithNum).join(', '))}</p>`).join('')}
-    </div>`);
+    </div>`, m.status === "planned");   // bij een geplande wedstrijd standaard ingeklapt (Tim, 20-12-2026); derde argument = "leeg" = standaard dicht
 }
 // Thuis- en uitploeg bij naam: elke tussenstand wordt als "thuis – uit" weergegeven, dus bij een
 // uitwedstrijd staat de eigen ploeg tweede. Zonder deze namen erbij is dat niet af te leiden.
@@ -2347,7 +2341,7 @@ function pdfPlanDeelBlokDrie(doc, L, m, q, kopTekst) {
 // wedstrijdplan, "Wedstrijd 3 · 11:00 · Olsa Brakel" in het tornooiplan.
 function pdfPlanDeelBlok(doc, L, m, q, kopTekst) {
   // Bij wissels in 3 delen en iets om te wisselen: drie velden naast elkaar.
-  if (wisselDelen(m) === 3 && ((m.plannedSubs || []).some(s => s.quarterNum === q) || (m.plannedPosSwaps || []).some(s => s.quarterNum === q))) return pdfPlanDeelBlokDrie(doc, L, m, q, kopTekst);
+  if (wisselDelen(m, q) === 3 && ((m.plannedSubs || []).some(s => s.quarterNum === q) || (m.plannedPosSwaps || []).some(s => s.quarterNum === q))) return pdfPlanDeelBlokDrie(doc, L, m, q, kopTekst);
   const { MG, CW } = L;
   // De breedte is zo gekozen dat er ALTIJD twee delen op een pagina passen — ook op de eerste, waar de
   // kop al ruimte inneemt. Per deel kost dit ongeveer 73 pt naast het veld (kop, labels, bank,

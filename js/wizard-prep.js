@@ -1660,12 +1660,19 @@ async function startOpstellingWizard() {
 // plan heeft dan drie velden — start, na het eerste en na het tweede moment. OPTIONEEL veld: een wedstrijd
 // zonder het veld wisselt zoals altijd. Er verandert niets aan hoe wissels bewaard worden: het zijn gewone
 // plannedSubs met elk hun eigen `vanafMin`.
-function wisselDelen(m) { return (m && m.wisselDelen === 3) ? 3 : 2; }
+// HOEVEEL KEER WISSELEN PER DEEL (v3.0.131): 0 = geen wissels in dit deel, 1 = halverwege (standaard), 2 = na 1/3 en 2/3. Per deel instelbaar via
+// `m.wisselPerDeel = { '2': 0, '3': 2 }` (optioneel); zonder eigen waarde geldt het wedstrijdbrede `m.wisselDelen === 3` (= 2×, tornooi) of anders 1×.
+function wisselAantal(m, q) {
+  const k = m && q && m.wisselPerDeel ? m.wisselPerDeel[q] : undefined;
+  if (k === 0 || k === 1 || k === 2) return k;
+  return (m && m.wisselDelen === 3) ? 2 : 1;
+}
+function wisselDelen(m, q) { return wisselAantal(m, q) === 2 ? 3 : 2; }
 // vanafMin (minuutNUMMER, zie vanafMinStartMin) van het eerste en tweede wisselmoment; 2 delen: enkel het eerste.
-function wisselMinuten(m) {
+function wisselMinuten(m, q) {
   const d = (m && m.quarterDuration) || 0;
   if (!d) return [null, null];
-  return wisselDelen(m) === 3 ? [Math.floor(d / 3) + 1, Math.floor(2 * d / 3) + 1] : [Math.floor(d / 2) + 1, null];
+  return wisselDelen(m, q) === 3 ? [Math.floor(d / 3) + 1, Math.floor(2 * d / 3) + 1] : [Math.floor(d / 2) + 1, null];
 }
 // Behoort een wissel tot het EERSTE moment? Alles tot en met de helft van het blok, ook een met de hand verzette minuut.
 function wisselIsEerste(m, s) { const d = (m && m.quarterDuration) || 0; return !d || (s.vanafMin || 0) <= Math.floor(d / 2); }
@@ -1676,8 +1683,9 @@ let _prepPlanQ = 1;
 // de kop erboven blijft zeggen in welk blok je zit. Dit vervangt de regel dat een sprong naar een
 // ander blok de chip terugzette: stap voor stap is er geen sprong meer om te herstellen.
 // Eén stap binnen een blok: start → (midden) → einde. Geeft true als er binnen het blok nog een moment was.
-function planMomentStap(m, dir) {
-  const drie = wisselDelen(m) === 3;
+function planMomentStap(m, dir, q) {
+  if (wisselAantal(m, q) === 0) { _prepPlanNa = false; _prepPlanMid = false; return false; }   // 0×: dit deel heeft enkel zijn start
+  const drie = wisselDelen(m, q) === 3;
   if (dir > 0) {
     if (!_prepPlanNa && !_prepPlanMid) { if (drie) _prepPlanMid = true; else _prepPlanNa = true; return true; }
     if (_prepPlanMid) { _prepPlanMid = false; _prepPlanNa = true; return true; }
@@ -1691,7 +1699,7 @@ function _prepPlanNav(dir) {
   const total = plannedPartsCount(match);
   // Binnen hetzelfde blok van het ene moment naar het andere: geen blokwissel, dus niets weg te
   // schrijven — ook niet tijdens het bewerken.
-  if (planMomentStap(match, dir)) { _planNaOpen = 0; render(); return; }
+  if (planMomentStap(match, dir, _prepPlanQ)) { _planNaOpen = 0; render(); return; }
   const doel = Math.min(Math.max(1, _prepPlanQ + dir), total);
   if (doel === _prepPlanQ) return;   // aan het begin of het einde van de wedstrijd
   // Vooruit landen we op de START van het volgende blok, achteruit op het LAATSTE moment van het
@@ -1766,8 +1774,8 @@ function planTweeVelden(m, q) {
   // dezelfde opstelling, en dat is een juist antwoord.
   const na = _pasGeplandToe(m, start.map(p => ({ ...p })), q, null);
   // Bij wissels in 3 delen is er ook een veld na het EERSTE wisselmoment.
-  const mid = (wisselDelen(m) === 3 && _prepPlanMid) ? _pasGeplandToe(m, start.map(p => ({ ...p })), q, { eerste: true }) : null;
-  const toonNa = _prepPlanNa;
+  const mid = (wisselDelen(m, q) === 3 && _prepPlanMid) ? _pasGeplandToe(m, start.map(p => ({ ...p })), q, { eerste: true }) : null;
+  const toonNa = _prepPlanNa && wisselAantal(m, q) > 0;
   return {
     veld: mid || (toonNa ? na : start),
     toonNa: toonNa || !!mid,
@@ -1787,11 +1795,45 @@ function prepPlanHerkomstHtml(m, q) {
   const bron = vorige ? `${pSingLow(m)} ${vorige}` : `de startopstelling`;
   return `<div style="${stijl}">${icI(IC.clipboard)} Volgt ${bron}, met de wissels die je onderweg <b>doorvoert</b> — geplande wissels gaan niet vanzelf af.</div>`;
 }
+// Per deel kiezen hoeveel keer er gewisseld wordt: 0× (geen wissels), 1× (halverwege) of 2× (na 1/3 en 2/3). Eén regel voor het deel dat
+// openstaat, enkel tijdens het bewerken (v3.0.131). Voorlopig enkel bij gewone wedstrijden; bij een tornooiwedstrijd staat de keuze op de titelregel.
+function planAantalRijHtml(m, ro, q, inline) {
+  if (ro || m.tournamentId || !canManage() || (inline && !_planInline)) return '';
+  const nu = wisselAantal(m, q);
+  const chip = n => `<span class="start-chip${nu === n ? ' on' : ''}" style="padding:3px 11px;font-size:12px" onclick="planZetWisselAantal(${q},${n})">${n}×</span>`;
+  const lab = plannedPartsCount(m) > 1 ? `Wisselen tijdens ${pSingLow(m)} ${q}` : 'Wisselen tijdens dit deel';
+  return `<div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--bdr);padding-top:10px;margin:8px 0 10px"><span style="font-size:13px;color:var(--txt2);flex:1">${lab}</span>${chip(0)}${chip(1)}${chip(2)}</div>`;
+}
+async function planZetWisselAantal(q, n) {
+  if (!match || !canManage() || wisselAantal(match, q) === n) return;
+  const heeft = (match.plannedSubs || []).some(s => s.quarterNum === q) || (match.plannedPosSwaps || []).some(s => s.quarterNum === q);
+  const toepassen = async () => {
+    // Wat je al getekend had, eerst bewaren volgens de oude indeling; daarna omschakelen.
+    await _schrijfPlanDraft();
+    _planLineupDraft = {}; _planLineupSel = null;
+    const standaard = match.wisselDelen === 3 ? 2 : 1;
+    const kaart = Object.assign({}, match.wisselPerDeel);
+    if (n === standaard) delete kaart[q]; else kaart[q] = n;
+    if (Object.keys(kaart).length) match.wisselPerDeel = kaart; else delete match.wisselPerDeel;
+    if (n === 0) {
+      match.plannedSubs = (match.plannedSubs || []).filter(s => s.quarterNum !== q); if (!match.plannedSubs.length) delete match.plannedSubs;
+      match.plannedPosSwaps = (match.plannedPosSwaps || []).filter(s => s.quarterNum !== q); if (!match.plannedPosSwaps.length) delete match.plannedPosSwaps;
+    }
+    _prepPlanNa = false; _prepPlanMid = false; _planNaOpen = 0;
+    await dbSave(match);
+    if (!_planInline && document.querySelector('#modal .modal')) modalPlannedLineups(_planLineupQ); else render();
+  };
+  if (n === 0 && heeft) {
+    showConfirm(`Op 0× wisselen verdwijnen de geplande wissels van ${pSingLow(match)} ${q}. Doorgaan?`, toepassen, 'Ja, wissels wissen', 'btn-red');
+    return;
+  }
+  await toepassen();
+}
 // Per wedstrijd kiezen: halfweg wisselen (standaard) of in 3 delen (wissels na 1/3 en 2/3 van een blok). Voorlopig enkel
 // bij tornooiwedstrijden (Tim, 19-12-2026). Niet tijdens het tekenen: dan staan er werkkopieën open die bij een ander aantal momenten niet meer kloppen.
 function planDelenKeuzeHtml(m, ro, inRij) {
   if (ro || !m.tournamentId || !canManage() || plannedPartsCount(m) !== 1) return '';   // enkel bij een wedstrijd van één deel
-  const drie = wisselDelen(m) === 3;
+  const drie = wisselDelen(m, q) === 3;
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="planZetWisselDelen(${n})">${t}</span>`;
   if (inRij) return `<span style="display:flex;align-items:center;gap:5px" title="Gepland wisselen: één keer (halfweg) of twee keer (in 3 delen)">${chip(2, '1× wisselen')}${chip(3, '2× wisselen')}</span>`;
   return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px"><span style="font-size:12px;color:var(--txt2)">Gepland wisselen:</span>${chip(2, '1×')}${chip(3, '2×')}</div>`;
@@ -1863,7 +1905,7 @@ function prepPlanningHtml(m, ro) {
     // precies daar zag je de geplande minuten nooit — terwijl een tornooi juist de plek is waar de
     // verdeling over de spelers telt.
     return `<div class="card">${potlood ? `<div class="lc-nav"><span class="lc-nav-lbl">Opstelling</span>${planDelenKeuzeHtml(m, ro, true)}${potlood}</div>` : ''}
-      ${planTijdlijnHtml(m, 1, _prepPlanNa)}${slide(1)}</div>
+      ${planTijdlijnHtml(m, 1, _prepPlanNa)}${planAantalRijHtml(m, ro, 1, true)}${slide(1)}</div>
       ${planSpeeltijdHtml(m)}`;
   }
   return `<div class="card"><div class="lc-wrap" id="pp-wrap">
@@ -1876,7 +1918,7 @@ function prepPlanningHtml(m, ro) {
       <button class="lc-btn" id="pp-next" onclick="_prepPlanNav(1)" ${(_prepPlanQ === total && _prepPlanNa) ? 'disabled' : ''}>›</button>
       ${potlood}
     </div>
-    ${planDelenKeuzeHtml(m, ro)}${planTijdlijnHtml(m, _prepPlanQ, _prepPlanNa)}
+    ${planDelenKeuzeHtml(m, ro)}${planTijdlijnHtml(m, _prepPlanQ, _prepPlanNa)}${planAantalRijHtml(m, ro, _prepPlanQ, true)}
     ${Array.from({ length: total }, (_, i) => slide(i + 1)).join('')}
   </div></div>
   ${planSpeeltijdHtml(m)}`;
@@ -1925,18 +1967,8 @@ function renderPrep() {
     <div><h1>${matchTitle(m)}</h1><div class="hdr-sub">${af ? `${icI(IC.close)} Geannuleerd` : `${icI(IC.calendar)} Gepland`} · ${m.location} · ${matchWhen(m)} · ${m.matchType}</div></div>
   </div>`;
     const verborgen = matchVerborgenVoorKijkers(m);
-    // Sinds v1.57.0 opent het oogje een VENSTER in plaats van meteen om te schakelen: er staan nu
-    // twee schakelaars achter (alle kijkers tegelijk, of één persoon), en die passen niet in één tik.
-    // Het oogje kleurt goud zodra er iets beperkt is — voor alle kijkers óf voor één.
-    // De telling per persoon enkel voor de eigenaar: een ploegbeheerder kan daar toch niets aan doen
-    // (magKijkerBlokkeren in views-account.js), en dan hoort het ook niet in zijn tooltip te staan.
-    const perPersoon = magKijkerBlokkeren() ? (m.kijkersGeblokkeerd || []).length : 0;
-    const beperkt = verborgen || !!perPersoon;
-    const titel = verborgen
-      ? 'Niet aan kijkers getoond — tik om te wijzigen'
-      : (perPersoon
-        ? `${perPersoon === 1 ? 'Eén kijker ziet' : perPersoon + ' kijkers zien'} deze wedstrijd niet — tik om te wijzigen`
-        : 'Zichtbaar voor kijkers — tik om te wijzigen');
+    const beperkt = verborgen;
+    const titel = verborgen ? 'Niet aan kijkers getoond — tik om te wijzigen' : 'Zichtbaar voor kijkers — tik om te wijzigen';
     return `
   <div class="hdr"><button class="back" onclick="${prepBack}">‹</button>
     <div><h1>${matchTitle(m)}</h1><div class="hdr-sub">${af ? `${icI(IC.close)} Geannuleerd` : `${icI(IC.calendar)} Gepland`} · ${m.location} · ${matchWhen(m)} · ${m.matchType}</div></div>
@@ -2040,9 +2072,8 @@ function renderPrep() {
          daarna zou een keuze voorstellen die niets meer doet. En enkel bij een ploeg met kijkers in de
          cloud — lokaal is er niemand voor wie je iets kan verbergen. */ ''}
     `}
-    <div class="sec">Info</div>
     ${/* INFO IN TWEE KOLOMMEN (Tim, 19-12-2026): het label klein boven de waarde, korte gegevens naast elkaar. Lange waarden (trainers, adres) over de volle breedte, zodat ze niet in een smalle kolom afbreken. */ ''}
-    <div class="card">${info.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px">${info.map(([k, v]) => `<div style="min-width:0${String(v).length > 24 ? ';grid-column:1/-1' : ''}"><div style="font-size:11px;color:var(--txt2)">${k}</div><div style="font-weight:600;font-size:14px;overflow-wrap:anywhere">${esc(v)}</div></div>`).join('')}</div>` : '<p style="color:var(--txt2);font-size:14px">Geen extra info.</p>'}</div>
+    ${vsec('info', 'Info', `<div class="card">${info.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px">${info.map(([k, v]) => `<div style="min-width:0${String(v).length > 24 ? ';grid-column:1/-1' : ''}"><div style="font-size:11px;color:var(--txt2)">${k}</div><div style="font-weight:600;font-size:14px;overflow-wrap:anywhere">${esc(v)}</div></div>`).join('')}</div>` : '<p style="color:var(--txt2);font-size:14px">Geen extra info.</p>'}</div>`, false)}
     ${/* EN DE SELECTIE, VOOR EEN KIJKER (Tim, 12-10-2026: "laat toe dat kijkers die op een match
          klikken ook de 'selectie' zien"). Wie meespeelt is iets anders dan het plan: een ouder wil
          weten of zijn kind erbij is, en dat staat los van wie waar begint.
@@ -2184,9 +2215,7 @@ function modalEditMatchMenu() {
          vinden terwijl je naar de opstelling kijkt, niet weggestopt in dit menu. */ ''}
     ${/* Dezelfde ingang als het oogje in de kopregel — wie hier zoekt, vindt het hier (Tims regel bij
          "Wedstrijdinfo ophalen"). Enkel mét cloud: zonder verbinding heeft een ploeg geen kijkers. */ ''}
-    ${cloudReady ? item(IC.eye, 'Wie ziet deze wedstrijd?', magKijkerBlokkeren()
-      ? 'Deze wedstrijd nog niet aan de kijkers tonen, of één bepaalde kijker ze niet laten zien.'
-      : 'Deze wedstrijd nog niet aan de kijkers van je ploeg tonen.', `modalWieZietWedstrijd('${m.id}')`) : ''}
+    ${cloudReady ? item(IC.eye, 'Wie ziet deze wedstrijd?', 'Deze wedstrijd nog niet aan de kijkers van je ploeg tonen.', `modalWieZietWedstrijd('${m.id}')`) : ''}
     ${item(IC.timer, 'Uitslag ingeven', 'De wedstrijd niet live volgen, maar achteraf enkel de uitslag ingeven.', 'modalQuickResult()')}
     ${/* De openbare wedstrijdpagina van de bond uitlezen (zie import-vv.js). Staat hier onder
          "Uitslag ingeven", want het is dezelfde soort handeling: een wedstrijd die je niet gevolgd
@@ -2838,7 +2867,7 @@ function togglePlanInline() {
 // Zonder bekende blokduur (oude of half ingevulde wedstrijd) vallen we terug op de oude woorden.
 function planBlokTijdLabels(m, q) {
   const dur = (m && m.quarterDuration) || 0;
-  const drie = wisselDelen(m) === 3;
+  const drie = wisselDelen(m, q) === 3;
   if (!dur) return { start: 'Bij de start', mid: 'Na wissel 1', na: drie ? 'Na wissel 2' : 'Na de wissels' };
   const fmt = n => String(Math.round(n * 10) / 10).replace('.', ',') + "'";
   const begin = (q - 1) * dur;
@@ -2890,7 +2919,7 @@ function planTijdlijnHtml(m, q, na, vanaf, bron) {
     // wedstrijd, dus bij helften staat er "Helft 1".
     blokken.push(`<div class="plantl-blok">
       ${totaal > 1 ? `<span class="plantl-nr">${pSing(m)} ${k}</span>` : ''}
-      <span class="plantl-paar${wisselDelen(m) === 3 ? ' drie' : ''}">${chip(k === q && !na && !_prepPlanMid, eigen, dur ? lab.start : 'start', 'false')}${wisselDelen(m) === 3 ? chip(k === q && !na && _prepPlanMid, iets, lab.mid, "'mid'") : ''}${chip(k === q && !!na, iets, dur ? lab.na : 'na', 'true')}</span>
+      <span class="plantl-paar${wisselDelen(m, k) === 3 ? ' drie' : ''}">${chip(k === q && (wisselAantal(m, k) === 0 || (!na && !_prepPlanMid)), eigen, dur ? lab.start : 'start', 'false')}${wisselDelen(m, k) === 3 && wisselAantal(m, k) > 0 ? chip(k === q && !na && _prepPlanMid, iets, lab.mid, "'mid'") : ''}${wisselAantal(m, k) > 0 ? chip(k === q && !!na, iets, dur ? lab.na : 'na', 'true') : ''}</span>
     </div>`);
   }
   // Eén kolom per blok, zodat de hele wedstrijd op één regel staat. Past dat niet — vier kwarten op
@@ -2933,7 +2962,7 @@ function planNaLeeg(m, q) {
 function planNaStart(q) {
   _planNaOpen = q;
   _prepPlanQ = q; _planLineupQ = q;
-  const opMid = wisselDelen(match) === 3 && _prepPlanMid;   // bij 3 delen open je het moment waar je op stond
+  const opMid = wisselDelen(match, q) === 3 && _prepPlanMid;   // bij 3 delen open je het moment waar je op stond
   _prepPlanNa = !opMid; _prepPlanMid = opMid;
   if (!_planInline) { _planLineupDraft = {}; _planLineupSel = null; _planInline = true; }
   render();
@@ -2965,7 +2994,7 @@ function plannerNaBodyHtml(m, deel) {
   const bank = sortedByName((m.players || []).filter(p => magNogMeedoen(m, p) && !opVeld.has(p.id)));
   const selId = _planLineupSel ? _planLineupSel.id : null;
   // Bij wissels in 3 delen vergelijkt het eindveld met het middenveld (de wissels van het tweede moment).
-  const voorVeld = (wisselDelen(m) === 3 && !_prepPlanMid) ? planMidBaseNu(m, deel) : start;
+  const voorVeld = (wisselDelen(m, deel) === 3 && !_prepPlanMid) ? planMidBaseNu(m, deel) : start;
   const { subs, swaps, zonderVervanger, zonderPlek } = leidWisselsAf(m, voorVeld, veld);
   const naam = id => fieldName(m, id);
   const regels = [
@@ -3046,18 +3075,20 @@ function plannerBodyHtml(m, deel, inline) {
     ${/* Inline heeft de kaart zelf al pijltjes en een label per blok; die knoppenrij zou dat dubbel
          doen. In het venster is ze de enige manier om te springen, dus daar blijft ze staan. */ ''}
     ${(totaal > 1 && !inline) ? `<div class="tgl" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${chips}</div>${bolUitleg}` : ''}
-    ${inline ? '' : planDelenKeuzeHtml(m, ro)}
+    ${inline ? '' : planDelenKeuzeHtml(m, ro) + planAantalRijHtml(m, ro, deel, false)}
     ${/* VASTE HOOGTE: deze uitleg verschilt per chip en per blok, en zonder deze hoogte schoof het
          veld eronder telkens een regel op of neer bij het bladeren (Tims melding, 25-08-2026). */ ''}
-    <div style="min-height:60px;display:flex;align-items:center;justify-content:center"><p style="text-align:center;color:var(--txt2);font-size:13px;margin:0">${uitleg}</p></div>
+    ${ro ? `<div style="min-height:60px;display:flex;align-items:center;justify-content:center"><p style="text-align:center;color:var(--txt2);font-size:13px;margin:0">${uitleg}</p></div>` : ''}
     ${/* Uitklapper i.p.v. een pop-up: wie het mechanisme kent, ziet één regeltje; wie het niet kent,
          leest het hier. De tekst volgt precies wat de code doet — zetGeplandeOpstellingKlaar() bij
          het einde van een deel, startQuarter() bij de start, en plannedSubs die NOOIT vanzelf afgaan
-         (zie de commentaar bij "GEPLANDE (KLAARGEZETTE) WISSELS" in live-match.js). */ ''}
-    ${(!ro && totaal > 1) ? `<details class="more-details" style="margin-bottom:12px">
+         (zie de commentaar bij "GEPLANDE (KLAARGEZETTE) WISSELS" in live-match.js).
+         DE UITLEG "TIK EEN SPELER EN DAN…" STAAT NU OOK IN DEZE UITKLAPPER (Tim, 20-12-2026): ze nam te veel plaats in. */ ''}
+    ${!ro ? `<details class="more-details" style="margin-bottom:12px">
       <summary>Hoe werkt dit?</summary>
       <div style="font-size:13px;color:var(--txt2);margin-top:10px;line-height:1.45">
-        ${/* "en positiewissels" geschrapt (audit 23-08-2026): die knop is er sinds v0.58.0 uit, dus die
+        <p style="margin-bottom:8px">${uitleg}</p>
+        ${totaal > 1 ? `${/* "en positiewissels" geschrapt (audit 23-08-2026): die knop is er sinds v0.58.0 uit, dus die
              belofte stuurde je op zoek naar een ingang die niet bestaat. Precies het soort restant
              waar deze audit naar zocht — Tims eigen voorbeeld. Verschuivingen binnen het veld leidt de
              app zelf af uit de opstelling; dat staat in de derde alinea hieronder. */ ''}
@@ -3065,7 +3096,7 @@ function plannerBodyHtml(m, deel, inline) {
         <p style="margin-bottom:8px"><b>Vul je een ${pSingLow(m)} in</b>, dan zorgt de app dat die opstelling er ook echt komt. Bij het einde van het vorige ${pSingLow(m)} vergelijkt ze het <b>werkelijke</b> veld met jouw plan en zet ze de nodige wissels klaar in het rustscherm; bij de start worden die automatisch doorgevoerd. Ook als er onderweg heel andere dingen gebeurden dan gepland. Had je in de rust zelf al wissels klaargezet, dan blijft dat staan — je handwerk wordt niet overschreven.</p>
         <p style="margin-bottom:8px"><b>Vul je een ${pSingLow(m)} niet in</b>, dan begint het zoals het vorige <b>eindigt</b>, met de wissels die je daar doorvoerde erin, en zet de app niets klaar.</p>
         <p style="margin-bottom:8px">De wissels die je hieronder plant voor <b>tijdens</b> een ${pSingLow(m)} gaan niet vanzelf af: die voer je zelf door op het moment dat je ze wil.</p>
-        <p style="margin:0"><b>Tip:</b> doorloop de ${pPlural(m)} van voor naar achter. Een ${pSingLow(m)} dat je zelf invult (●) krijgt een eigen opstelling en volgt de eerdere ${pPlural(m)} daarna niet meer — wijzig je later nog iets aan ${pSingLow(m)} 2, dan past ${pSingLow(m)} 3 zich dus niet meer aan. Met <b>Plan voor ${pSingLow(m)} X wissen</b> maak je dat weer ongedaan.</p>
+        <p style="margin:0"><b>Tip:</b> doorloop de ${pPlural(m)} van voor naar achter. Een ${pSingLow(m)} dat je zelf invult (●) krijgt een eigen opstelling en volgt de eerdere ${pPlural(m)} daarna niet meer — wijzig je later nog iets aan ${pSingLow(m)} 2, dan past ${pSingLow(m)} 3 zich dus niet meer aan. Met <b>Plan voor ${pSingLow(m)} X wissen</b> maak je dat weer ongedaan.</p>` : ''}
       </div></details>` : ''}
     ${plannedLineupWarnHtml(m, deel)}
     ${/* plek: true → de onbezette roosterplekken worden getekend en zijn aantikbaar, zodat je hier een
@@ -3163,7 +3194,7 @@ async function _schrijfPlanDraft() {
     // één anders, dan pas je díé aan met het potloodje. Zelfde velden als een met de hand geplande wissel (v1.9.1).
     // Bij wissels in 3 delen (m.wisselDelen === 3) zijn er twee momenten: start → midden krijgt de minuut van het
     // eerste, midden → einde die van het tweede (v3.0.124).
-    const [min1, min2] = wisselMinuten(m);
+    const [min1, min2] = (_planWisselMinuten && _planWisselMinuten[deel]) || wisselMinuten(m, deel);
     const stap = (voor, na, vanafMin) => {
       const { subs, swaps } = leidWisselsAf(m, voor, na);
       const extra = o => { if (vanafMin) o.vanafMin = vanafMin; return o; };
@@ -3173,7 +3204,7 @@ async function _schrijfPlanDraft() {
       };
     };
     let nieuwSubs, nieuwSwaps;
-    if (wisselDelen(m) === 3) {
+    if (wisselDelen(m, deel) === 3) {
       const mid = midDraft[deel] ? plannedLineupPlayers(m, midDraft[deel]) : _pasGeplandToe(m, start.map(p => ({ ...p })), deel, { eerste: true });
       const oudTweede = (m.plannedSubs || []).some(s => s.quarterNum === deel && !wisselIsEerste(m, s)) || (m.plannedPosSwaps || []).some(s => s.quarterNum === deel && !wisselIsEerste(m, s));
       const einde = naDraft[deel] ? plannedLineupPlayers(m, naDraft[deel])
@@ -3314,6 +3345,7 @@ function planLineupTap(kind, id) {
 // Doorgemeten op 1350 willekeurige gevallen: de instructies die hieruit komen leveren via de échte
 // veldMetGeplandeWissels() telkens exact de getekende opstelling op, met het wiskundig minimum aantal
 // positiewissels.
+let _planWisselMinuten = null;   // enkel tijdens het inlezen van een voorbereidingsblad: { deel: [min1, min2] } i.p.v. de standaardminuten
 let _planNaDraft = null; _planMidDraft = null;   // { deelnummer: opstelling } — het getekende eindveld, tot Opslaan
 // Het eindveld van een blok zoals het er nú uitziet: het getekende veld als je eraan werkte, anders
 // afgeleid uit wat er opgeslagen staat. Beide vertrekken van de werkkopie van de STARTopstelling,
@@ -3325,10 +3357,10 @@ function planMidBaseNu(m, q) {
   return _pasGeplandToe(m, start, q, { eerste: true });
 }
 // Het veld dat je nu aan het tekenen bent: het midden of het einde.
-function planTekenBaseNu(m, q) { return (_prepPlanMid && wisselDelen(m) === 3) ? planMidBaseNu(m, q) : planNaBaseNu(m, q); }
+function planTekenBaseNu(m, q) { return (_prepPlanMid && wisselDelen(m, q) === 3) ? planMidBaseNu(m, q) : planNaBaseNu(m, q); }
 function planNaBaseNu(m, q) {
   if (_planNaDraft && _planNaDraft[q]) return _planNaDraft[q].map(p => ({ ...p }));
-  if (wisselDelen(m) === 3 && _planMidDraft && _planMidDraft[q]) return _planMidDraft[q].map(p => ({ ...p }));   // het eindveld start waar het midden stopt
+  if (wisselDelen(m, q) === 3 && _planMidDraft && _planMidDraft[q]) return _planMidDraft[q].map(p => ({ ...p }));   // het eindveld start waar het midden stopt
   const start = plannedLineupPlayers(m, planLineupBaseNu(m, q));
   return _pasGeplandToe(m, start, q, null);
 }
@@ -3364,7 +3396,7 @@ function leidWisselsAf(m, voor, na) {
   return { subs, swaps, zonderVervanger: eruit.slice(subs.length), zonderPlek: rest };
 }
 function _savePlanNa(deel, lijst) {
-  const mid = _prepPlanMid && wisselDelen(match) === 3;
+  const mid = _prepPlanMid && wisselDelen(match, deel) === 3;
   if (mid) { _planMidDraft = _planMidDraft || {}; _planMidDraft[deel] = lijst.map(p => _planEntry(p)); }
   else { _planNaDraft = _planNaDraft || {}; _planNaDraft[deel] = lijst.map(p => _planEntry(p)); }
   modalPlannedLineups();

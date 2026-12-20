@@ -9,6 +9,14 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.131 — Wisselen per deel, trainerblad, kijkers, eindstand
+
+- Gewone wedstrijden: per deel kiezen hoeveel keer er gewisseld wordt (0×, 1× of 2×), tijdens het bewerken op één regel "Wisselen tijdens kwart 2". De tijdlijn volgt de keuze; bij 2× teken je start, na 1/3 en na 2/3. Nieuw optioneel veld `wisselPerDeel` op de wedstrijd.
+- De lange uitleg bij de planner zit nu achter "Hoe werkt dit?". De info van een geplande wedstrijd is inklapbaar en de selectie staat standaard dicht.
+- Trainerblad inlezen: de app telt de wisselmomenten per deel (0×, 1× of 2×) en gebruikt hun echte minuut. Een moment vlak na een deelgrens (46' bij delen van 15') geldt niet meer als start van dat deel en overschrijft de opstelling niet meer.
+- Eén kijker uit één wedstrijd houden bestaat niet meer; "alle kijkers" (enkel vóór de aftrap) blijft. Een oud veld `kijkersGeblokkeerd` wordt genegeerd.
+- Tornooi afsluiten vraagt de eindstand (optioneel).
+
 ## v3.0.130 — "1× / 2× wisselen" enkel bij één deel
 
 - De keuze "1× wisselen / 2× wisselen" verschijnt alleen nog bij een wedstrijd van één deel (planscherm, planvenster en wizard).

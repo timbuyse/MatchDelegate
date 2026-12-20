@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.130'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.131'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -5549,9 +5549,7 @@ function matchVerborgenVoorKijkers(m) {
 // dingen: er staan gebruikerscodes in en geen namen (de namen staan in een tak die enkel beheerders
 // lezen), en applyCloudMatch gooit de wedstrijd bij zo'n kijker ook echt van het toestel af in plaats
 // van ze enkel te verbergen. Het blijft een gordijn en geen slot — zie de changelog van v1.57.0.
-function matchKijkerGeblokkeerd(m, uid) {
-  return !!(uid && m && Array.isArray(m.kijkersGeblokkeerd) && m.kijkersGeblokkeerd.indexOf(uid) >= 0);
-}
+function matchKijkerGeblokkeerd(m, uid) { return false; }   // AFGESCHAFT (Tim, 20-12-2026): een kijker per wedstrijd uitsluiten bestaat niet meer; een oud veld kijkersGeblokkeerd wordt genegeerd.
 // HIER STAAT BEWUST `isAdmin` EN NIET `canLive()`. Die laatste is onwaar zodra een beheerder in
 // KIJKMODUS staat, en dan zou een beheerder die ooit kijker was — en dus nog in zo'n lijstje kan
 // staan — zijn eigen wedstrijd van zijn toestel zien verdwijnen. Het gaat hier om de rol, niet om
