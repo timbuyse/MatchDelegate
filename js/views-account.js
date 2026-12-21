@@ -5790,6 +5790,9 @@ function fbVerwijder(uid, id) {
 // kaartje erbij = één regel in NIEUWS_KAARTJES met een eigen, nooit hergebruikte `id`.
 // `enkelBeheerders`: zoals bij de versiemelding (nieuwsBeheerder) — wie enkel meekijkt heeft er niets aan.
 const NIEUWS_KAARTJES = [
+  { id: 'wissels-per-deel-2026', enkelBeheerders: true,
+    kop: 'Wissels per deel (kwart, helft)',
+    tekst: 'Je kiest nu per deel (kwart, helft) hoeveel keer je wisselt: 0×, 1× of 2×. Bij 2× plan je twee wisselmomenten in één deel, bijvoorbeeld na 5\' en na 10\'. Zo kan je elk deel anders aanpakken.' },
   { id: 'kalender-2de-helft-2026', enkelBeheerders: true,
     kop: 'Kalender tweede seizoenshelft',
     tekst: 'De wedstrijden van de tweede seizoenshelft staan nu in de app. Je vindt ze bij Wedstrijden van je ploeg.' },

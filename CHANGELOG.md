@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.132 — Nieuwskaartje over wissels per deel
+
+- Op het homescherm staat voor beheerders een kaartje "Wissels per deel (kwart, helft)" dat de keuze 0×, 1× of 2× wisselen aankondigt. Het kruisje haalt het op dat toestel voorgoed weg.
+
 ## v3.0.131 — Wisselen per deel, trainerblad, kijkers, eindstand
 
 - Gewone wedstrijden: per deel kiezen hoeveel keer er gewisseld wordt (0×, 1× of 2×), tijdens het bewerken op één regel "Wisselen tijdens kwart 2". De tijdlijn volgt de keuze; bij 2× teken je start, na 1/3 en na 2/3. Nieuw optioneel veld `wisselPerDeel` op de wedstrijd.
