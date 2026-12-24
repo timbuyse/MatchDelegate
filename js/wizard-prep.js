@@ -1833,7 +1833,7 @@ async function planZetWisselAantal(q, n) {
 // bij tornooiwedstrijden (Tim, 19-12-2026). Niet tijdens het tekenen: dan staan er werkkopieën open die bij een ander aantal momenten niet meer kloppen.
 function planDelenKeuzeHtml(m, ro, inRij) {
   if (ro || !m.tournamentId || !canManage() || plannedPartsCount(m) !== 1) return '';   // enkel bij een wedstrijd van één deel
-  const drie = wisselDelen(m, q) === 3;
+  const drie = wisselDelen(m, 1) === 3;   // altijd deel 1: zie de regel hierboven
   const chip = (n, t) => `<span class="start-chip${(n === 3) === drie ? ' on' : ''}" style="padding:4px 10px;font-size:12px" onclick="planZetWisselDelen(${n})">${t}</span>`;
   if (inRij) return `<span style="display:flex;align-items:center;gap:5px" title="Gepland wisselen: één keer (halfweg) of twee keer (in 3 delen)">${chip(2, '1× wisselen')}${chip(3, '2× wisselen')}</span>`;
   return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px"><span style="font-size:12px;color:var(--txt2)">Gepland wisselen:</span>${chip(2, '1×')}${chip(3, '2×')}</div>`;

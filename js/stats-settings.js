@@ -1716,8 +1716,9 @@ async function tgvHerstelWedstrijd(i) {
   // duidelijke melding en twee uitwegen, dus het loopt niet dood — maar je hoort het te weten vóór je
   // terugzet, en of het tornooi zelf nog in de prullenmand staat.
   const trnId = w.match.tournamentId;
-  const trnWeg = !!trnId && !(myTournaments || []).some(t => t.id === trnId);
-  const trnInMand = trnWeg && ((tgvState || {}).tornooien || []).some(t => (t.tournament || {}).id === trnId || t.id === trnId);
+  const trnInMand = !!trnId && ((tgvState || {}).tornooien || []).some(t => t.tid === w.tid && t.id === trnId);
+  // De lokale tornooilijst is die van de ACTIEVE ploeg. Voor een andere ploeg zeggen we enkel iets als het tornooi in de prullenmand staat.
+  const trnWeg = !!trnId && (trnInMand || w.tid === activeTeamId) && !getTournaments().some(t => t.id === trnId);
   const extra = !trnWeg ? '' : (trnInMand
     ? ' Let op: het tornooi waar deze wedstrijd bij hoorde staat óók in de prullenmand. Zet eerst dat tornooi terug, dan hangt ze er weer aan.'
     : ' Let op: het tornooi waar deze wedstrijd bij hoorde bestaat niet meer. Ze komt terug als losse wedstrijd.');

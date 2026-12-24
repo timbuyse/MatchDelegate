@@ -2775,7 +2775,7 @@ function _renderPrModal() {
     <div class="place-chips">${nogTeDoen.map(p => `<span class="place-chip ${_pr.sel && _pr.sel.id === p.id ? 'sel' : ''}" onclick="_prTap('field','${p.id}')">${numSpan(p, 'pcn')}${esc(fieldName(match, p.id))}</span>`).join('')}</div>` : ''}
     <p style="font-size:12px;color:var(--txt2);margin:12px 0 0">Wie er speelt verandert hier niet — enkel waar ze staan. Voor een wissel gebruik je het potloodje bij die wissel zelf.</p>
     <button class="btn btn-green" style="margin-top:10px" onclick="_savePosSwapReeks()">${icI(IC.check)} Opslaan</button>
-    <button class="btn btn-pale" style="margin-top:8px;color:var(--rd)" onclick="_pr=null;confirmDeleteEvents(['${ids.join("','")}'])">${icI(IC.trash)} Positiewisselingen verwijderen</button>
+    <button class="btn btn-pale" style="margin-top:8px;color:var(--rd)" onclick="_pr=null;confirmDeleteEvents(['${_pr.ids.join("','")}'])">${icI(IC.trash)} Positiewisselingen verwijderen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="_pr=null;closeModal()">Annuleren</button>`);
 }
 // De nieuwe ruils op de gekozen speeltijd — dezelfde als voordien, tenzij de minuut verzet is.

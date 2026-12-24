@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.133 — Tornooiwedstrijd met opstelling opent weer
+
+- Een tornooiwedstrijd van één deel mét opstelling ging niet open: het scherm liep vast op de keuze "1× / 2× wisselen" (sinds v3.0.131).
+- Een reeks positiewisselingen achteraf aanpassen: het venster ging niet open, nu wel.
+- Prullenmand: een verwijderde tornooiwedstrijd terugzetten liep vast. Dat werkt weer, met de melding als het tornooi zelf ook weg is.
+
 ## v3.0.132 — Nieuwskaartje over wissels per deel
 
 - Op het homescherm staat voor beheerders een kaartje "Wissels per deel (kwart, helft)" dat de keuze 0×, 1× of 2× wisselen aankondigt. Het kruisje haalt het op dat toestel voorgoed weg.
