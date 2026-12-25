@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.136 — Aanmelden met Google
+
+- Op het aanmeldscherm staat "Verder met Google". Wie nieuw is, vult daarna nog een gsm-nummer in. Een account zonder wachtwoord bevestigt met Google waar de app anders het wachtwoord vraagt (bv. account verwijderen).
+
 ## v3.0.135 — Gsm-nummer bij je account
 
 - Registreren vraagt een gsm-nummer (verplicht). Wie al een account had, krijgt de vraag één keer en kan ze overslaan. Wijzigen kan bij Instellingen → Account.

@@ -4527,9 +4527,9 @@ async function herstelToegang(uid) {
 // database.rules.json) — Tims keuze. Zet het dus nooit in memberInfo: dat lezen ook ploeg- en clubbeheerders.
 // Verplicht voor accounts van na GSM_VERPLICHT_SINDS; wie al een account had, krijgt de vraag één keer.
 const GSM_VERPLICHT_SINDS = Date.UTC(2026, 11, 26);
-// Pas op true zetten als de aanbieder 'Google' in de Firebase-console aanstaat EN timbuyse.github.io daar bij de
-// toegelaten domeinen staat — anders geeft de knop enkel een foutmelding.
-const GOOGLE_AANMELDEN = false;
+// Aan sinds v3.0.136. Vraagt dat de aanbieder 'Google' in de Firebase-console aanstaat EN dat het domein van de app daar
+// bij de toegelaten domeinen staat — anders geeft de knop enkel een foutmelding. Op false verdwijnt de knop.
+const GOOGLE_AANMELDEN = true;
 let eigenGsm = '';
 let _regBezig = false;   // tijdens het registreren schrijft het formulier het nummer zelf weg: dan niet ernaast nog eens vragen
 // Geeft een opgekuist nummer terug, of '' als het geen telefoonnummer kan zijn. Belgische gsm's krijgen +32;
