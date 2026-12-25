@@ -277,7 +277,7 @@ async function loadClubBeheerView() {
 // handelingen als vroeger de losse knoppen, met dezelfde voorwaarden:
 //   · in of uit Mijn ploegen (jezelf als beheerder bij die ploeg zetten of weghalen);
 //   · archiveren (de ploeg verdwijnt uit de lijsten, alles blijft bewaard);
-//   · een ploegbeheerder aanstellen — enkel de eigenaar: dat gaat op e-mailadres en dat leest de gebruikersindex,
+//   · een kijker of ploegbeheerder aanstellen — enkel de eigenaar: dat gaat op e-mailadres en dat leest de gebruikersindex,
 //     die enkel hij mag lezen;
 //   · verwijderen — enkel de eigenaar. Voor een clubbeheerder staat de knop er grijs, mét uitleg bij het aantikken,
 //     want de databankregels laten enkel de maker van de app een ploeg hard verwijderen. Een dode knop zonder
@@ -287,7 +287,7 @@ function clubPloegMenu(tid, naam) {
   openModal(`<h3>${icI(IC.players)} ${esc(naam)}</h3>
     <button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();toggleClubTeamMembership('${tid}')">${inMijn ? 'Uit mijn ploegen halen' : 'Bij mijn ploegen zetten'}</button>
     <button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();archiveTeam('${tid}','${jsq(naam)}')">${icI(IC.archive)} Archiveren</button>
-    ${isOwner ? `<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();showAppointTeamAdmin('${tid}','${jsq(naam)}')">${icI(IC.shield)} Ploegbeheerder aanstellen</button>` : ''}
+    ${isOwner ? `<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();showAppointTeamAdmin('${tid}','${jsq(naam)}')">${icI(IC.shield)} Aanstellen op e-mailadres</button>` : ''}
     ${isOwner
       ? `<button class="btn btn-red" style="margin-top:8px" onclick="closeModal();ownerDeleteTeam('${tid}','${jsq(naam)}')">${icI(IC.trash)} Verwijderen</button>`
       : `<button class="btn" style="margin-top:8px;background:#f1f1f1;color:var(--txt2);opacity:.7;cursor:not-allowed" onclick="showToast('Definitief verwijderen kan enkel de maker van de app. Gebruik Archiveren: de ploeg verdwijnt uit de lijsten en alle gegevens blijven bewaard.','err')">${icI(IC.trash)} Verwijderen</button>`}
@@ -723,18 +723,37 @@ function deleteClub(cid, naam) {
     } catch (e) { showToast('Verwijderen mislukt, probeer opnieuw.', 'err'); }
   }, 'Verwijderen');
 }
-// Ploegbeheerder rechtstreeks aanstellen op e-mailadres (enkel app-eigenaar). Zet de persoon als
-// ploegbeheerder (lid) van de ploeg + de omgekeerde index, zodat de ploeg meteen bij hem verschijnt.
+// Iemand rechtstreeks aanstellen op e-mailadres (enkel app-eigenaar), als KIJKER of als PLOEGBEHEERDER (Tim,
+// 25-12-2026). Zet de persoon als lid van de ploeg + de omgekeerde index, zodat de ploeg meteen bij hem verschijnt.
+// Kijker staat voorgekozen: de rol met de minste rechten hoort de standaard te zijn.
+let _aptRol = 'viewer';
+function aptZetRol(rol) {
+  _aptRol = rol === 'admin' ? 'admin' : 'viewer';
+  const beheer = _aptRol === 'admin';
+  const kies = (id, aan) => { const el = document.getElementById(id); if (el) { el.classList.toggle('on', aan); el.setAttribute('aria-pressed', String(aan)); } };
+  kies('apt-viewer', !beheer); kies('apt-admin', beheer);
+  const uitleg = document.getElementById('apt-uitleg');
+  if (uitleg) uitleg.textContent = beheer ? 'Kan wedstrijden aanmaken en bewerken, en leden beheren.' : 'Kan de ploeg volgen, maar niets wijzigen.';
+  const btn = document.getElementById('apt-btn');
+  if (btn) btn.textContent = beheer ? 'Aanstellen als ploegbeheerder' : 'Toevoegen als kijker';
+}
 function showAppointTeamAdmin(tid, teamNaam) {
-  openModal(`<h3>${icI(IC.shield)} Ploegbeheerder aanstellen</h3>
+  openModal(`<h3>${icI(IC.shield)} Aanstellen op e-mailadres</h3>
     <p style="font-size:13px;color:var(--txt2);margin-bottom:10px">Voor <b>${esc(teamNaam || 'deze ploeg')}</b>. Vul het e-mailadres in van de persoon; die moet zich al minstens één keer aangemeld hebben in MatchDelegate.</p>
     <div class="fg"><label>E-mailadres</label><input id="appoint-team-email" type="email" placeholder="naam@voorbeeld.be" autocomplete="off" autofocus></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="start-chip" id="apt-viewer" onclick="aptZetRol('viewer')">${icI(IC.eye)} Kijker</button>
+      <button type="button" class="start-chip" id="apt-admin" onclick="aptZetRol('admin')">${icI(IC.shield)} Ploegbeheerder</button>
+    </div>
+    <p id="apt-uitleg" style="font-size:12px;color:var(--txt2);margin:8px 0 10px"></p>
     <div class="auth-err" id="apt-err"></div>
-    <button class="btn btn-green" onclick="doAppointTeamAdmin('${tid}')">Aanstellen</button>
+    <button class="btn btn-green" id="apt-btn" onclick="doAppointTeamAdmin('${tid}')"></button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+  aptZetRol('viewer');
 }
 async function doAppointTeamAdmin(tid) {
   if (!isOwner || !fbdb) return;
+  const rol = _aptRol;   // nu vastleggen: tijdens het opzoeken kan er nog op de andere keuze getikt worden
   const email = ((document.getElementById('appoint-team-email') || {}).value || '').trim().toLowerCase();
   const err = document.getElementById('apt-err');
   if (!email) { if (err) err.textContent = 'Vul een e-mailadres in.'; return; }
@@ -743,11 +762,16 @@ async function doAppointTeamAdmin(tid) {
     const idx = (await fbOnce(fbdb.ref('usersByEmail'))).val() || {};
     const uid = Object.keys(idx).find(u => ((idx[u] && idx[u].email) || '').toLowerCase() === email);
     if (!uid) { if (err) err.textContent = 'Geen account met dat e-mailadres gevonden. Vraag de persoon eerst één keer in te loggen.'; return; }
-    if (!emailBevestigd(idx[uid])) { if (err) err.innerHTML = NIET_BEVESTIGD_MSG; return; }
-    await fbdb.ref('teams/' + tid + '/members/' + uid).set('admin');
-    await fbdb.ref('users/' + uid + '/teams/' + tid).set('admin');
+    // Een KIJKER mag ook met een onbevestigd adres (Tim, 25-12-2026); een ploegbeheerder niet, want die kan wijzigen.
+    // De ledenlijst toont bij zo'n kijker gewoon "e-mailadres niet bevestigd".
+    if (rol === 'admin' && !emailBevestigd(idx[uid])) { if (err) err.innerHTML = NIET_BEVESTIGD_MSG; return; }
+    // Een ploegbeheerder hier niet stil tot kijker maken: dat is een degradatie, en die hoort bewust in de ledenlijst te gebeuren.
+    const huidig = (await fbOnce(fbdb.ref('teams/' + tid + '/members/' + uid))).val();
+    if (rol === 'viewer' && huidig === 'admin') { if (err) err.textContent = 'Deze persoon is al ploegbeheerder van deze ploeg. Wil je er een kijker van maken, doe dat dan via Leden.'; return; }
+    await fbdb.ref('teams/' + tid + '/members/' + uid).set(rol);
+    await fbdb.ref('users/' + uid + '/teams/' + tid).set(rol);
     // Stond hij op de lijst van geweerde leden (v1.9.2), dan haalt deze aanstelling hem eraf: je
-    // maakt hem zonet zélf beheerder, dus de blokkade tegen zelf-toevoegen slaat nergens meer op.
+    // voegt hem zonet zélf toe, dus de blokkade tegen zelf-toevoegen slaat nergens meer op.
     fbdb.ref('teams/' + tid + '/removed/' + uid).remove().catch(() => {});
     // DE LEDENLIJST METEEN LATEN KLOPPEN (Tims vraag, 25-08-2026). Tot hier zette een aanstelling
     // enkel de rol. De ledeninformatie per ploeg — waar de ledenlijst naam, e-mail én "bevestigd"
@@ -764,12 +788,12 @@ async function doAppointTeamAdmin(tid) {
       const bron = idx[uid] || {};
       const miRef = fbdb.ref('memberInfo/' + tid + '/' + uid);
       const bestaand = (await fbOnce(miRef)).val();
-      const velden = { email: bron.email || '', name: bron.name || '', role: 'admin', verified: !!bron.verified };
+      const velden = { email: bron.email || '', name: bron.name || '', role: rol, verified: !!bron.verified };
       if (!bestaand) velden.joinedAt = Date.now();
       await miRef.update(velden);
     } catch (e) { /* de aanstelling zelf is gelukt; een mislukte ledenlijst-aanvulling mag dat niet terugdraaien */ }
     closeModal();
-    showToast('Ploegbeheerder aangesteld.', 'ok');
+    showToast(rol === 'admin' ? 'Ploegbeheerder aangesteld.' : (huidig ? 'Deze persoon was al kijker.' : 'Kijker toegevoegd.'), 'ok');
     clubSchermHertekenen();
   } catch (e) { if (err) err.textContent = 'Aanstellen mislukt. Zijn de rules gepubliceerd?'; }
 }

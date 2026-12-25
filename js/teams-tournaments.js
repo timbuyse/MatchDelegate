@@ -189,7 +189,7 @@ function renderTeamOverview() {
       <button class="btn btn-green" onclick="showInviteModal()"><span class="ic-i" style="font-size:1.1em">${IC.qrcode}</span> Iemand uitnodigen</button>
       <button class="btn btn-pale" style="margin-top:8px" onclick="showMembersModal()">${icI(IC.players)} Leden${pendingCoAdminCount ? `<span class="req-badge">${pendingCoAdminCount}</span>` : ''}</button>
       ${isOwner ? `<button class="btn btn-pale" style="margin-top:8px" onclick="showAppointTeamAdmin('${activeTeamId}','${jsq(t.name)}')">${icI(IC.shield)} Aanstellen op e-mailadres</button>
-      <p style="font-size:12px;color:var(--txt2);margin-top:6px">Voor wie de uitnodigingslink niet kreeg. Enkel jij als maker van de app ziet dit.</p>` : ''}
+      <p style="font-size:12px;color:var(--txt2);margin-top:6px">Kijker of ploegbeheerder, voor wie de uitnodigingslink niet kreeg. Enkel jij als maker van de app ziet dit.</p>` : ''}
     </div>` : '';
   // Prullenmand staat er ALTIJD (ook leeg), want een knop die verdwijnt als er niets in zit was
   // precies de reden dat "Teruggevonden" eens wel en dan weer niet leek op te duiken.

@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.134 — Kijker aanstellen op e-mailadres
+
+- "Aanstellen op e-mailadres" (enkel de eigenaar) vraagt nu of de persoon kijker of ploegbeheerder wordt; kijker staat voorgekozen. Een kijker hoeft zijn e-mailadres niet bevestigd te hebben, een ploegbeheerder wel. Een bestaande ploegbeheerder wordt hier nooit stil kijker.
+
 ## v3.0.133 — Tornooiwedstrijd met opstelling opent weer
 
 - Een tornooiwedstrijd van één deel mét opstelling ging niet open: het scherm liep vast op de keuze "1× / 2× wisselen" (sinds v3.0.131).
