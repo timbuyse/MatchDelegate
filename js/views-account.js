@@ -1213,7 +1213,7 @@ function allUsersPerGebruikerHtml(d) {
     const toonNaam = u.naam || (naamloos ? (u.gast ? 'Gast' : 'Onbekend account') : '(geen naam)');
     const zoekBlob = ((u.naam || '') + ' ' + (u.email || '') + ' ' + (naamloos ? kenmerk + ' gast ' : '')
       + ploegen.map(p => p.titel).join(' ') + (ploegen.length ? '' : ' zonder ploeg')).toLowerCase();
-    return `<details class="card allusers-team" data-search="${esc(zoekBlob)}" style="margin-bottom:12px">
+    return `<details class="card allusers-team" data-search="${esc(zoekBlob)}" style="margin-bottom:12px"${naamloos ? '' : ` ontoggle="gebruikerGsmLaden(this,'${jsq(u.uid)}')"`}>
       <summary style="display:flex;align-items:center;gap:8px;cursor:pointer">
         ${/* GEEN MERKJE BIJ DE NAAM (Tim, 27-09-2026: "waarom staat daar nu bij, door jou gezet").
              Het stond er om te kunnen zien welke namen van jou komen en welke uit iemands registratie
@@ -1224,6 +1224,7 @@ function allUsersPerGebruikerHtml(d) {
         ${telBadge}
       </summary>
       <div style="margin-top:10px">
+        ${naamloos ? '' : '<p data-gsm style="font-size:13px;color:var(--txt2);margin:0 0 8px">Gsm-nummer laden…</p>'}
         ${merken ? `<div style="margin-bottom:8px">${merken}</div>` : ''}
         ${nietBevestigd}${samenvatting}${rijen}
         <button class="btn btn-pale btn-sm" style="margin-top:10px;width:100%" onclick="modalGebruikerNaam('${u.uid}')">${icI(IC.edit)} Naam wijzigen</button>
@@ -4521,6 +4522,138 @@ async function herstelToegang(uid) {
   } catch (e) { showToast('Herstellen mislukt, probeer opnieuw.', 'err'); }
 }
 
+// ===================== GSM-NUMMER EN GOOGLE (v3.0.135, Tim 25-12-2026) =====================
+// GSM: staat in `users/<uid>/gsm`. Die tak kan enkel de gebruiker zelf en de EIGENAAR van de app lezen (zie
+// database.rules.json) — Tims keuze. Zet het dus nooit in memberInfo: dat lezen ook ploeg- en clubbeheerders.
+// Verplicht voor accounts van na GSM_VERPLICHT_SINDS; wie al een account had, krijgt de vraag één keer.
+const GSM_VERPLICHT_SINDS = Date.UTC(2026, 11, 26);
+// Pas op true zetten als de aanbieder 'Google' in de Firebase-console aanstaat EN timbuyse.github.io daar bij de
+// toegelaten domeinen staat — anders geeft de knop enkel een foutmelding.
+const GOOGLE_AANMELDEN = false;
+let eigenGsm = '';
+let _regBezig = false;   // tijdens het registreren schrijft het formulier het nummer zelf weg: dan niet ernaast nog eens vragen
+// Geeft een opgekuist nummer terug, of '' als het geen telefoonnummer kan zijn. Belgische gsm's krijgen +32;
+// een ander nummer zonder landcode blijft zoals het ingetikt is, want we kunnen het land niet raden.
+function gsmNorm(raw) {
+  let s = String(raw || '').trim();
+  if (!/^\+?[\d\s().\/-]+$/.test(s)) return '';
+  s = s.replace(/\(0\)/, '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+  if (/^04\d{8}$/.test(s)) s = '+32' + s.slice(1);
+  return /^\+?\d{9,15}$/.test(s) ? s : '';
+}
+const GSM_FOUT = 'Geef een geldig gsm-nummer in, bv. 0470 12 34 56.';
+const GSM_WIE = 'Enkel de maker van de app kan je nummer zien, om je te kunnen contacteren over de app.';
+const gsmVeldHtml = id => `<div class="fg"><label>Gsm-nummer</label><input id="${id}" type="tel" autocomplete="tel" placeholder="0470 12 34 56" value="${esc(eigenGsm)}"></div>`;
+const gsmVerplicht = user => (Date.parse(((user && user.metadata) || {}).creationTime || '') || 0) >= GSM_VERPLICHT_SINDS;
+async function gsmVragen(user) {
+  if (_regBezig || !fbdb || !user || user.isAnonymous) return;
+  const pad = 'users/' + user.uid;
+  let gsm, gevraagd;
+  try {
+    [gsm, gevraagd] = await Promise.all([fbOnce(fbdb.ref(pad + '/gsm')), fbOnce(fbdb.ref(pad + '/gsmGevraagd'))]);
+  } catch (e) { return; }   // geen verbinding: nooit iemand tegenhouden op iets wat we niet weten
+  if (!currentUser || currentUser.uid !== user.uid) return;
+  eigenGsm = gsm.val() || '';
+  if (eigenGsm) return;
+  const verplicht = gsmVerplicht(user);
+  if (!verplicht && gevraagd.val()) return;
+  toonGsmVenster(verplicht);
+  if (!verplicht) fbdb.ref(pad + '/gsmGevraagd').set(true).catch(() => {});
+}
+// Een EIGEN venster en niet openModal: dat sluit door ernaast te tikken of terug te vegen, en een ander venster zou het vervangen.
+function toonGsmVenster(verplicht) {
+  sluitGsmVenster();
+  const el = document.createElement('div');
+  el.id = 'gsm-venster';
+  el.innerHTML = `<div class="modal-ov"><div class="modal"><h3>Wat is je gsm-nummer?</h3>
+    <p style="font-size:13px;color:var(--txt2);margin-bottom:12px">${GSM_WIE}</p>
+    ${gsmVeldHtml('gsmv-nr')}
+    <div class="auth-err" id="gsmv-err"></div>
+    <button class="btn btn-green" onclick="gsmOpslaan('gsmv')">Opslaan</button>
+    ${verplicht
+      ? '<button class="btn btn-gray" style="margin-top:8px" onclick="cloudLogout()">Afmelden</button>'
+      : '<button class="btn btn-gray" style="margin-top:8px" onclick="sluitGsmVenster()">Nu niet</button><p style="font-size:12px;color:var(--txt2);text-align:center;margin-top:8px">Later invullen kan bij Instellingen → Account.</p>'}
+  </div></div>`;
+  document.body.appendChild(el);
+}
+function sluitGsmVenster() { const el = document.getElementById('gsm-venster'); if (el) el.remove(); }
+function modalGsm() {
+  if (!currentUser || isGuest) return;
+  openModal(`<h3>Gsm-nummer</h3>
+    <p style="font-size:13px;color:var(--txt2);margin-bottom:12px">${GSM_WIE}${(eigenGsm && !gsmVerplicht(currentUser)) ? ' Maak het veld leeg om je nummer te verwijderen.' : ''}</p>
+    ${gsmVeldHtml('gsmm-nr')}
+    <div class="auth-err" id="gsmm-err"></div>
+    <button class="btn btn-green" onclick="gsmOpslaan('gsmm')">Opslaan</button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+}
+async function gsmOpslaan(welk) {
+  const err = document.getElementById(welk + '-err');
+  const raw = ((document.getElementById(welk + '-nr') || {}).value || '').trim();
+  const wissen = !raw && welk === 'gsmm' && !!eigenGsm && !gsmVerplicht(currentUser);
+  const nr = gsmNorm(raw);
+  if (!nr && !wissen) { if (err) err.textContent = GSM_FOUT; return; }
+  if (!currentUser || !fbdb) return;
+  if (err) err.textContent = 'Bezig...';
+  try {
+    await fbdb.ref('users/' + currentUser.uid + '/gsm').set(wissen ? null : nr);
+    eigenGsm = nr;
+    if (welk === 'gsmm') closeModal(); else sluitGsmVenster();
+    if (view === 'settings') render();
+    showToast(wissen ? 'Gsm-nummer verwijderd.' : 'Gsm-nummer opgeslagen.', 'ok');
+  } catch (e) { if (err) err.textContent = 'Opslaan mislukt, probeer opnieuw.'; }
+}
+// Alle gebruikers: het nummer pas ophalen als de eigenaar een kaart opent. De tak `users` is niet in één keer te
+// lezen, en één vraag per account bij het openen van het scherm zou de zuinigheid daar weer weggooien.
+const _gsmVanGebruiker = {};
+async function gebruikerGsmLaden(kaart, uid) {
+  const el = kaart && kaart.open && kaart.querySelector('[data-gsm]');
+  if (!el || !isOwner || !fbdb) return;
+  try {
+    if (!(uid in _gsmVanGebruiker)) _gsmVanGebruiker[uid] = (await fbOnce(fbdb.ref('users/' + uid + '/gsm'))).val() || '';
+    const nr = gsmNorm(_gsmVanGebruiker[uid]);   // opnieuw opkuisen: de gebruiker schrijft deze waarde zelf
+    el.innerHTML = nr ? `Gsm: <a href="tel:${esc(nr)}" style="color:var(--grn);font-weight:600">${esc(nr)}</a>` : 'Geen gsm-nummer ingevuld';
+  } catch (e) { el.textContent = 'Gsm-nummer kon niet geladen worden'; }
+}
+// AANMELDEN MET GOOGLE. Een venster (popup) en geen omleiding: de app draait op een ander domein dan Firebase, en
+// dan verliest een omleiding op iPhone en in Chrome onderweg de aanmelding. onAuthChanged doet daarna de rest.
+async function authGoogle() {
+  const err = document.getElementById('google-err');
+  if (!fbauth) { showToast('Geen verbinding beschikbaar.', 'err'); return; }
+  if (err) err.textContent = '';
+  try {
+    const p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    const cred = await fbauth.signInWithPopup(p);
+    if (cred.additionalUserInfo && cred.additionalUserInfo.isNewUser) {
+      await fbdb.ref('users/' + cred.user.uid).update({ email: cred.user.email || '', displayName: cred.user.displayName || '', createdAt: Date.now() }).catch(() => {});
+    }
+  } catch (e) { if (err) err.textContent = googleFoutTekst(e.code) || authErrMsg(e.code); }
+}
+function googleFoutTekst(code) {
+  return ({
+    'auth/popup-closed-by-user': 'Het Google-venster werd gesloten. Probeer opnieuw.',
+    'auth/cancelled-popup-request': 'Het Google-venster werd gesloten. Probeer opnieuw.',
+    'auth/popup-blocked': 'Je browser hield het Google-venster tegen. Sta pop-ups toe voor deze site en probeer opnieuw.',
+    'auth/operation-not-allowed': 'Aanmelden met Google staat nog niet aan.',
+    'auth/unauthorized-domain': 'Aanmelden met Google is op dit adres nog niet toegelaten.',
+    'auth/user-mismatch': 'Dat is een ander Google-account dan waarmee je aangemeld bent.',
+    'auth/network-request-failed': 'Geen verbinding. Probeer opnieuw.',
+  })[code] || '';
+}
+// OPNIEUW BEVESTIGEN WIE JE BENT, voor iets onomkeerbaars. Met een wachtwoord zoals altijd; wie enkel via Google
+// aanmeldt heeft er geen, en kiest zijn Google-account opnieuw.
+function heeftWachtwoord() { return !currentUser || !(currentUser.providerData || []).length || currentUser.providerData.some(p => p && p.providerId === 'password'); }
+function bevestigVeldHtml(id) {
+  return heeftWachtwoord()
+    ? `<p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:10px">Geef je wachtwoord in ter bevestiging:</p>
+    <div class="fg fg-pwd"><input id="${id}" type="password" placeholder="wachtwoord" autofocus><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>`
+    : '<p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:10px">Ter bevestiging vraagt Google je om je account opnieuw te kiezen.</p>';
+}
+async function herbevestigAccount(pwd) {
+  if (heeftWachtwoord()) await currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd));
+  else await currentUser.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+}
+
 // ===================== AUTH VIEWS =====================
 function renderAuth() {
   return `<div class="auth-wrap">
@@ -4549,6 +4682,8 @@ function renderAuth() {
       <div id="auth-register-form" style="display:none">
         <div class="fg"><label>Naam</label><input id="reg-name" type="text" autocomplete="name" placeholder="Jan Peeters"></div>
         <div class="fg"><label>E-mailadres</label><input id="reg-email" type="email" autocomplete="email" placeholder="naam@example.com"></div>
+        ${gsmVeldHtml('reg-gsm')}
+        <p style="font-size:12px;color:var(--txt2);margin:-6px 0 12px">${GSM_WIE}</p>
         <div class="fg fg-pwd"><label>Wachtwoord</label><input id="reg-pwd" type="password" autocomplete="new-password" placeholder="min. 6 tekens"><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
         <div class="fg fg-pwd"><label>Wachtwoord bevestigen</label><input id="reg-pwd2" type="password" autocomplete="new-password" placeholder="herhaal wachtwoord"><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
         <div class="auth-err" id="reg-err"></div>
@@ -4559,6 +4694,8 @@ function renderAuth() {
         <span style="font-size:12px;color:var(--txt2)">of</span>
         <div style="flex:1;height:1px;background:var(--bdr)"></div>
       </div>
+      ${GOOGLE_AANMELDEN ? `<button class="btn btn-gray" onclick="authGoogle()"><svg viewBox="0 0 48 48" width="18" height="18" style="vertical-align:-3px;margin-right:6px" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>Verder met Google</button>
+      <div class="auth-err" id="google-err"></div>` : ''}
       <button class="btn btn-pale" onclick="authSignInAsGuest()">${icI(IC.eye)} Verder als gast</button>
       <p style="font-size:12px;color:var(--txt2);text-align:center;margin-top:8px">Enkel een live wedstrijd volgen? Dat kan ook zonder account.</p>
     </div>
@@ -4600,13 +4737,18 @@ async function authDoRegister() {
   const pwd2 = (document.getElementById('reg-pwd2') || {}).value || '';
   const err = document.getElementById('reg-err');
   if (!name.trim()) { if (err) err.textContent = 'Geef je naam in.'; return; }
+  const gsm = gsmNorm((document.getElementById('reg-gsm') || {}).value);
+  if (!gsm) { if (err) err.textContent = GSM_FOUT; return; }
   if (pwd.length < 6) { if (err) err.textContent = 'Wachtwoord moet minstens 6 tekens zijn.'; return; }
   if (pwd !== pwd2) { if (err) err.textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
   if (err) err.textContent = 'Bezig...';
+  _regBezig = true;
   try {
     const cred = await fbauth.createUserWithEmailAndPassword(email, pwd);
     await cred.user.updateProfile({ displayName: name.trim() });
-    await fbdb.ref('users/' + cred.user.uid).set({ email, displayName: name.trim(), createdAt: Date.now() });
+    // update() en niet set(): onAuthChanged loopt ondertussen al, en die kan via een uitnodigingslink al een ploeg in deze tak gezet hebben.
+    await fbdb.ref('users/' + cred.user.uid).update({ email, displayName: name.trim(), gsm, createdAt: Date.now() });
+    eigenGsm = gsm;
     // Bevestigingsmail. Bewust géén blokkade: het account werkt meteen, ook vóór de link
     // aangeklikt is. De bevestiging telt waar ze moet tellen — bij het aanstellen van een
     // club- of ploegbeheerder op e-mailadres. Mislukt het versturen (bv. te veel pogingen),
@@ -4631,6 +4773,7 @@ async function authDoRegister() {
          Instellingen → Account.</p>
          <button class="btn btn-org" onclick="closeModal()">Sluiten</button>`);
   } catch (e) { if (err) err.textContent = authErrMsg(e.code); }
+  finally { _regBezig = false; }
 }
 
 function authErrMsg(code) {

@@ -1355,7 +1355,7 @@ function renderSettings(isFirst) {
     ${currentUser ? `<div class="sec">Account</div>
     <div class="card">
       <p style="font-size:15px;font-weight:700;margin-bottom:2px">${esc(currentUser.displayName || (isGuest ? 'Gast' : currentUser.email))}</p>
-      <p style="font-size:12px;color:var(--txt2);margin-bottom:12px">${isGuest ? 'Je kijkt mee als gast, zonder eigen account.' : esc(currentUser.email)}</p>
+      <p style="font-size:12px;color:var(--txt2);margin-bottom:12px">${isGuest ? 'Je kijkt mee als gast, zonder eigen account.' : esc(currentUser.email) + (eigenGsm ? '<br>' + esc(eigenGsm) : '')}</p>
       ${(!isGuest && currentUser.email && !currentUser.emailVerified) ? `
       <div class="viewer-banner" style="background:var(--org-pale,#fff3e0);color:#b45309;border-color:#fbbf24;margin-bottom:12px;text-align:left">
         ${/* Twee dingen die deze tekst moet overleven. (1) Ze wordt ook gelezen door iemand die al
@@ -1373,8 +1373,11 @@ function renderSettings(isFirst) {
       <button class="btn btn-pale" style="margin-top:8px;margin-bottom:8px" onclick="resendVerification(this)">${icI(IC.mail)} Bevestigingsmail opnieuw sturen</button>` : ''}
       <button class="btn btn-pale" onclick="confirmChangeName()">${icI(IC.edit)} Naam wijzigen</button>
       ${isGuest ? '' : `
+      <button class="btn btn-pale" style="margin-top:8px" onclick="modalGsm()">${icI(IC.edit)} ${eigenGsm ? 'Gsm-nummer wijzigen' : 'Gsm-nummer toevoegen'}</button>
+      ${/* Wie enkel via Google aanmeldt, heeft hier geen wachtwoord; zijn adres hoort bij zijn Google-account. */ ''}
+      ${!heeftWachtwoord() ? '<p style="font-size:12px;color:var(--txt2);margin:8px 0 0">Je meldt je aan met Google. Je e-mailadres en wachtwoord beheer je in je Google-account.</p>' : `
       <button class="btn btn-pale" style="margin-top:8px" onclick="confirmChangeEmail()">${icI(IC.mail)} E-mailadres wijzigen</button>
-      <button class="btn btn-pale" style="margin-top:8px" onclick="confirmChangePassword()">${icI(IC.lock)} Wachtwoord wijzigen</button>`}
+      <button class="btn btn-pale" style="margin-top:8px" onclick="confirmChangePassword()">${icI(IC.lock)} Wachtwoord wijzigen</button>`}`}
       <button class="btn btn-gray" style="margin-top:8px" onclick="cloudLogout()">Afmelden</button>
       ${isGuest ? '' : `<button class="btn btn-red" style="margin-top:8px" onclick="confirmDeleteAccount()">Account verwijderen</button>`}
     </div>` : ''}
@@ -1504,7 +1507,7 @@ function showPrivacyModal() {
       MatchDelegate is een interne beheersapp voor sportploegen. Ze laat beheerders toe wedstrijden op te volgen, speelminuten bij te houden en spelersgegevens te beheren. De app is uitsluitend bedoeld voor intern gebruik.</p>
 
       <p style="margin-bottom:10px"><b style="color:var(--txt)">Welke gegevens verwerken we?</b><br>
-      • E-mailadres en naam van gebruikers (accounts)<br>
+      • E-mailadres, naam en gsm-nummer van gebruikers (accounts). Het gsm-nummer dient om je te kunnen contacteren over de app; enkel jijzelf en de maker van de app kunnen het zien<br>
       • Spelersgegevens: naam, rugnummer, positie, notities<br>
       • Wedstrijdgegevens: speelminuten, doelpunten, assists, gele en rode kaarten<br>
       • Teamlidmaatschappen en rollen (beheerder / kijker)</p>
@@ -2125,8 +2128,7 @@ async function doChangeName() {
 function confirmDeleteAccount() {
   openModal(`<h3>Account verwijderen</h3>
     <p style="text-align:center;color:var(--txt2);margin-bottom:16px;font-size:14px">Je account wordt permanent verwijderd. Je ploegen en data in de cloud blijven bewaard voor andere leden.</p>
-    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:16px">Geef je wachtwoord in ter bevestiging:</p>
-    <div class="fg fg-pwd"><input id="del-pwd" type="password" placeholder="wachtwoord"><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
+    ${bevestigVeldHtml('del-pwd')}
     <div class="auth-err" id="del-err"></div>
     <button class="btn btn-red" onclick="doDeleteAccount()">Permanent verwijderen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
@@ -2135,11 +2137,10 @@ function confirmDeleteAccount() {
 async function doDeleteAccount() {
   const pwd = (document.getElementById('del-pwd') || {}).value || '';
   const err = document.getElementById('del-err');
-  if (!pwd) { if (err) err.textContent = 'Geef je wachtwoord in.'; return; }
+  if (!pwd && heeftWachtwoord()) { if (err) err.textContent = 'Geef je wachtwoord in.'; return; }
   if (err) err.textContent = 'Bezig...';
   try {
-    const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd);
-    await currentUser.reauthenticateWithCredential(cred);
+    await herbevestigAccount(pwd);
     const uid = currentUser.uid;
     // Eigen sporen opruimen vóór het account zelf weg is; team- en wedstrijddata van anderen
     // blijft bewust bestaan (zie de bevestigingstekst). Zelfde routine als bij het afmelden van
@@ -2150,7 +2151,7 @@ async function doDeleteAccount() {
     closeModal();
     activeTeamId = null; userTeams = {}; isAdmin = false; viewerMode = false;
   } catch (e) {
-    if (err) err.textContent = (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') ? 'Onjuist wachtwoord.' : 'Verwijderen mislukt. Probeer opnieuw.';
+    if (err) err.textContent = (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') ? 'Onjuist wachtwoord.' : (googleFoutTekst(e.code) || 'Verwijderen mislukt. Probeer opnieuw.');
   }
 }
 

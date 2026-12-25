@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.134'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.135'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -3113,6 +3113,7 @@ async function onAuthChanged(user) {
     if (window._maintenanceOff) { window._maintenanceOff(); window._maintenanceOff = null; }
     if (window._approvalOff) { window._approvalOff(); window._approvalOff = null; }
     stopTeamListeners(); listenAdminRequests(); presenceStop();
+    if (typeof sluitGsmVenster === 'function') { sluitGsmVenster(); eigenGsm = ''; }
     await go('auth', undefined, true); return;
   }
   // Anonieme gast
@@ -3153,6 +3154,7 @@ async function onAuthChanged(user) {
   if (maintenanceActive && !isOwner) {
     await go('maintenance', undefined, true); return;
   }
+  if (typeof gsmVragen === 'function') gsmVragen(user);   // bewust zonder await: mag het opstarten nooit ophouden
   await loadUserTeams(user.uid);
   maybeNotifyApproved();
   maybeNotifyRejected();
@@ -3462,8 +3464,7 @@ function ownerDeleteTeam(tid, naam) {
   if (!isOwner || !fbdb) return;
   openModal(`<h3>Ploeg verwijderen</h3>
     <p style="text-align:center;color:var(--rd);font-size:13px;margin-bottom:10px"><b>${esc(naam)}</b> — alle data gaat permanent verloren.</p>
-    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:10px">Geef je wachtwoord in ter bevestiging:</p>
-    <div class="fg fg-pwd"><input id="owndel-pwd" type="password" placeholder="wachtwoord" autofocus><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
+    ${bevestigVeldHtml('owndel-pwd')}
     <div class="auth-err" id="owndel-err"></div>
     <button class="btn btn-red" onclick="doOwnerDeleteTeam('${tid}')">Permanent verwijderen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
@@ -3473,13 +3474,12 @@ async function doOwnerDeleteTeam(tid) {
   if (!isOwner || !fbdb || !currentUser) return;
   const pwd = (document.getElementById('owndel-pwd') || {}).value || '';
   const err = document.getElementById('owndel-err');
-  if (!pwd) { if (err) err.textContent = 'Geef je wachtwoord in.'; return; }
+  if (!pwd && heeftWachtwoord()) { if (err) err.textContent = 'Geef je wachtwoord in.'; return; }
   if (_teamDeleteBusy) return; // dubbeltik-guard: een 2e run zou de backup met null overschrijven
   _teamDeleteBusy = true;
   if (err) err.textContent = 'Bezig...';
   try {
-    const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd);
-    await currentUser.reauthenticateWithCredential(cred);
+    await herbevestigAccount(pwd);
     const [teamSnap, memberInfoSnap, teamNotesSnap] = await Promise.all([
       fbOnce(fbdb.ref('teams/' + tid)),
       fbOnce(fbdb.ref('memberInfo/' + tid)),
@@ -3520,7 +3520,7 @@ async function doOwnerDeleteTeam(tid) {
     if (view === 'clubbeheer') loadClubBeheerView();
   } catch (e) {
     if (err) err.textContent = e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential'
-      ? 'Ongeldig wachtwoord.' : 'Verwijderen mislukt, probeer opnieuw.';
+      ? 'Ongeldig wachtwoord.' : (googleFoutTekst(e.code) || 'Verwijderen mislukt, probeer opnieuw.');
   } finally { _teamDeleteBusy = false; }
 }
 

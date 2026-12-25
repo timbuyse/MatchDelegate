@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.135 — Gsm-nummer bij je account
+
+- Registreren vraagt een gsm-nummer (verplicht). Wie al een account had, krijgt de vraag één keer en kan ze overslaan. Wijzigen kan bij Instellingen → Account.
+- Nieuw optioneel veld `users/<uid>/gsm` (en `gsmGevraagd`): enkel leesbaar voor de gebruiker zelf en de eigenaar, die het in Alle gebruikers ziet. Geen nieuwe regels nodig. Privacyverklaring en handleiding aangepast.
+- Registreren overschrijft de eigen gebruikerstak niet meer in één keer, zodat een ploeg via een uitnodigingslink nooit kan wegvallen.
+- Aanmelden met Google is voorbereid maar staat uit (`GOOGLE_AANMELDEN` in `views-account.js`) tot de aanbieder in de Firebase-console aanstaat.
+
 ## v3.0.134 — Kijker aanstellen op e-mailadres
 
 - "Aanstellen op e-mailadres" (enkel de eigenaar) vraagt nu of de persoon kijker of ploegbeheerder wordt; kijker staat voorgekozen. Een kijker hoeft zijn e-mailadres niet bevestigd te hebben, een ploegbeheerder wel. Een bestaande ploegbeheerder wordt hier nooit stil kijker.

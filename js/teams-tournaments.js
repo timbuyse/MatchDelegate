@@ -2287,8 +2287,7 @@ function askDeleteTournamentAll(id) {
   openModal(`<h3>${icI(IC.warn)} Alles verwijderen?</h3>
     <p style="text-align:center;color:var(--rd);font-size:13px;margin-bottom:10px"><b>Onomkeerbaar.</b> Het tornooi "${esc(t.name)}" én al zijn wedstrijden worden verwijderd, met alle doelpunten, wissels, opstellingen en notities.</p>
     <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:10px">Er wordt een back-up bewaard die enkel de app-eigenaar kan terugvinden.</p>
-    <p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:10px">Geef je wachtwoord in ter bevestiging:</p>
-    <div class="fg fg-pwd"><input id="trndel-pwd" type="password" placeholder="wachtwoord" autofocus><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
+    ${bevestigVeldHtml('trndel-pwd')}
     <div class="auth-err" id="trndel-err"></div>
     <button class="btn btn-red" onclick="doDeleteTournamentAll('${id}')">Permanent verwijderen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
@@ -2299,13 +2298,12 @@ async function doDeleteTournamentAll(id) {
   const t = tournamentById(id); if (!t) return;
   const pwd = (document.getElementById('trndel-pwd') || {}).value || '';
   const err = document.getElementById('trndel-err');
-  if (!pwd) { if (err) err.textContent = 'Geef je wachtwoord in.'; return; }
+  if (!pwd && heeftWachtwoord()) { if (err) err.textContent = 'Geef je wachtwoord in.'; return; }
   if (_trnDeleteBusy) return; // dubbeltik-guard: een 2e run zou de back-up kunnen overschrijven
   _trnDeleteBusy = true;
   if (err) err.textContent = 'Bezig...';
   try {
-    const cred = firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd);
-    await currentUser.reauthenticateWithCredential(cred);
+    await herbevestigAccount(pwd);
     const mine = (await dbAll()).filter(m => m.tournamentId === id);
     // Nog eens narekenen op het moment zelf: de back-up mag nooit onder een andere ploeg landen.
     if (!mine.every(trnMatchIsOwn)) {
@@ -2347,7 +2345,7 @@ async function doDeleteTournamentAll(id) {
     go('tournaments');
   } catch (e) {
     if (err) err.textContent = e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential'
-      ? 'Ongeldig wachtwoord.' : 'Verwijderen mislukt, probeer opnieuw.';
+      ? 'Ongeldig wachtwoord.' : (googleFoutTekst(e.code) || 'Verwijderen mislukt, probeer opnieuw.');
   } finally { _trnDeleteBusy = false; }
 }
 async function doDeleteTournament(id) {

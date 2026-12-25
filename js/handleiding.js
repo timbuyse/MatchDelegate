@@ -37,8 +37,8 @@ const HANDLEIDING_PAGINAS = [
       <div class="sec">Account aanmaken</div>
       <ol class="hdl-list">
         <li>Open MatchDelegate en tik op het tabblad <b>'Registreren'</b>.</li>
-        <li>Vul je <b>e-mailadres</b> en een <b>wachtwoord</b> in.</li>
-        <li>Tik op <b>'Registreren'</b>.</li>
+        <li>Vul je <b>naam</b>, je <b>e-mailadres</b>, je <b>gsm-nummer</b> en een <b>wachtwoord</b> in. Je gsm-nummer ziet enkel de maker van de app.</li>
+        <li>Tik op <b>'Account aanmaken'</b>.</li>
         <li>Je bent meteen aangemeld.</li>
         <li>Je krijgt een <b>bevestigingsmail</b>: klik die link één keer aan. De app werkt ook zonder,
           maar zolang je adres niet bevestigd is, kan je niet als ploeg- of clubbeheerder aangesteld
@@ -51,6 +51,7 @@ const HANDLEIDING_PAGINAS = [
         <li>Vul je <b>e-mailadres</b> en <b>wachtwoord</b> in.</li>
         <li>Tik op <b>'Aanmelden'</b>.</li>
       </ol>
+      ${GOOGLE_AANMELDEN ? "<p>Heb je een Google-account, dan kan het ook met <b>'Verder met Google'</b>: zonder apart wachtwoord, en je e-mailadres is meteen bevestigd. De eerste keer vraagt de app nog je gsm-nummer.</p>" : ''}
       <p class="hdl-tip">Wachtwoord vergeten? Tik op <b>'Wachtwoord vergeten?'</b> en volg de instructies per e-mail.</p>
       <div class="sec">Waar je terechtkomt</div>
       {{img2}}
@@ -960,10 +961,10 @@ const HANDLEIDING_PAGINAS = [
       <ul class="hdl-list">
         <li><b>Van een speler:</b> zijn naam, en als je ze invult een rugnummer, een positie en een voorkeurszijde.</li>
         <li><b>Per wedstrijd:</b> of hij in de selectie zat, waar hij stond, hoeveel hij speelde, zijn doelpunten, assists en kaarten — en wat jij zelf intikt: de reden van afwezigheid, een notitie bij een speler, een notitie bij de wedstrijd.</li>
-        <li><b>Van jou als gebruiker:</b> je naam en e-mailadres, om je aan te melden en om te tonen wie er toegang heeft tot een ploeg.</li>
+        <li><b>Van jou als gebruiker:</b> je naam en e-mailadres, om je aan te melden en om te tonen wie er toegang heeft tot een ploeg. En je <b>gsm-nummer</b>, om je te kunnen contacteren over de app: dat zien enkel jijzelf en de maker van de app, niet je ploegbeheerder. Wijzigen kan bij <b>Instellingen → Account</b>.</li>
         <li><b>De carrière van een speler:</b> per afgesloten wedstrijd een regel met enkel <b>zijn eigen</b> cijfers — de datum, de tegenstander, de uitslag, zijn speeltijd, doelpunten, assists en kaarten. Geen namen van andere spelers, geen notities, geen reden van afwezigheid. Die regels staan bij de <b>speler</b> en niet bij een ploeg, zodat ze bij elkaar blijven als hij doorschuift.</li>
       </ul>
-      <p>Er wordt <b>geen</b> geboortedatum, adres, telefoonnummer of medisch gegeven bewaard, en er zitten <b>geen foto's</b> in de app.</p>
+      <p>Van spelers wordt <b>geen</b> geboortedatum, adres, telefoonnummer of medisch gegeven bewaard, en er zitten <b>geen foto's</b> in de app.</p>
       <div class="sec">Waar het staat</div>
       <p>Alles staat op de <b>toestellen</b> van de mensen die de ploeg volgen. Meld je je aan, dan staat het daarnaast ook in de <b>databank van de app</b>, zodat medebeheerders en kijkers dezelfde wedstrijd zien. Zonder verbinding werkt de app gewoon door en gaat alles later alsnog door.</p>
       <div class="sec">Wie wat ziet</div>
