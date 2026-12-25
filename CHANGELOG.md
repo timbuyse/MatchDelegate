@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.137 — Kortere vraag naar het gsm-nummer
+
+- De zin over wie je gsm-nummer kan zien staat niet meer bij het registreren, in het gsm-venster en bij Instellingen → Account. In de privacyverklaring en de handleiding staat ze nog wel.
+
 ## v3.0.136 — Aanmelden met Google
 
 - Op het aanmeldscherm staat "Verder met Google". Wie nieuw is, vult daarna nog een gsm-nummer in. Een account zonder wachtwoord bevestigt met Google waar de app anders het wachtwoord vraagt (bv. account verwijderen).

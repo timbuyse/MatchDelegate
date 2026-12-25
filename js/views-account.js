@@ -4542,7 +4542,6 @@ function gsmNorm(raw) {
   return /^\+?\d{9,15}$/.test(s) ? s : '';
 }
 const GSM_FOUT = 'Geef een geldig gsm-nummer in, bv. 0470 12 34 56.';
-const GSM_WIE = 'Enkel de maker van de app kan je nummer zien, om je te kunnen contacteren over de app.';
 const gsmVeldHtml = id => `<div class="fg"><label>Gsm-nummer</label><input id="${id}" type="tel" autocomplete="tel" placeholder="0470 12 34 56" value="${esc(eigenGsm)}"></div>`;
 const gsmVerplicht = user => (Date.parse(((user && user.metadata) || {}).creationTime || '') || 0) >= GSM_VERPLICHT_SINDS;
 async function gsmVragen(user) {
@@ -4566,7 +4565,6 @@ function toonGsmVenster(verplicht) {
   const el = document.createElement('div');
   el.id = 'gsm-venster';
   el.innerHTML = `<div class="modal-ov"><div class="modal"><h3>Wat is je gsm-nummer?</h3>
-    <p style="font-size:13px;color:var(--txt2);margin-bottom:12px">${GSM_WIE}</p>
     ${gsmVeldHtml('gsmv-nr')}
     <div class="auth-err" id="gsmv-err"></div>
     <button class="btn btn-green" onclick="gsmOpslaan('gsmv')">Opslaan</button>
@@ -4580,7 +4578,7 @@ function sluitGsmVenster() { const el = document.getElementById('gsm-venster'); 
 function modalGsm() {
   if (!currentUser || isGuest) return;
   openModal(`<h3>Gsm-nummer</h3>
-    <p style="font-size:13px;color:var(--txt2);margin-bottom:12px">${GSM_WIE}${(eigenGsm && !gsmVerplicht(currentUser)) ? ' Maak het veld leeg om je nummer te verwijderen.' : ''}</p>
+    ${(eigenGsm && !gsmVerplicht(currentUser)) ? '<p style="font-size:13px;color:var(--txt2);margin-bottom:12px">Maak het veld leeg om je nummer te verwijderen.</p>' : ''}
     ${gsmVeldHtml('gsmm-nr')}
     <div class="auth-err" id="gsmm-err"></div>
     <button class="btn btn-green" onclick="gsmOpslaan('gsmm')">Opslaan</button>
@@ -4683,7 +4681,6 @@ function renderAuth() {
         <div class="fg"><label>Naam</label><input id="reg-name" type="text" autocomplete="name" placeholder="Jan Peeters"></div>
         <div class="fg"><label>E-mailadres</label><input id="reg-email" type="email" autocomplete="email" placeholder="naam@example.com"></div>
         ${gsmVeldHtml('reg-gsm')}
-        <p style="font-size:12px;color:var(--txt2);margin:-6px 0 12px">${GSM_WIE}</p>
         <div class="fg fg-pwd"><label>Wachtwoord</label><input id="reg-pwd" type="password" autocomplete="new-password" placeholder="min. 6 tekens"><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
         <div class="fg fg-pwd"><label>Wachtwoord bevestigen</label><input id="reg-pwd2" type="password" autocomplete="new-password" placeholder="herhaal wachtwoord"><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
         <div class="auth-err" id="reg-err"></div>
