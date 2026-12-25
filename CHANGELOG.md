@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.138 — Voornaam en achternaam apart, gsm-nummer door de eigenaar
+
+- Registreren vraagt voornaam en achternaam in twee verplichte velden. Bewaard wordt nog altijd één naam.
+- De eigenaar kan in Alle gebruikers zelf een gsm-nummer bij een account zetten. Nieuw optioneel veld `users/<eigenaar>/gsmGebruikers/<uid>`, enkel door de eigenaar te lezen; geen nieuwe regels nodig. Dat nummer wint bij het tonen, een afwijkend eigen nummer staat eronder.
+- Gsm-nummers in Alle gebruikers zijn gewone tekst (geen streep, vet of kleur) en blijven aantikbaar.
+- Privacyverklaring en handleiding aangevuld.
+
 ## v3.0.137 — Kortere vraag naar het gsm-nummer
 
 - De zin over wie je gsm-nummer kan zien staat niet meer bij het registreren, in het gsm-venster en bij Instellingen → Account. In de privacyverklaring en de handleiding staat ze nog wel.

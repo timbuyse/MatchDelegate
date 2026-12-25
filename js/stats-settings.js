@@ -1507,7 +1507,7 @@ function showPrivacyModal() {
       MatchDelegate is een interne beheersapp voor sportploegen. Ze laat beheerders toe wedstrijden op te volgen, speelminuten bij te houden en spelersgegevens te beheren. De app is uitsluitend bedoeld voor intern gebruik.</p>
 
       <p style="margin-bottom:10px"><b style="color:var(--txt)">Welke gegevens verwerken we?</b><br>
-      • E-mailadres, naam en gsm-nummer van gebruikers (accounts). Het gsm-nummer dient om je te kunnen contacteren over de app; enkel jijzelf en de maker van de app kunnen het zien<br>
+      • E-mailadres, naam en gsm-nummer van gebruikers (accounts). Het gsm-nummer dient om je te kunnen contacteren over de app; enkel jijzelf en de maker van de app kunnen het zien. De maker kan zelf ook een nummer bij je account noteren; dat ziet niemand anders, en je kan het altijd opvragen of laten verwijderen<br>
       • Spelersgegevens: naam, rugnummer, positie, notities<br>
       • Wedstrijdgegevens: speelminuten, doelpunten, assists, gele en rode kaarten<br>
       • Teamlidmaatschappen en rollen (beheerder / kijker)</p>

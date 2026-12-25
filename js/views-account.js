@@ -1089,6 +1089,7 @@ async function loadAllUsersView() {
     const waarschuwing = ploegenVolledig ? '' :
       `<div class="card" style="margin-bottom:12px;border-left:3px solid var(--org)"><p style="font-size:13px;color:var(--txt2);margin:0">De ploegenlijst kon niet opgevraagd worden. Hieronder staan enkel de ploegen die we langs een andere weg kennen — <b>er kunnen ploegen ontbreken</b>. Herlaad het scherm om het opnieuw te proberen.</p></div>`;
     const kop = gebruik + waarschuwing;
+    _gsmDoorEigenaar = null; Object.keys(_gsmVanGebruiker).forEach(k => delete _gsmVanGebruiker[k]);   // vers laden = ook de nummers opnieuw
     _allUsersData = { kop, ploegen, miAlle, clubVanPloeg, inClubLijst, eigenClubId, ube, ubeGelukt, goedgekeurd, aanvragen, clubBeheerders, userNames: userNames || {} };
     allUsersTeken();
   } catch (e) {
@@ -1213,7 +1214,7 @@ function allUsersPerGebruikerHtml(d) {
     const toonNaam = u.naam || (naamloos ? (u.gast ? 'Gast' : 'Onbekend account') : '(geen naam)');
     const zoekBlob = ((u.naam || '') + ' ' + (u.email || '') + ' ' + (naamloos ? kenmerk + ' gast ' : '')
       + ploegen.map(p => p.titel).join(' ') + (ploegen.length ? '' : ' zonder ploeg')).toLowerCase();
-    return `<details class="card allusers-team" data-search="${esc(zoekBlob)}" style="margin-bottom:12px"${naamloos ? '' : ` ontoggle="gebruikerGsmLaden(this,'${jsq(u.uid)}')"`}>
+    return `<details class="card allusers-team" data-search="${esc(zoekBlob)}" style="margin-bottom:12px"${naamloos ? '' : ` data-uid="${esc(u.uid)}" ontoggle="gebruikerGsmLaden(this,'${jsq(u.uid)}')"`}>
       <summary style="display:flex;align-items:center;gap:8px;cursor:pointer">
         ${/* GEEN MERKJE BIJ DE NAAM (Tim, 27-09-2026: "waarom staat daar nu bij, door jou gezet").
              Het stond er om te kunnen zien welke namen van jou komen en welke uit iemands registratie
@@ -1228,6 +1229,7 @@ function allUsersPerGebruikerHtml(d) {
         ${merken ? `<div style="margin-bottom:8px">${merken}</div>` : ''}
         ${nietBevestigd}${samenvatting}${rijen}
         <button class="btn btn-pale btn-sm" style="margin-top:10px;width:100%" onclick="modalGebruikerNaam('${u.uid}')">${icI(IC.edit)} Naam wijzigen</button>
+        ${!naamloos && (d.ube || {})[u.uid] ? `<button data-gsm-knop class="btn btn-pale btn-sm" style="display:none;margin-top:8px;width:100%" onclick="modalGebruikerGsm('${jsq(u.uid)}')"></button>` : ''}
       </div>
     </details>`;
   });
@@ -4542,7 +4544,7 @@ function gsmNorm(raw) {
   return /^\+?\d{9,15}$/.test(s) ? s : '';
 }
 const GSM_FOUT = 'Geef een geldig gsm-nummer in, bv. 0470 12 34 56.';
-const gsmVeldHtml = id => `<div class="fg"><label>Gsm-nummer</label><input id="${id}" type="tel" autocomplete="tel" placeholder="0470 12 34 56" value="${esc(eigenGsm)}"></div>`;
+const gsmVeldHtml = (id, waarde = eigenGsm) => `<div class="fg"><label>Gsm-nummer</label><input id="${id}" type="tel" autocomplete="tel" placeholder="0470 12 34 56" value="${esc(waarde)}"></div>`;
 const gsmVerplicht = user => (Date.parse(((user && user.metadata) || {}).creationTime || '') || 0) >= GSM_VERPLICHT_SINDS;
 async function gsmVragen(user) {
   if (_regBezig || !fbdb || !user || user.isAnonymous) return;
@@ -4595,6 +4597,7 @@ async function gsmOpslaan(welk) {
   try {
     await fbdb.ref('users/' + currentUser.uid + '/gsm').set(wissen ? null : nr);
     eigenGsm = nr;
+    _gsmVanGebruiker[currentUser.uid] = nr; gebruikerGsmHertekenen(currentUser.uid);
     if (welk === 'gsmm') closeModal(); else sluitGsmVenster();
     if (view === 'settings') render();
     showToast(wissen ? 'Gsm-nummer verwijderd.' : 'Gsm-nummer opgeslagen.', 'ok');
@@ -4602,15 +4605,67 @@ async function gsmOpslaan(welk) {
 }
 // Alle gebruikers: het nummer pas ophalen als de eigenaar een kaart opent. De tak `users` is niet in één keer te
 // lezen, en één vraag per account bij het openen van het scherm zou de zuinigheid daar weer weggooien.
+//
+// ZELF EEN NUMMER INGEVEN (Tim, 25-12-2026). In `users/<iemand anders>` mag de eigenaar niet schrijven, dus zijn
+// nummers staan in zijn EIGEN tak: `users/<eigenaar>/gsmGebruikers/<uid>`. Enkel hij kan die lezen, en er is geen
+// nieuwe databaseregel voor nodig. Zijn nummer wint bij het tonen; wijkt dat van de gebruiker af, dan staat dat eronder.
 const _gsmVanGebruiker = {};
+let _gsmDoorEigenaar = null;
+const gsmEigenaarPad = () => 'users/' + currentUser.uid + '/gsmGebruikers';
+async function gsmDoorEigenaarLaden() {
+  if (_gsmDoorEigenaar) return _gsmDoorEigenaar;
+  const v = (await fbOnce(fbdb.ref(gsmEigenaarPad()))).val() || {};
+  // Nummers van intussen verwijderde accounts ruimen we op. Enkel als de accountindex echt geladen is.
+  const d = _allUsersData || {}, ube = d.ube || {};
+  if (d.ubeGelukt && Object.keys(ube).length) {
+    for (const uid of Object.keys(v)) if (!ube[uid]) { delete v[uid]; fbdb.ref(gsmEigenaarPad() + '/' + uid).remove().catch(() => {}); }
+  }
+  return (_gsmDoorEigenaar = v);
+}
+const gsmLinkHtml = nr => `<a href="tel:${esc(nr)}" style="color:inherit;font-weight:inherit;text-decoration:none">${esc(nr)}</a>`;
 async function gebruikerGsmLaden(kaart, uid) {
   const el = kaart && kaart.open && kaart.querySelector('[data-gsm]');
-  if (!el || !isOwner || !fbdb) return;
+  if (!el || !isOwner || !fbdb || !currentUser) return;
   try {
     if (!(uid in _gsmVanGebruiker)) _gsmVanGebruiker[uid] = (await fbOnce(fbdb.ref('users/' + uid + '/gsm'))).val() || '';
-    const nr = gsmNorm(_gsmVanGebruiker[uid]);   // opnieuw opkuisen: de gebruiker schrijft deze waarde zelf
-    el.innerHTML = nr ? `Gsm: <a href="tel:${esc(nr)}" style="color:var(--grn);font-weight:600">${esc(nr)}</a>` : 'Geen gsm-nummer ingevuld';
+    const zelf = gsmNorm(_gsmVanGebruiker[uid]);   // opnieuw opkuisen: de gebruiker schrijft deze waarde zelf
+    const vanMij = gsmNorm((await gsmDoorEigenaarLaden())[uid]);
+    const nr = vanMij || zelf;
+    el.innerHTML = nr ? 'Gsm: ' + gsmLinkHtml(nr) + (vanMij && zelf && zelf !== vanMij ? '<br>Zelf ingevuld: ' + gsmLinkHtml(zelf) : '') : 'Geen gsm-nummer ingevuld';
+    const knop = kaart.querySelector('[data-gsm-knop]');
+    if (knop) { knop.innerHTML = `${icI(IC.edit)} ${nr ? 'Gsm-nummer wijzigen' : 'Gsm-nummer toevoegen'}`; knop.style.display = ''; }
   } catch (e) { el.textContent = 'Gsm-nummer kon niet geladen worden'; }
+}
+function gebruikerGsmHertekenen(uid) {
+  document.querySelectorAll('details[data-uid]').forEach(k => { if (k.dataset.uid === uid) gebruikerGsmLaden(k, uid); });
+}
+function modalGebruikerGsm(uid) {
+  if (!isOwner || !currentUser || !uid) return;
+  if (uid === currentUser.uid) { modalGsm(); return; }   // je eigen nummer hoort bij je eigen account
+  const vanMij = gsmNorm((_gsmDoorEigenaar || {})[uid]), zelf = gsmNorm(_gsmVanGebruiker[uid]);
+  const wie = (((_allUsersData || {}).userNames || {})[uid] || '').trim() || (((_allUsersData || {}).ube || {})[uid] || {}).name || '';
+  openModal(`<h3>${icI(IC.edit)} Gsm-nummer</h3>
+    ${wie ? `<p style="text-align:center;color:var(--txt2);font-size:13px;margin-bottom:12px">${esc(wie)}</p>` : ''}
+    ${gsmVeldHtml('gsmg-nr', vanMij || zelf)}
+    <p style="font-size:12px;color:var(--txt2);margin:0 0 10px">${zelf ? `Zelf ingevuld: ${esc(zelf)}. ` : ''}Wat jij hier invult, zie jij alleen.</p>
+    <div class="auth-err" id="gsmg-err"></div>
+    <button class="btn btn-green" onclick="gebruikerGsmOpslaan('${jsq(uid)}')">${icI(IC.check)} Opslaan</button>
+    ${vanMij ? `<button class="btn btn-pale" style="margin-top:8px" onclick="gebruikerGsmOpslaan('${jsq(uid)}', true)">${icI(IC.undo)} ${zelf ? 'Terug naar het eigen nummer' : 'Nummer verwijderen'}</button>` : ''}
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+}
+async function gebruikerGsmOpslaan(uid, wissen) {
+  if (!isOwner || !fbdb || !currentUser || !uid) return;
+  const err = document.getElementById('gsmg-err');
+  let nr = wissen ? '' : gsmNorm((document.getElementById('gsmg-nr') || {}).value);
+  if (!nr && !wissen) { if (err) err.textContent = GSM_FOUT; return; }
+  if (nr === gsmNorm(_gsmVanGebruiker[uid])) nr = '';   // zelfde als het eigen nummer: niets apart bewaren
+  if (err) err.textContent = 'Bezig...';
+  try {
+    await fbdb.ref(gsmEigenaarPad() + '/' + uid).set(nr || null);
+    if (_gsmDoorEigenaar) { if (nr) _gsmDoorEigenaar[uid] = nr; else delete _gsmDoorEigenaar[uid]; }
+    closeModal(); gebruikerGsmHertekenen(uid);
+    showToast(wissen ? 'Gsm-nummer verwijderd.' : 'Gsm-nummer opgeslagen.', 'ok');
+  } catch (e) { if (err) err.textContent = 'Opslaan mislukt, probeer opnieuw.'; }
 }
 // AANMELDEN MET GOOGLE. Een venster (popup) en geen omleiding: de app draait op een ander domein dan Firebase, en
 // dan verliest een omleiding op iPhone en in Chrome onderweg de aanmelding. onAuthChanged doet daarna de rest.
@@ -4678,7 +4733,10 @@ function renderAuth() {
         <button class="btn btn-gray" style="margin-top:8px" onclick="authForgotPassword()">Wachtwoord vergeten?</button>
       </div>
       <div id="auth-register-form" style="display:none">
-        <div class="fg"><label>Naam</label><input id="reg-name" type="text" autocomplete="name" placeholder="Jan Peeters"></div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <div class="fg"><label>Voornaam</label><input id="reg-voornaam" type="text" autocomplete="given-name" placeholder="Jan"></div>
+          <div class="fg"><label>Achternaam</label><input id="reg-achternaam" type="text" autocomplete="family-name" placeholder="Peeters"></div>
+        </div>
         <div class="fg"><label>E-mailadres</label><input id="reg-email" type="email" autocomplete="email" placeholder="naam@example.com"></div>
         ${gsmVeldHtml('reg-gsm')}
         <div class="fg fg-pwd"><label>Wachtwoord</label><input id="reg-pwd" type="password" autocomplete="new-password" placeholder="min. 6 tekens"><button type="button" class="pwd-eye" onclick="togglePwd(this)" tabindex="-1">${icI(IC.eye)}</button></div>
@@ -4728,12 +4786,16 @@ function authForgotPassword() {
 }
 
 async function authDoRegister() {
-  const name = (document.getElementById('reg-name') || {}).value || '';
+  // Apart gevraagd (Tim, 25-12-2026) zodat niemand enkel een voornaam invult; bewaard wordt één naam, "Voornaam Achternaam", zoals altijd.
+  const voornaam = ((document.getElementById('reg-voornaam') || {}).value || '').trim();
+  const achternaam = ((document.getElementById('reg-achternaam') || {}).value || '').trim();
+  const name = voornaam + ' ' + achternaam;
   const email = (document.getElementById('reg-email') || {}).value || '';
   const pwd = (document.getElementById('reg-pwd') || {}).value || '';
   const pwd2 = (document.getElementById('reg-pwd2') || {}).value || '';
   const err = document.getElementById('reg-err');
-  if (!name.trim()) { if (err) err.textContent = 'Geef je naam in.'; return; }
+  if (!voornaam) { if (err) err.textContent = 'Geef je voornaam in.'; return; }
+  if (!achternaam) { if (err) err.textContent = 'Geef je achternaam in.'; return; }
   const gsm = gsmNorm((document.getElementById('reg-gsm') || {}).value);
   if (!gsm) { if (err) err.textContent = GSM_FOUT; return; }
   if (pwd.length < 6) { if (err) err.textContent = 'Wachtwoord moet minstens 6 tekens zijn.'; return; }
