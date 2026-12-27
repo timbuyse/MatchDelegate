@@ -805,9 +805,11 @@ const HANDLEIDING_PAGINAS = [
       <ol class="hdl-list">
         <li>Open het tornooi en tik op <b>'+ Wedstrijd toevoegen'</b>.</li>
         <li>Vul de <b>tegenstander</b> en het <b>uur</b> in. Het aantal blokken en de duur staan al ingevuld volgens de standaard van het tornooi; wijkt deze wedstrijd af, dan pas je ze hier aan.</li>
+        <li>Optioneel: kies de <b>fase</b> (poulewedstrijd, 1/8, kwart- of halve finale, troostfinale, finale of plaatsingswedstrijd) en vul het <b>terrein</b> in. Is dat pas later bekend, dan vul je het aan via <b>Info bewerken</b> bij de wedstrijd. Met het vinkje <b>'Telt mee voor de punten'</b> kies je of de wedstrijd meetelt: bij een poulewedstrijd staat het standaard aan, in de eindronde af.</li>
         <li>Kies uit je tornooiselectie wie <b>mee</b> doet aan deze wedstrijd en zet de opstelling; wie je niet op het veld zet, begint op de bank. Daarna houd je de wedstrijd live bij zoals elke andere wedstrijd.</li>
       </ol>
       <p>Bij een gespeelde wedstrijd staat <b>'Kloon als nieuwe wedstrijd'</b>: dat neemt de formatie en de opstelling over, zodat je voor de volgende tegenstander enkel de naam en het uur hoeft in te vullen. Dezelfde knop staat in de wedstrijd zelf als <b>'Kloon als nieuwe tornooiwedstrijd'</b>.</p>
+      <p class="hdl-tip">Zodra er een fase ingevuld is, staan de wedstrijden onder kopjes: <b>Poulewedstrijden</b> en <b>Eindronde</b>. Het tornooiverslag toont dan ook de stand voor elk apart.</p>
       <p class="hdl-tip">De wedstrijden staan altijd op <b>uur</b>, van eerst te spelen naar laatst — in welke volgorde je ze ook toevoegt. Wat al <b>gespeeld</b> is, schuift naar onderaan onder een eigen kopje, zodat bovenaan staat wat er nog komt. Vul je bij een wedstrijd geen uur in, dan komt die achteraan die dag.</p>
       <div class="sec">Iemand gaat vroeger naar huis</div>
       <p>Gaat een speler tijdens de dag weg — naar huis, of geblesseerd — meld hem dan meteen af voor

@@ -9,6 +9,14 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.139 — Fase, terrein en punten bij een tornooiwedstrijd
+
+- Bij een tornooiwedstrijd kies je de fase (poulewedstrijd, 1/8, kwart- of halve finale, troostfinale, finale, plaatsingswedstrijd) en vul je het terrein in, bij het toevoegen en via Info bewerken. Nieuw optioneel veld `trnFase` op de wedstrijd; `terrein` bestond al.
+- De tornooipagina zet de wedstrijden onder Poulewedstrijden en Eindronde. Zonder enige fase blijft de lijst zoals ze was.
+- Vinkje "Telt mee voor de punten": standaard aan in de poule en zonder fase, af in de eindronde. Nieuw optioneel veld `trnPunten`, enkel bewaard als het van die standaard afwijkt.
+- Tornooiverslag en PDF tonen de stand apart voor poule en eindronde, en fase en terrein bij elke uitslag. Ook in het tornooiplan.
+- Datum en uur staken op een smal scherm uit het kader bij het toevoegen van een tornooiwedstrijd.
+
 ## v3.0.138 — Voornaam en achternaam apart, gsm-nummer door de eigenaar
 
 - Registreren vraagt voornaam en achternaam in twee verplichte velden. Bewaard wordt nog altijd één naam.

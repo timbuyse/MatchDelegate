@@ -1352,13 +1352,17 @@ function trnSelectieGroepen(t, mee) {
 // De resultaten van een tornooi als groepen: bij twee ploegen één groep per ploeg (met eigen W/G/V en
 // doelpunten), anders één groep zonder label. `items` zijn { m, res, … }; eenzelfde bron voor de
 // tornooipagina, het verslag en de PDF.
-function trnResultaatGroepen(t, items) {
-  const subs = (t && t.subteams) || [];
-  const tel = (lab, l) => ({ lab, items: l,
+function trnResultaatTel(t, lab, l) {
+  return { lab, items: l,
     w: l.filter(x => x.res === 'W').length, g: l.filter(x => x.res === 'G').length, v: l.filter(x => x.res === 'V').length,
     gf: l.reduce((s, x) => s + (x.m.scoreUs || 0), 0), ga: l.reduce((s, x) => s + (x.m.scoreThem || 0), 0),
     schoon: l.filter(x => x.m.scoreThem === 0).length,
-    punten: (() => { const p = tournamentPoints(t), nil = l.filter(x => x.res === 'G' && x.m.scoreUs === 0 && x.m.scoreThem === 0).length; const gl = l.filter(x => x.res === 'G').length; return l.filter(x => x.res === 'W').length * p.win + (gl - nil) * p.draw + nil * p.drawNil + l.filter(x => x.res === 'V').length * p.loss; })() });
+    telt: l.filter(x => trnTeltPunten(x.m)).length,
+    punten: (() => { const p = tournamentPoints(t); l = l.filter(x => trnTeltPunten(x.m)); const nil = l.filter(x => x.res === 'G' && x.m.scoreUs === 0 && x.m.scoreThem === 0).length; const gl = l.filter(x => x.res === 'G').length; return l.filter(x => x.res === 'W').length * p.win + (gl - nil) * p.draw + nil * p.drawNil + l.filter(x => x.res === 'V').length * p.loss; })() };
+}
+function trnResultaatGroepen(t, items) {
+  const subs = (t && t.subteams) || [];
+  const tel = (lab, l) => trnResultaatTel(t, lab, l);
   if (subs.length !== 2) return [tel('', items)];
   const team = teamById(t.teamId), basis = team ? team.name : (t.teamName || '');
   const g = subs.map(s => tel((basis + ' ' + s).trim(), items.filter(x => x.m.subteam === s))).filter(x => x.items.length);
@@ -1541,7 +1545,10 @@ async function loadTournamentDetail() {
   // Een GEANNULEERDE wedstrijd is niet gespeeld en zakt dus niet: die blijft op zijn uur staan, waar
   // je hem verwacht.
   // De knop "Kloon als nieuwe wedstrijd" onder elke wedstrijd is weg (Tim, 01-12-2026); cloneTournamentMatch blijft bestaan.
-  const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true, zonderLocatie: true })}</div>`;
+  const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true, zonderLocatie: true, faseTerrein: true })}</div>`;
+  // KOPJES PER FASE (Tim, 27-12-2026) zodra er minstens één wedstrijd een fase heeft; anders blijft de lijst zoals ze was.
+  const metFase = matches.some(m => trnFaseGroep(m));
+  const lijst = arr => !metFase ? arr.map(rij).join('') : trnFaseGroepen(arr).map((g, i, alle) => (alle.length === 1 && !g.sleutel ? '' : `<div class="trn-fase-kop" style="font-size:13px;font-weight:800;color:var(--txt);margin:10px 2px 6px">${g.lab}</div>`) + g.items.map(rij).join('')).join('');
   const kop = (tekst, n) => `<div class="sec">${tekst} (${n})</div>`;
   // FILTER OP PLOEG (Tim, 15-12-2026): bij een tornooi met twee ploegen staan hun wedstrijden door elkaar.
   // Drie chips boven de lijst; enkel de lijst wordt gefilterd, de cijfers van het tornooi blijven die van de hele dag.
@@ -1556,8 +1563,8 @@ async function loadTournamentDetail() {
     ? kop('Wedstrijden', 0) + `<div class="empty" style="padding:20px 0"><div class="ei" style="font-size:36px">${IC.ball}</div><p>Nog geen wedstrijden.${canManage() && !noSquad && !gesloten ? ' Voeg er een toe!' : ''}</p></div>`
     : !lMatches.length ? ploegChips + kop('Wedstrijden', 0) + '<p style="text-align:center;color:var(--txt2);font-size:14px">Geen wedstrijden voor deze ploeg.</p>'
     : (lDone.length && lTeGaan.length)
-      ? ploegChips + kop('Nog te spelen', lTeGaan.length) + lTeGaan.map(rij).join('') + kop('Gespeeld', lDone.length) + lDone.map(rij).join('')
-      : ploegChips + kop('Wedstrijden', lMatches.length) + lMatches.map(rij).join('');
+      ? ploegChips + kop('Nog te spelen', lTeGaan.length) + lijst(lTeGaan) + kop('Gespeeld', lDone.length) + lijst(lDone)
+      : ploegChips + kop('Wedstrijden', lMatches.length) + lijst(lMatches);
   el.innerHTML = `
     ${conceptBanner}
     ${closedBanner}
@@ -1694,13 +1701,13 @@ function tournamentReportData(t, matches) {
   const sg = tournamentSelectionGroups(t);
   const squadMee = sg.mee, squadAbsent = sg.absent, squadNotSelected = sg.notSelected;
   const players = Object.values(pl);
-  // Puntenverdeling komt van het tornooi zelf (standaard 3/1/0, per tornooi aanpasbaar).
-  const pts = tournamentPoints(t);
+  // Puntenverdeling komt van het tornooi zelf (standaard 3/1/0, per tornooi aanpasbaar); enkel over de wedstrijden die meetellen.
+  const punten = trnResultaatTel(t, '', results);
   return {
     done, planned: matches.length - done.length, results, players,
     w, d, dNil, l, gf, ga, cleanSheets,
-    points: w * pts.win + (d - dNil) * pts.draw + dNil * pts.drawNil + l * pts.loss,
-    pointsLabel: tournamentPointsLabel(t), pointsLegend: tournamentPointsLegend(t), usesPoints: tournamentUsesPoints(t),
+    points: punten.punten, puntenDeel: punten.telt < done.length ? `Punten enkel over ${punten.telt} van de ${done.length} wedstrijden.` : '',
+    pointsLabel: tournamentPointsLabel(t), pointsLegend: tournamentPointsLegend(t), usesPoints: tournamentUsesPoints(t) && punten.telt > 0,
     squadMee, squadAbsent, squadNotSelected,
     notPresent: players.filter(p => p.notPresent > 0).sort(byLast),
     notes: done.filter(m => (m.notes || '').trim()),
@@ -1715,6 +1722,20 @@ function renderTournamentReport() {
     <div><h1>${icI(IC.clipboard)} Tornooiverslag</h1><div class="hdr-sub">${esc(t.name)}${t.date ? ' · ' + fmtDate(new Date(t.date + 'T00:00:00').getTime()) : ''}</div></div>
   </div>
   <div class="content" id="trn-report"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div>`;
+}
+// Fase en terrein op één regel ("Halve finale · Terrein 2"), of leeg.
+function trnFaseTerreinTxt(m) { return [trnFaseNaam(m), terreinTxt(m)].filter(Boolean).join(' · '); }
+// APARTE STAND VOOR POULE EN EINDRONDE (Tim, 27-12-2026). `items` zijn die van trnResultaatGroepen, al van één ploeg.
+// Enkel als er iets te splitsen valt: zit alles in dezelfde fase, dan zou dit de stand erboven herhalen.
+function trnFaseStanden(t, items) {
+  const g = trnFaseGroepen(items, x => x.m);
+  return g.length < 2 ? [] : g.map(x => Object.assign(trnResultaatTel(t, x.lab, x.items), { lab: x.sleutel === 'poule' ? 'Poule' : x.lab }));
+}
+function trnFaseStandTxt(g, metPunten) {
+  return `${g.w}W ${g.g}G ${g.v}V · ${g.gf}–${g.ga}${(metPunten && g.telt) ? ` · ${g.punten} ${g.punten === 1 ? 'punt' : 'punten'}` : ''}`;
+}
+function trnFaseStandHtml(t, items, metPunten) {
+  return trnFaseStanden(t, items).map((g, i) => `<div class="stat-row"${i ? '' : ' style="margin-top:10px"'}><span style="flex:1">${g.lab}</span><span style="font-weight:700;text-align:right">${trnFaseStandTxt(g, metPunten)}</span></div>`).join('');
 }
 async function loadTournamentReport() {
   const t = currentTournament;
@@ -1752,7 +1773,7 @@ async function loadTournamentReport() {
     const scLine = Object.entries(cnt).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ');
     return `<div class="stat-row" style="cursor:pointer;align-items:flex-start" onclick="go('detail','${m.id}')">
       <span style="min-width:44px;color:var(--txt2);font-size:13px">${esc(m.time || '')}</span>
-      <span style="flex:1">${esc(m.opponent || '')}<small style="display:block;color:var(--txt2)">${scLine ? icI(IC.ball) + ' ' + esc(scLine) : '—'}</small></span>
+      <span style="flex:1">${esc(m.opponent || '')}${trnFaseTerreinTxt(m) ? `<small style="display:block;color:var(--txt2)">${esc(trnFaseTerreinTxt(m))}</small>` : ''}<small style="display:block;color:var(--txt2)">${scLine ? icI(IC.ball) + ' ' + esc(scLine) : '—'}</small></span>
       <span style="font-weight:800;min-width:52px;text-align:right;color:${resColor(res)}">${scoreTxt(m)}</span>
     </div>`;
   };
@@ -1793,9 +1814,9 @@ async function loadTournamentReport() {
         </div>
         <div class="stat-big">
           <div class="stat-box"><div class="v">${g.gf}–${g.ga}</div><div class="l">Doelpunten</div></div>
-          ${r.usesPoints ? `<div class="stat-box"><div class="v">${g.punten}</div><div class="l">Punten</div></div>` : (g.schoon ? `<div class="stat-box"><div class="v">${g.schoon}</div><div class="l">Nul gehouden</div></div>` : '')}
-        </div></div>`).join('')}
-      ${r.usesPoints ? `<p style="font-size:11px;color:var(--txt2);text-align:center;margin-top:8px">Punten volgens ${r.pointsLabel} (${r.pointsLegend}) — geen officiële eindstand van het tornooi.</p>` : ''}
+          ${(r.usesPoints && g.telt) ? `<div class="stat-box"><div class="v">${g.punten}</div><div class="l">Punten</div></div>` : (g.schoon ? `<div class="stat-box"><div class="v">${g.schoon}</div><div class="l">Nul gehouden</div></div>` : '')}
+        </div>${trnFaseStandHtml(t, g.items, r.usesPoints)}</div>`).join('')}
+      ${r.usesPoints ? `<p style="font-size:11px;color:var(--txt2);text-align:center;margin-top:8px">Punten volgens ${r.pointsLabel} (${r.pointsLegend}) — geen officiële eindstand van het tornooi. ${r.puntenDeel}</p>` : ''}
     </div>` : '';
   el.innerHTML = `
     ${topHtml || `<div class="card">
@@ -1814,7 +1835,8 @@ async function loadTournamentReport() {
           // puntenregel is, want anders wordt de rij te druk op een gsm.
           : r.cleanSheets ? `<div class="stat-box"><div class="v">${r.cleanSheets}</div><div class="l">Nul gehouden</div></div>` : ''}
       </div>
-      ${r.usesPoints ? `<p style="font-size:11px;color:var(--txt2);text-align:center;margin-top:8px">Punten volgens ${r.pointsLabel} (${r.pointsLegend}) over je eigen wedstrijden — geen officiële eindstand van het tornooi.${r.cleanSheets ? ` De ploeg hield ${r.cleanSheets}× de nul.` : ''}</p>` : ''}
+      ${trnFaseStandHtml(t, r.results, r.usesPoints)}
+      ${r.usesPoints ? `<p style="font-size:11px;color:var(--txt2);text-align:center;margin-top:8px">Punten volgens ${r.pointsLabel} (${r.pointsLegend}) over je eigen wedstrijden — geen officiële eindstand van het tornooi. ${r.puntenDeel}${r.cleanSheets ? ` De ploeg hield ${r.cleanSheets}× de nul.` : ''}</p>` : ''}
     </div>`}
     ${/* GEEN PDF VOOR EEN KIJKER (Tim, 01-09-2026: "enkel in de app kijken") — zelfde grens als op het
          wedstrijdverslag. "Delen" blijft: dat is een tekstbericht met de uitslagen, geen document. */ ''}
@@ -1896,7 +1918,7 @@ async function shareTournamentReport() {
     const cnt = {};
     scorers.forEach(n => { cnt[n] = (cnt[n] || 0) + 1; });
     const scLine = Object.entries(cnt).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ');
-    return `${m.time ? m.time + ' ' : ''}vs ${m.opponent || ''}: ${scoreTxt(m)}${scLine ? ' — ⚽ ' + scLine : ''}`;
+    return `${m.time ? m.time + ' ' : ''}${trnFaseGroep(m) === 'eind' ? trnFaseNaam(m) + ' ' : ''}vs ${m.opponent || ''}: ${scoreTxt(m)}${scLine ? ' — ⚽ ' + scLine : ''}`;
   };
   if (shGroepen.length > 1) {
     shGroepen.forEach((g, i) => {
@@ -1975,14 +1997,21 @@ async function exportTournamentPDF() {
   // ---- Dagresultaat ----
   // Bij twee ploegen een regel per ploeg in plaats van één som (Tim, 15-12-2026).
   const pdfTop = trnResultaatGroepen(t, r.results);
+  // Poule en eindronde apart, onder de stand waar ze bij horen (zie trnFaseStanden).
+  const faseRegels = items => trnFaseStanden(t, items).forEach(g => {
+    doc.setFont(undefined, 'normal'); doc.setFontSize(10.5); doc.setTextColor(107, 114, 128);
+    doc.text(`${g.lab}: ${trnFaseStandTxt(g, r.usesPoints)}`, PW / 2, L.y, { align: 'center', maxWidth: CW });
+    L.y += 14;
+  });
   if (pdfTop.length > 1) {
     pdfTop.forEach(g => {
       doc.setFont(undefined, 'bold'); doc.setFontSize(15); doc.setTextColor(23, 23, 23);
       doc.text(`${g.lab}: ${g.w}W · ${g.g}G · ${g.v}V`, PW / 2, L.y + 12, { align: 'center', maxWidth: CW });
       L.y += 22;
       doc.setFont(undefined, 'normal'); doc.setFontSize(10.5); doc.setTextColor(107, 114, 128);
-      doc.text([`${g.items.length} ${g.items.length === 1 ? 'wedstrijd' : 'wedstrijden'}`, `doelpunten ${g.gf}-${g.ga}`, r.usesPoints ? `${g.punten} punten volgens ${r.pointsLabel}` : '', g.schoon ? `${g.schoon}× de nul gehouden` : ''].filter(Boolean).join(' · '), PW / 2, L.y, { align: 'center', maxWidth: CW });
+      doc.text([`${g.items.length} ${g.items.length === 1 ? 'wedstrijd' : 'wedstrijden'}`, `doelpunten ${g.gf}-${g.ga}`, (r.usesPoints && g.telt) ? `${g.punten} punten volgens ${r.pointsLabel}` : '', g.schoon ? `${g.schoon}× de nul gehouden` : ''].filter(Boolean).join(' · '), PW / 2, L.y, { align: 'center', maxWidth: CW });
       L.y += 18;
+      faseRegels(g.items);
     });
   } else {
   doc.setFont(undefined, 'bold'); doc.setFontSize(20); doc.setTextColor(23, 23, 23);
@@ -1994,6 +2023,7 @@ async function exportTournamentPDF() {
     r.usesPoints ? `${r.points} punten volgens ${r.pointsLabel}` : '',
     r.cleanSheets ? `${r.cleanSheets}× de nul gehouden` : ''].filter(Boolean);
   doc.text(resBits.join(' · '), PW / 2, L.y, { align: 'center', maxWidth: CW });
+  if (trnFaseStanden(t, r.results).length) { L.y += 16; faseRegels(r.results); L.y -= 14; }
   }
   L.y += 16;
   if (r.planned) {
@@ -2005,6 +2035,7 @@ async function exportTournamentPDF() {
     doc.setFontSize(9.5);
     // Zonder het schema tussen haakjes: dat staat één regel hoger al in de resultaatregel.
     doc.text('De punten gaan enkel over de eigen wedstrijden en zijn geen officiële eindstand van het tornooi.', PW / 2, L.y, { align: 'center', maxWidth: CW });
+    if (r.puntenDeel) { L.y += 13; doc.text(r.puntenDeel, PW / 2, L.y, { align: 'center', maxWidth: CW }); }
     L.y += 22;
   } else L.y += 8;
   doc.setTextColor(23, 23, 23);
@@ -2017,7 +2048,7 @@ async function exportTournamentPDF() {
     body: grp.items.map(({ m, res, scorers }) => {
       const cnt = {};
       scorers.forEach(n => { cnt[n] = (cnt[n] || 0) + 1; });
-      return [m.time || '', m.opponent || '', scoreTxt(m), res, Object.entries(cnt).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ') || '-'];
+      return [m.time || '', (m.opponent || '') + (trnFaseTerreinTxt(m) ? '\n' + trnFaseTerreinTxt(m) : ''), scoreTxt(m), res, Object.entries(cnt).map(([n, c]) => c > 1 ? `${n} (${c})` : n).join(', ') || '-'];
     }),
     styles: { fontSize: 10, cellPadding: 5, valign: 'top' }, headStyles: HEAD_STYLE,
     // Kolom 3 breed genoeg voor de kop "W/G/V" op één regel (die wikkelde bij 38 pt).
@@ -2138,7 +2169,7 @@ async function exportTournamentPDF() {
     doc.setFont(undefined, 'normal'); doc.setFontSize(10.5); doc.setTextColor(107, 114, 128);
     // subteam (het A/B-ploeglabel) hoorde hier ook bij: bij twee deelploegen op hetzelfde tornooi
     // was in dit verslag niet te zien welke van de twee gespeeld had.
-    const wBits = [m.time, m.subteam && ('Ploeg ' + m.subteam), `${pCount(m)} × ${m.quarterDuration} min`, m.matchType,
+    const wBits = [m.time, trnFaseNaam(m), terreinTxt(m), m.subteam && ('Ploeg ' + m.subteam), `${pCount(m)} × ${m.quarterDuration} min`, m.matchType,
       m.formation && ('Opstelling: ' + m.formation), m.referee && ('Scheidsrechter: ' + m.referee),
       m.jersey && ('Truikleur: ' + m.jersey),
       allCaptains(m).length && ('Kapitein(s): ' + allCaptains(m).map(id => pName(m, id)).join(' | ')),
@@ -3165,6 +3196,8 @@ async function cloneTournamentMatch(matchId, trnId) {
     pool, poolTeamId: t.teamId, formationIndex: fi, selPlace: null,
     subteam: src.subteam || '',
     tornooiUit: src.tornooiUit === true,
+    trnFase: src.trnFase === 'poule' ? 'poule' : '',   // een halve finale speel je geen twee keer; een poulewedstrijd wel
+    trnPunten: trnFaseGroep(src) === 'eind' ? undefined : src.trnPunten,
   };
   // Basisspelers terugplaatsen op hun roosterplek, met dezelfde regel als overal (poolPlekTerug in
   // core.js). Hier stond een exacte match op x/y in de formatie, die sinds v0.34.0 nooit meer lukt:
@@ -3194,10 +3227,13 @@ function trnStandaardHint(waardeFn, staart) {
 function renderTrnMatchStep1() {
   return `<div class="card">
     <div class="fg"><label>Tegenstander</label><input id="n-opp" type="text" placeholder="Naam tegenstander..." autocomplete="off" value="${esc(wiz.opponent)}"></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
       <div class="fg"><label>Datum</label><input id="n-date" type="date" value="${wiz.date}"></div>
       <div class="fg"><label>Startuur</label><input id="n-time" type="time" value="${wiz.time}"></div>
+      <div class="fg"><label>Fase</label><select id="n-fase" onchange="trnFaseGewijzigd('n')">${trnFaseOptiesHtml(wiz.trnFase)}</select></div>
+      <div class="fg"><label>Terrein</label><input id="n-terrein" type="text" value="${esc(wiz.terrein || '')}" placeholder="bv. 2" autocomplete="off"></div>
     </div>
+    ${trnPuntenVinkHtml('n', wiz.tournamentId, trnTeltPunten(wiz))}
     <div class="fg" style="margin-bottom:6px"><label>Format</label>
       <select id="n-type" onchange="trnWizTypeChange()">
         ${['3v3','5v5','8v8','11v11'].map(tp => `<option value="${tp}" ${wiz.matchType===tp?'selected':''}>${tp.replace('v',' tegen ')}</option>`).join('')}
@@ -3275,7 +3311,15 @@ function trnPeriodChange() {
   const ci = document.getElementById('n-qd-custom');
   if (ci) { ci.style.display = qd.value === '0' ? '' : 'none'; if (qd.value !== '0') ci.value = ''; }
 }
+// Fase en terrein uit stap 1 lezen; ook gebruikt door finishStep1Only (wizard-prep.js).
+function trnLeesFaseTerrein() {
+  const f = document.getElementById('n-fase'), t = document.getElementById('n-terrein');
+  if (f) wiz.trnFase = f.value;
+  const p = document.getElementById('n-punten'); if (p) wiz.trnPunten = p.checked;
+  if (t) wiz.terrein = t.value.trim();
+}
 function trnMatchNext() {
+  trnLeesFaseTerrein();
   wiz.opponent = (document.getElementById('n-opp')?.value || '').trim();
   wiz.date = document.getElementById('n-date')?.value || wiz.date;
   wiz.time = document.getElementById('n-time')?.value || wiz.time;

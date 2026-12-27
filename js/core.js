@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.138'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.139'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -549,6 +549,42 @@ function ploegNaamVgl(a, b) {
 // Een tornooiwedstrijd is standaard neutraal (eigen ploeg eerst). Sinds 01-12-2026 kan je er per wedstrijd "Uit" kiezen:
 // `tornooiUit: true`, optioneel veld; dan staat de tegenstander vooraan, zoals bij een uitwedstrijd.
 function isAway(m) { return !!(m && (m.tournamentId ? m.tornooiUit === true : (m.location && m.location.toLowerCase() !== 'thuis'))); }
+// DE FASE VAN EEN TORNOOIWEDSTRIJD (Tim, 27-12-2026): poule of een ronde van de eindronde. Optioneel veld
+// `trnFase` op de wedstrijd met een van deze sleutels; ontbreekt het, dan is er niets gekozen en blijft alles zoals
+// het was. Een onbekende sleutel (van een nieuwere versie) leest als "niets gekozen".
+const TRN_FASES = [
+  ['poule', 'Poulewedstrijd'], ['achtste', '1/8 finale'], ['kwart', 'Kwartfinale'], ['halve', 'Halve finale'],
+  ['troost', 'Troostfinale (3e plaats)'], ['finale', 'Finale'], ['plaats', 'Plaatsingswedstrijd'],
+];
+function trnFaseNaam(m) { const f = (m && m.tournamentId && m.trnFase) ? TRN_FASES.find(x => x[0] === m.trnFase) : null; return f ? f[1] : ''; }
+function trnFaseGroep(m) { return !trnFaseNaam(m) ? '' : m.trnFase === 'poule' ? 'poule' : 'eind'; }
+function trnFaseOptiesHtml(cur) {
+  return '<option value="">Niet ingevuld</option>' + TRN_FASES.map(([k, n]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${n}</option>`).join('');
+}
+function trnFaseZet(m, w) { if (TRN_FASES.some(x => x[0] === w)) m.trnFase = w; else delete m.trnFase; }
+// TELT DEZE WEDSTRIJD MEE VOOR DE PUNTEN? (Tim, 27-12-2026) Standaard wel in de poule, niet in de eindronde. Zonder fase
+// wel: zo blijven de punten van bestaande tornooien staan. `trnPunten` wordt enkel bewaard als je van die standaard afwijkt.
+function trnPuntenStandaard(fase) { return !fase || fase === 'poule' || !TRN_FASES.some(x => x[0] === fase); }
+function trnTeltPunten(m) { return typeof (m && m.trnPunten) === 'boolean' ? m.trnPunten : trnPuntenStandaard(m && m.trnFase); }
+function trnPuntenZet(m, aan) { if (typeof aan === 'boolean' && aan !== trnPuntenStandaard(m.trnFase)) m.trnPunten = aan; else delete m.trnPunten; }
+// Het vinkje, voor de wizard ('n') en Info bewerken ('ei'). Speelt het tornooi niet op punten, dan valt er niets te kiezen.
+function trnPuntenVinkHtml(pre, trnId, aan) {
+  const t = tournamentById(trnId);
+  if (!t || !tournamentUsesPoints(t)) return '';
+  return `<div class="fg"><label class="chkrow" style="margin-top:0;font-size:14px;color:var(--txt);text-transform:none;letter-spacing:0"><input id="${pre}-punten" type="checkbox" ${aan ? 'checked' : ''}> Telt mee voor de punten</label></div>`;
+}
+function trnFaseGewijzigd(pre) {
+  const f = document.getElementById(pre + '-fase'), p = document.getElementById(pre + '-punten');
+  if (f && p) p.checked = trnPuntenStandaard(f.value);
+}
+// Vulde iemand enkel "2" of "B" in, dan zegt dat op een kaartje niets: zet er "Terrein" voor.
+function terreinTxt(m) { const t = String((m && m.terrein) || '').trim(); return /^(\d{1,3}\s?[a-z]?|[a-z]\s?\d{0,2})$/i.test(t) ? 'Terrein ' + t : t; }
+// Verdeelt een lijst over poule, eindronde en de rest, in die volgorde; lege groepen vallen weg. `van` haalt de wedstrijd uit een item.
+function trnFaseGroepen(items, van) {
+  const g = x => trnFaseGroep(van ? van(x) : x);
+  return [['poule', 'Poulewedstrijden'], ['eind', 'Eindronde'], ['', 'Zonder fase']]
+    .map(([sleutel, lab]) => ({ sleutel, lab, items: (items || []).filter(x => g(x) === sleutel) })).filter(x => x.items.length);
+}
 function matchTitle(m) {
   const own = esc(tName(m)) + (m.subteam ? ` (${esc(m.subteam)})` : ''), opp = esc(m.opponent || '');
   return isAway(m) ? `${opp} vs ${own}` : `${own} vs ${opp}`;

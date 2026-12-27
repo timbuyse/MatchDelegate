@@ -1825,7 +1825,12 @@ function modalEditMatchInfo() {
       ? `<div class="fg"><label>Locatie</label>
           <div style="font-size:15px;font-weight:600;padding:6px 0">${esc(match.location || '—')}</div>
           <div style="font-size:11px;color:var(--txt2)">Komt van het tornooi — een tornooiwedstrijd is neutraal terrein, dus geen thuis of uit. Pas je ze aan, dan doe je dat bij het tornooi zelf.</div>
-        </div>`
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <div class="fg"><label>Fase</label><select id="ei-fase" onchange="trnFaseGewijzigd('ei')">${trnFaseOptiesHtml(match.trnFase)}</select></div>
+          <div class="fg"><label>Terrein</label><input id="ei-terrein" type="text" value="${esc(match.terrein||'')}" placeholder="bv. 2" autocomplete="off"></div>
+        </div>
+        ${trnPuntenVinkHtml('ei', match.tournamentId, trnTeltPunten(match))}`
       : `<div class="fg"><label>Thuis of uit?</label>
           <div class="tgl" id="ei-loc-tgl">
             <button type="button" class="${match.location==='Thuis'?'act':''}" onclick="eiSetLoc('Thuis',this)">${icI(IC.home)} Thuismatch</button>
@@ -1857,7 +1862,7 @@ function modalEditMatchInfo() {
       </div>
       <div class="fg"><label>Scheidsrechter</label><input id="ei-ref" type="text" value="${esc(match.referee||'')}" placeholder="Naam" autocomplete="off"></div>
       ${/* Terrein: het detail voor ter plaatse. Het adres staat boven, bij thuis/uit. */ ''}
-    <div class="fg"><label>Terrein</label><input id="ei-terrein" type="text" value="${esc(match.terrein||'')}" placeholder="bv. terrein 2, kunstgras B" autocomplete="off"></div>
+    ${match.tournamentId ? '' : `<div class="fg"><label>Terrein</label><input id="ei-terrein" type="text" value="${esc(match.terrein||'')}" placeholder="bv. terrein 2, kunstgras B" autocomplete="off"></div>`}
       ${match.tournamentId
         // Op een tornooidag zijn trainer en afgevaardigde voor alle wedstrijden dezelfde:
         // die geef je één keer bij het tornooi in. Kon je ze hier per wedstrijd overschrijven, dan
@@ -1924,6 +1929,11 @@ async function saveMatchInfo() {
   match.matchday = v('ei-md').trim();
   match.jersey = v('ei-jersey').trim();
   match.venue = v('ei-venue').trim(); match.terrein = v('ei-terrein').trim();
+  if (document.getElementById('ei-fase')) {
+    const aan = trnTeltPunten(match), p = document.getElementById('ei-punten');
+    trnFaseZet(match, v('ei-fase'));
+    trnPuntenZet(match, p ? p.checked : aan);
+  }
   await dbSave(match);
   const slots = formationChanged && (FORMATIONS[match.matchType]||[]).find(f => f.name === match.formation)?.slots;
   // Zodra er wissels/positiewissels gelogd zijn, blokkeert modalEditPositions het collectief
@@ -3092,6 +3102,7 @@ function exportMatchCSV() {
   // plek die isAway() niet volgde en zette "Sportpark Aalter" onder de kop "Thuis/uit".
   if (m.tournamentId) row('Tornooilocatie', m.location || '');
   else row('Thuis/uit', m.location || '');
+  if (trnFaseNaam(m)) row('Fase', trnFaseNaam(m));
   row('Adres', m.venue || '');
   row('Terrein', m.terrein || '');
   row('Wedstrijdtype', m.matchType || '');

@@ -8244,6 +8244,8 @@ function matchItemHtml(m, opties) {
   // Het label voor de beheerder bij een wedstrijd die hij voor kijkers verborgen heeft.
   const verborgenBadge = matchVerborgenVoorKijkers(m)
     ? `<span class="badge badge-cancel">${icI(IC.eyeOff)} Niet voor kijkers</span>` : '';
+  // Fase en terrein, enkel op de tornooipagina. Bij een poulewedstrijd volstaat het terrein: het kopje erboven zegt de fase al.
+  const faseTerrein = (opties && opties.faseTerrein === true) ? [trnFaseGroep(m) === 'eind' ? trnFaseNaam(m) : '', terreinTxt(m)].filter(Boolean).join(' · ') : '';
   if (st === 'live') {
     const qNum = m.quarters ? m.quarters.length : 0;
     // Welk deel er loopt staat op een eigen regeltje onder "LIVE". Stond het ernaast, dan botste
@@ -8265,6 +8267,7 @@ function matchItemHtml(m, opties) {
           <span style="font-size:15px;font-weight:700">${isAway(m)?ownLabel:esc(m.opponent)}</span>
         </div>
       </div>
+      ${faseTerrein ? `<div class="mi-date" style="font-weight:700;margin-top:6px">${esc(faseTerrein)}</div>` : ''}
     </div>`;
   }
   // De vorm blijft in TWEE chips ("8v8" en "4 × 15'"): samenvoegen was geprobeerd en op 29-11-2026 op Tims verzoek
@@ -8280,6 +8283,7 @@ function matchItemHtml(m, opties) {
     <div class="mi-info">
       <div class="mi-opp">${esc(m.opponent)}</div>
       <div class="mi-date">${m.teamName?'<b>'+esc(m.teamName)+(m.subteam?' ('+esc(m.subteam)+')':'')+'</b> · ':''}${matchWhen(m)}${!zonderScore&&m.location&&toonLoc?' · '+esc(m.location):''}${af&&m.cancelReason?' · '+esc(m.cancelReason):''}</div>
+      ${faseTerrein ? `<div class="mi-date" style="font-weight:700;margin-bottom:4px">${esc(faseTerrein)}</div>` : ''}
       ${/* De SOORT wedstrijd hoort hier bij: op een kaartje zag je wel "Gepland" en "5v5", maar niet
            of het om competitie, beker of een oefenmatch ging — net wat bepaalt hoe zwaar ze weegt.
            Vrije tekst, dus we tonen wat er staat (ook een eigen soort via "Andere…"); leeg = niets. */ ''}

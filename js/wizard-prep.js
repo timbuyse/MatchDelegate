@@ -263,6 +263,8 @@ function captureStep1() {
   if (document.getElementById('n-pt') && PERIOD_TYPES[wiz.periodKey]) wiz.numQuarters = PERIOD_TYPES[wiz.periodKey].count;
   const nComp = v('n-comp'); wiz.competition = nComp === '__other__' ? (v('n-comp-custom') || '').trim() : nComp; wiz.matchday = (v('n-md') || '').trim(); wiz.referee = (v('n-ref') || '').trim();
   wiz.jersey = (v('n-jersey') || '').trim(); wiz.venue = (v('n-venue') || '').trim(); wiz.terrein = (v('n-terrein') || '').trim();
+  if (document.getElementById('n-fase')) wiz.trnFase = v('n-fase');
+  if (document.getElementById('n-punten')) wiz.trnPunten = document.getElementById('n-punten').checked;
   wiz.trainer = readStaffPicker('n', 'trn', wiz.trainer);
   wiz.responsible = readStaffPicker('n', 'resp', wiz.responsible);
 }
@@ -305,7 +307,7 @@ function wizSnapshot(w) {
     String(w.teamId || ''), String(w.subteam || ''), String(w.date || ''), String(w.time || ''),
     String(w.location || ''), String(w.periodKey || ''), String(w.quarterDuration || ''),
     String(w.competition || ''), String(w.matchday || ''), String(w.referee || ''),
-    String(w.jersey || ''), String(w.venue || ''), String(w.terrein || ''),
+    String(w.jersey || ''), String(w.venue || ''), String(w.terrein || ''), String(w.trnFase || ''), String(trnTeltPunten(w)),
   ]);
 }
 // Is er iets gewijzigd sinds de wizard openging? Op stap 1 staat wat je intikte nog NIET in `wiz` —
@@ -1463,7 +1465,7 @@ async function finishWizard(startNow, zonderOpstelling, formatieBevestigd, veldM
     m.captainId = capId;
     m.status = startNow ? 'live' : 'planned';
   }
-  if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; }
+  if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; trnFaseZet(m, wiz.trnFase); trnPuntenZet(m, wiz.trnPunten); }
   if (wiz.tournamentId) { if (wiz.wisselDelen === 3) m.wisselDelen = 3; else delete m.wisselDelen; }
   // Het vlaggetje enkel zetten zolang er geen opstelling is; zodra je de opstelling ingeeft (of ze
   // er al lag) hoort het weg, anders blijft het prep-scherm de planning verbergen.
@@ -1598,7 +1600,7 @@ async function editMatchWizard(m) {
   // Tornooimatch: in tornooi-modus blijven (eigen stap 1 zonder ploegselector) en het aantal
   // blokken behouden — anders werd een 1-blok-tornooimatch bij herbewerken stil 3 delen en kon
   // een ploegwissel de match inconsistent maken met het tornooi.
-  if (m.tournamentId) { wiz.wisselDelen = m.wisselDelen === 3 ? 3 : 2; wiz.trnMode = true; wiz.tournamentId = m.tournamentId; wiz.numQuarters = m.numQuarters; wiz.tornooiUit = m.tornooiUit === true; }
+  if (m.tournamentId) { wiz.wisselDelen = m.wisselDelen === 3 ? 3 : 2; wiz.trnMode = true; wiz.tournamentId = m.tournamentId; wiz.numQuarters = m.numQuarters; wiz.tornooiUit = m.tornooiUit === true; wiz.trnFase = m.trnFase || ''; wiz.trnPunten = trnTeltPunten(m); }
   // Bewaar de bestaande kapitein (de eerste pool-entries volgen de volgorde van m.players)
   wiz.pool.forEach((pp, i) => { if (m.players[i] && m.players[i].id === m.captainId) wiz.captainPid = pp.pid; });
   // De bestaande opstelling terugzetten op het rooster. Wie na v0.34.0 bewaard werd, draagt zijn code
@@ -1951,7 +1953,7 @@ function renderPrep() {
   const voorbij = typeof matchNietAfgesloten === 'function' && matchNietAfgesloten(m);
   // Formatie staat hier bewust niet meer bij: ze hoort bij de opstelling en is daar te zien én te
   // wijzigen (het linkje onder het veld van deel 1 in de planner).
-  const info = [['Ploeg-label', m.subteam], [trainerLabel(matchTrainer(m)), matchTrainer(m)], [responsibleLabel(matchResponsible(m)), matchResponsible(m)], ['Soort', m.competition], ['Speeldag', m.matchday], ['Scheidsrechter', m.referee], ['Truikleur', m.jersey], ['Adres', m.venue], ['Terrein', m.terrein]].filter(([k, v]) => v);
+  const info = [['Fase', trnFaseNaam(m)], ['Ploeg-label', m.subteam], [trainerLabel(matchTrainer(m)), matchTrainer(m)], [responsibleLabel(matchResponsible(m)), matchResponsible(m)], ['Soort', m.competition], ['Speeldag', m.matchday], ['Scheidsrechter', m.referee], ['Truikleur', m.jersey], ['Adres', m.venue], ['Terrein', m.terrein]].filter(([k, v]) => v);
   const prepBack = m.tournamentId ? `goTournament('${m.tournamentId}')` : `go(matchTerug())`;
   return `
   ${/* HET OOGJE IN DE KOPREGEL (Tim, 01-09-2026). Dit stond eerst als knop op volle breedte tussen de
@@ -2313,6 +2315,7 @@ async function finishStep1Only(alGelezen) {
     if (!wiz.teamId) { showToast('Kies of maak eerst een ploeg aan.', 'err'); return; }
     if (!wiz.opponent) { showToast('Vul de tegenstander in.', 'err'); return; }
   } else if (wiz.trnMode) {
+    trnLeesFaseTerrein();
     wiz.opponent = (document.getElementById('n-opp')?.value || '').trim();
     wiz.date = document.getElementById('n-date')?.value || wiz.date;
     wiz.time = document.getElementById('n-time')?.value || wiz.time;
@@ -2349,7 +2352,7 @@ async function finishStep1Only(alGelezen) {
     quarters: [], currentQuarter: 0, quarterStatus: 'not_started', scoreUs: 0, scoreThem: 0, events: [],
     formation: '', players: [], absentPlayers: [], status: 'planned',
   }, common);
-  if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; }
+  if (wiz.tournamentId) { m.tournamentId = wiz.tournamentId; if (wiz.tornooiUit) m.tornooiUit = true; else delete m.tornooiUit; trnFaseZet(m, wiz.trnFase); trnPuntenZet(m, wiz.trnPunten); }
   if (wiz.tournamentId) { if (wiz.wisselDelen === 3) m.wisselDelen = 3; else delete m.wisselDelen; }
   syncTournamentStaff(m);
   if (m.tournamentId) currentTournament = tournamentById(m.tournamentId);
