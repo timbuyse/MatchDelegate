@@ -2897,6 +2897,11 @@ async function saveTournamentWiz() {
     omgeving: trnWiz.omgeving || '', ondergrond: trnWiz.ondergrond || '',
     gatherTime: trnWiz.gatherTime || '', startTime: trnWiz.startTime || '',
   };
+  // AFGESLOTEN EN CONCEPT BLIJVEN STAAN (Tim, 27-12-2026). Dit object wordt van nul opgebouwd, dus een afgesloten tornooi
+  // bewerken zette het stil weer open (en dan telt het niet meer mee, zie trnTeltMee), en een concept werd stil gedeeld.
+  // Uit de BEWAARDE versie en niet uit de wizard: die kan intussen op een ander toestel afgesloten of heropend zijn.
+  const bewaard = trnWiz.isNew ? null : tournamentById(trnWiz.id);
+  if (bewaard) ['status', 'closedAt', 'concept', 'conceptBy'].forEach(k => { if (bewaard[k] !== undefined) obj[k] = bewaard[k]; });
   // Is de standaardduur gewijzigd? Dan vragen we achteraf of de al geplande wedstrijden mee moeten
   // (zie vraagDuurToepassen). Vóór het opslaan bepalen, want daarna is de oude waarde weg.
   const vorige = tournamentPeriods(tournamentById(trnWiz.id));

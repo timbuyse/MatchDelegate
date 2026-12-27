@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.145 — Een afgesloten tornooi blijft afgesloten na bewerken
+
+- Een afgesloten tornooi bewerken en bewaren zette het stil weer open. Daardoor telde het niet meer mee bij "Geselecteerd voor" en in de carrière. Afgesloten blijft nu afgesloten.
+- Een tornooi op concept bewerken deelde het stil met de ploeg. Concept blijft nu concept.
+- Tornooien die al opengingen, sluit je één keer opnieuw af.
+
 ## v3.0.144 — Gekoppeld aan een kind = ook kijker van de ploeg
 
 - Een account dat aan een kind gekoppeld wordt, wordt ook kijker van elke actieve ploeg waar dat kind in de kern staat. Wie al beheerder is, blijft dat.
