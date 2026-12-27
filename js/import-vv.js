@@ -485,7 +485,7 @@ function vvInfoRijen(m, lz) {
   // soms óók vooraan in het adresveld. Dan werd het "Sportpark De Leie, Sportpark De Leie,
   // Kortrijksestraat 12". We plakken ze dus enkel aan elkaar wanneer het adres niet al met die naam
   // begint — leestekens en hoofdletters tellen daarbij niet mee.
-  rij('venue', 'Adres', m.venue, vvAdres(lz));
+  if (!m.tournamentId) rij('venue', 'Adres', m.venue, vvAdres(lz));   // een tornooiwedstrijd speelt op de locatie van het tornooi
   rij('terrein', 'Terrein', m.terrein, lz.pitch);
   // Bij een tornooiwedstrijd staan drie dingen niet op de wedstrijd zelf. `location` draagt daar de
   // plaats van het tornooi in plaats van Thuis/Uit (een tornooidag is neutraal terrein), en trainer

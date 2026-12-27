@@ -21,7 +21,7 @@ function renderDetail() {
   const geenMinuten = !Object.values(mins).some(v => v && v.ms > 0);
   // De regels van Wedstrijdinfo die écht ingevuld zijn. Hier en niet in de sjabloon hieronder, omdat
   // het antwoord twee keer nodig is: om ze te tonen, en om te weten of deze sectie dicht mag starten.
-  const infoRijen = [['Tornooi', match.tournamentId ? ((tournamentById(match.tournamentId) || {}).name || '') : ''],['Fase',trnFaseNaam(match)],['Ploeg-label',match.subteam],['Formatie',match.formation],[trainerLabel(matchTrainer(match)),matchTrainer(match)],[responsibleLabel(matchResponsible(match)),matchResponsible(match)],['Soort',match.competition],['Speeldag',match.matchday],['Scheidsrechter',match.referee],['Truikleur',match.jersey],['Adres',match.venue],['Terrein',match.terrein],['Kapitein(s)',allCaptains(match).map(id=>pName(match,id)).join(' | ')],['Bijgehouden door',match.bijgehoudenDoor]].filter(([k,v])=>v);
+  const infoRijen = [['Tornooi', match.tournamentId ? ((tournamentById(match.tournamentId) || {}).name || '') : ''],['Fase',trnFaseNaam(match)],['Ploeg-label',match.subteam],['Formatie',match.formation],[trainerLabel(matchTrainer(match)),matchTrainer(match)],[responsibleLabel(matchResponsible(match)),matchResponsible(match)],['Soort',match.tournamentId ? '' : match.competition],['Speeldag',match.matchday],['Scheidsrechter',match.referee],['Truikleur',match.jersey],['Adres',match.tournamentId ? '' : match.venue],['Terrein',match.terrein],['Kapitein(s)',allCaptains(match).map(id=>pName(match,id)).join(' | ')],['Bijgehouden door',match.bijgehoudenDoor]].filter(([k,v])=>v);
   const aantalEvents = eventsByQuarter(match).reduce((n, g) => n + (g.list || []).length, 0);
   // Hoeveel delen toont de opstellingssectie, en komen ze uit het plan? Zie verslagDelen.
   const vdelen = verslagDelen(match);
@@ -1569,6 +1569,7 @@ function nameWithNum(p) {
   // Spiegelbeeld van 'bijgekomen', om dezelfde reden: anders leest zijn lagere speeltijd als een
   // keuze van de trainer terwijl hij de wedstrijd verliet.
   if (p.left) bits.push('vertrokken' + (p.leftReason ? ': ' + p.leftReason : ''));
+  if (p.weg) bits.push(p.weg);   // vroeger weg op een tornooidag, zie trnWegTekst
   if (p.reason) bits.push(absentReasonLabel(p.reason).toLowerCase());
   return (p.number ? p.number + ' ' : '') + p.name + (bits.length ? ` (${bits.join(', ')})` : '');
 }
@@ -2646,7 +2647,7 @@ async function exportPDF() {
   // `venue` alleen erbij als het iets toevoegt: bij een tornooiwedstrijd is de locatie gelijk aan
   // m.location, dat al in de metaregel hierboven staat — dan stond ze er twee keer.
   const sameVenue = (m.venue || '').trim().toLowerCase() === (m.location || '').trim().toLowerCase();
-  const infoBits = [trnFaseNaam(m), m.subteam && ('Ploeg: ' + m.subteam), m.formation && ('Opstelling: ' + m.formation), m.competition, m.matchday && ('Speeldag ' + m.matchday), matchTrainer(m) && (trainerLabel(matchTrainer(m)) + ': ' + matchTrainer(m)), matchResponsible(m) && (responsibleLabel(matchResponsible(m)) + ': ' + matchResponsible(m)), m.referee && ('Scheidsrechter: ' + m.referee), m.jersey && ('Truikleur: ' + m.jersey), (m.venue && !sameVenue) && ('Adres: ' + m.venue), m.terrein && ('Terrein: ' + m.terrein), allCaptains(m).length && ('Kapitein(s): ' + allCaptains(m).map(id => pName(m, id)).join(' | ')), m.bijgehoudenDoor && ('Bijgehouden door: ' + m.bijgehoudenDoor)].filter(Boolean);
+  const infoBits = [trnFaseNaam(m), m.subteam && ('Ploeg: ' + m.subteam), m.formation && ('Opstelling: ' + m.formation), m.tournamentId ? '' : m.competition, m.matchday && ('Speeldag ' + m.matchday), matchTrainer(m) && (trainerLabel(matchTrainer(m)) + ': ' + matchTrainer(m)), matchResponsible(m) && (responsibleLabel(matchResponsible(m)) + ': ' + matchResponsible(m)), m.referee && ('Scheidsrechter: ' + m.referee), m.jersey && ('Truikleur: ' + m.jersey), (m.venue && !sameVenue && !m.tournamentId) && ('Adres: ' + m.venue), m.terrein && ('Terrein: ' + m.terrein), allCaptains(m).length && ('Kapitein(s): ' + allCaptains(m).map(id => pName(m, id)).join(' | ')), m.bijgehoudenDoor && ('Bijgehouden door: ' + m.bijgehoudenDoor)].filter(Boolean);
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -2738,7 +2739,7 @@ async function exportPDF() {
   const pdfTrn = m.tournamentId ? tournamentById(m.tournamentId) : null;
   if (pdfTrn) {
     const pos = await tournamentMatchPosition(pdfTrn.id, m.id);
-    const tg = tournamentSelectionGroups(pdfTrn);
+    const tg = tournamentSelectionGroups(pdfTrn, (await dbAll()).filter(x => x.tournamentId === pdfTrn.id));
     // Enkel wat de inforegels bovenaan nog niet zeggen: datum, locatie, format, trainer en
     // ploegverantwoordelijke van het tornooi staan daar al (ze zijn gelijk aan die van de wedstrijd).
     // Wijkt de datum of locatie van het tornooi toch af — bv. een wedstrijd die verplaatst werd —

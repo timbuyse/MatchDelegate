@@ -1461,7 +1461,7 @@ async function loadTournamentDetail() {
   // wedstrijdverslag apart. Namen staan als doorlopende, links uitgelijnde tekst onder elkaar —
   // rechts uitlijnen in een stat-row werkte niet voor lijsten die over meerdere regels lopen.
   const squadAll = tournamentSquadList(t);
-  const sg = tournamentSelectionGroups(t);
+  const sg = tournamentSelectionGroups(t, matches);
   const squadRow = `<div class="stat-row"><span style="color:var(--txt2);min-width:140px">${(t.subteams || []).length === 2 ? 'Ploegen &amp; selectie' : 'Selectie'}</span><span style="font-weight:600">${sg.mee.length} spelers${t.matchType?' · '+t.matchType:''}</span></div>`;
   const namesP = (label, arr) => arr.length
     ? `<p style="font-size:14px;line-height:1.6;margin-top:6px">${label ? `<span style="color:var(--txt2)">${label}</span> ` : ''}${esc(arr.map(nameWithNum).join(', '))}</p>`
@@ -1471,7 +1471,7 @@ async function loadTournamentDetail() {
   // en het verslag een andere indeling gaven voor dezelfde dag.
   const noShowNamen = [...new Set(done.flatMap(m => (m.players || []).filter(p => p.absent).map(p => (p.name || '').trim())))]
     .filter(Boolean).sort((a, b) => _lastName(a).localeCompare(_lastName(b), 'nl'));
-  const meeNietAanwezig = sg.mee.filter(s => noShowNamen.includes((s.name || '').trim()));
+  const meeNietAanwezig = sg.mee.filter(s => !s.weg && noShowNamen.includes((s.name || '').trim()));
   // BIJ TWEE PLOEGEN PER PLOEG (Tim, 15-12-2026): één lange lijst "Geselecteerd" zegt niet wie in welke
   // ploeg zit. Dan een lijst per ploeg, en daarna wie aan geen enkele ploeg toegekend is (die kan in
   // beide ploegen opgesteld worden, zie trnSpelerInPloeg).
@@ -1592,20 +1592,54 @@ async function loadTournamentDetail() {
 // Selectiegroepen van een tornooi: dagbreed en dus identiek voor elke wedstrijd van dat tornooi.
 // Wie meegaat, wie niet geselecteerd werd (ploegkern minus tornooiselectie) en wie niet beschikbaar
 // is (met reden). Eén bron voor de tornooipagina, het tornooiverslag en beide PDF's.
-function tournamentSelectionGroups(t) {
+// WIE HALFWEG DE DAG WEGGING, WAS ER WEL (Tim, 27-12-2026). Het vinkje "ook niet beschikbaar voor de rest van het tornooi" zet
+// een speler in de dagselectie op NB, en dan las het verslag alsof hij nooit gekomen was. De wedstrijden zelf weten beter:
+// zat hij in een begonnen wedstrijd zonder 'niet aanwezig', dan hoort hij bij wie meeging, met erbij wanneer hij wegging.
+// Afgeleid en niet bewaard, dus ook tornooien van vroeger kloppen meteen. Geeft null als hij nergens in meedeed.
+function trnWegTekst(wedstrijden, srcId, naam) {
+  const n = (naam || '').trim();
+  let tekst = null;
+  for (const m of sorteerTornooiWedstrijden((wedstrijden || []).filter(x => x.status !== 'planned' && !matchCancelled(x)))) {
+    const p = (m.players || []).find(x => (srcId && x.rosterId) ? x.rosterId === srcId : (x.name || '').trim() === n);
+    if (!p || p.absent) continue;
+    const evs = m.events || [];
+    // Een blessure waarna hij gewoon weer inviel, was niet het moment dat hij wegging.
+    const e = evs.find((x, i) => x.type === 'injury' && x.playerId === p.id && (x.injuryType === 'vertrokken' || x.notReturning
+      || (x.leavesField && !evs.slice(i + 1).some(y => y.type === 'substitution' && y.playerInId === p.id))));
+    tekst = `${e && e.injuryType !== 'vertrokken' ? 'geblesseerd' : 'vertrokken'} ${e ? 'tijdens' : 'na'} de wedstrijd tegen ${m.opponent || 'de tegenstander'}`;
+  }
+  return tekst;
+}
+// `wedstrijden` = de wedstrijden van dit tornooi (alle, ook geplande).
+function tournamentSelectionGroups(t, wedstrijden) {
   const byLast = (a, b) => _lastName(a.name || '').localeCompare(_lastName(b.name || ''), 'nl');
   const all = tournamentSquadList(t);
   // Een rugnummer wordt getoond als de speler er een heeft: de tornooiselectie draagt haar eigen
   // nummers, die je daar leeg kan laten of wissen.
   const num = p => p.number || '';
-  const mee = all.filter(s => s.sel !== 'absent')
-    .map(s => ({ name: s.name || '', number: num(s), guest: !!s.guest, fromName: s.fromName || '', ploeg: s.ploeg || '' })).sort(byLast);
+  const weg = new Map();
+  all.filter(s => s.sel === 'absent').forEach(s => { const w = trnWegTekst(wedstrijden, s.srcId, s.name); if (w) weg.set(s, w); });
+  const mee = all.filter(s => s.sel !== 'absent' || weg.has(s))
+    .map(s => ({ name: s.name || '', number: num(s), guest: !!s.guest, fromName: s.fromName || '', ploeg: s.ploeg || '', weg: weg.get(s) || '' }));
+  // Een kijker krijgt NB'ers niet uit de cloud (splitTournamentSquad), en zou zo iemand dus nergens zien staan. Zijn vertrek
+  // staat wel in de wedstrijd, dus daaruit vullen we aan.
+  for (const m of (wedstrijden || [])) {
+    const ids = vertrokkenIds(m);
+    for (const p of (m.players || [])) {
+      const n = (p.name || '').trim();
+      if (!ids.has(p.id) || p.absent || mee.some(x => x.name.trim() === n) || all.some(s => (s.srcId && s.srcId === p.rosterId) || (s.name || '').trim() === n)) continue;
+      const w = trnWegTekst(wedstrijden, p.rosterId, p.name);
+      if (w) mee.push({ name: n, number: num(p), guest: !!p.guest, fromName: p.fromName || '', ploeg: m.subteam || '', weg: w });
+    }
+  }
+  mee.sort(byLast);
   // Een reden hoort enkel bij een NB'er: staat er door oudere of half bewerkte data toch een reden
   // bij iemand die meegaat, dan negeren we die (anders leest de selectie als "(speelt elders)").
-  const absent = all.filter(s => s.sel === 'absent')
+  const absent = all.filter(s => s.sel === 'absent' && !weg.has(s))
     .map(s => ({ name: s.name || '', number: num(s), reason: s.absentReason || '', guest: !!s.guest, fromName: s.fromName || '' })).sort(byLast);
   const known = new Set();
   all.forEach(s => { if (s.srcId) known.add(s.srcId); known.add((s.name || '').trim()); });
+  mee.forEach(s => known.add(s.name.trim()));
   const team = teamById(t.teamId);
   const notSelected = ((team && team.players) || [])
     .filter(p => !known.has(p.id) && !known.has((p.name || '').trim()))
@@ -1698,7 +1732,8 @@ function tournamentReportData(t, matches) {
   // De dagselectie komt uit het tornooi zelf: daar duidde je "mee" en "NB" (met reden) aan, en sinds
   // v0.7.5 staat NB nergens anders meer.
   const byLast = (a, b) => _lastName(a.name || '').localeCompare(_lastName(b.name || ''), 'nl');
-  const sg = tournamentSelectionGroups(t);
+  const sg = tournamentSelectionGroups(t, matches);
+  const wegNamen = new Set(sg.mee.filter(s => s.weg).map(s => s.name.trim()));
   const squadMee = sg.mee, squadAbsent = sg.absent, squadNotSelected = sg.notSelected;
   const players = Object.values(pl);
   // Puntenverdeling komt van het tornooi zelf (standaard 3/1/0, per tornooi aanpasbaar); enkel over de wedstrijden die meetellen.
@@ -1709,7 +1744,7 @@ function tournamentReportData(t, matches) {
     points: punten.punten, puntenDeel: punten.telt < done.length ? `Punten enkel over ${punten.telt} van de ${done.length} wedstrijden.` : '',
     pointsLabel: tournamentPointsLabel(t), pointsLegend: tournamentPointsLegend(t), usesPoints: tournamentUsesPoints(t) && punten.telt > 0,
     squadMee, squadAbsent, squadNotSelected,
-    notPresent: players.filter(p => p.notPresent > 0).sort(byLast),
+    notPresent: players.filter(p => p.notPresent > 0 && !wegNamen.has((p.name || '').trim())).sort(byLast),
     notes: done.filter(m => (m.notes || '').trim()),
   };
 }

@@ -1814,19 +1814,14 @@ function modalEditMatchInfo() {
     <input type="hidden" id="ei-loc" value="${esc(match.location||'')}">
     <div class="fg"><label>Ploeg-label (optioneel)</label><input id="ei-subteam" type="text" value="${esc(match.subteam||'')}" placeholder="bv. A of B — enkel invullen als je ploeg in meerdere delen speelt" autocomplete="off"></div>
     <div class="fg"><label>Tegenstander</label><input id="ei-opp" type="text" value="${esc(match.opponent||'')}" placeholder="Naam ploeg" autocomplete="off"></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
       <div class="fg"><label>Datum</label><input id="ei-date" type="date" value="${match.date||''}"></div>
       <div class="fg"><label>Startuur</label><input id="ei-time" type="time" value="${match.time||''}"></div>
     </div>
     ${match.tournamentId
-      // Een tornooiwedstrijd staat op neutraal terrein en erft de locatie van het tornooi. De
-      // thuis/uit-keuze had hier geen betekenis (isAway() negeert ze bij een tornooi) maar overschreef
-      // wél de tornooilocatie: één tik en de plaats verdween uit de kop van het verslag en de PDF.
-      ? `<div class="fg"><label>Locatie</label>
-          <div style="font-size:15px;font-weight:600;padding:6px 0">${esc(match.location || '—')}</div>
-          <div style="font-size:11px;color:var(--txt2)">Komt van het tornooi — een tornooiwedstrijd is neutraal terrein, dus geen thuis of uit. Pas je ze aan, dan doe je dat bij het tornooi zelf.</div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      // Locatie, adres, soort, trainer en afgevaardigde komen van het tornooi en staan hier dus niet, ook niet als
+      // melding (Tim, 27-12-2026). saveMatchInfo laat een veld dat er niet staat ongemoeid.
+      ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
           <div class="fg"><label>Fase</label><select id="ei-fase" onchange="trnFaseGewijzigd('ei')">${trnFaseOptiesHtml(match.trnFase)}</select></div>
           <div class="fg"><label>Terrein</label><input id="ei-terrein" type="text" value="${esc(match.terrein||'')}" placeholder="bv. 2" autocomplete="off"></div>
         </div>
@@ -1836,10 +1831,9 @@ function modalEditMatchInfo() {
             <button type="button" class="${match.location==='Thuis'?'act':''}" onclick="eiSetLoc('Thuis',this)">${icI(IC.home)} Thuismatch</button>
             <button type="button" class="${match.location==='Uit'?'act':''}" onclick="eiSetLoc('Uit',this)">${icI(IC.plane)} Uitmatch</button>
           </div></div>`}
-    ${/* Het adres net onder thuis/uit, zoals in de wizard — zie de uitleg daar. Ook bij een
-         tornooiwedstrijd: daar staat hierboven de tornooilocatie, en het adres van dat terrein mag je
-         gewoon zelf ingeven. */ ''}
-    <div class="fg"><label>Adres</label><input id="ei-venue" type="text" value="${esc(match.venue||'')}" placeholder="bv. Sportstraat 12, 9700 Oudenaarde" autocomplete="off"></div>
+    ${/* Het adres net onder thuis/uit, zoals in de wizard — zie de uitleg daar. Niet bij een tornooiwedstrijd: die speelt
+         op de locatie van het tornooi, en die pas je daar aan. Ook "Soort" valt dan weg (Tim, 27-12-2026). */ ''}
+    ${match.tournamentId ? '' : `<div class="fg"><label>Adres</label><input id="ei-venue" type="text" value="${esc(match.venue||'')}" placeholder="bv. Sportstraat 12, 9700 Oudenaarde" autocomplete="off"></div>`}
     ${partsBlock}
     ${(FORMATIONS[match.matchType]||[]).length ? `<div class="fg"><label>Spelvorm (formatie)</label>
       <select id="ei-formation">${(FORMATIONS[match.matchType]||[]).map(f=>`<option value="${esc(f.name)}" ${match.formation===f.name?'selected':''}>${esc(f.name)}</option>`).join('')}
@@ -1850,12 +1844,11 @@ function modalEditMatchInfo() {
          dichtgeklapt blok een extra tik voor niets. De wizard blijft ongewijzigd. */ ''}
     <details class="more-details" open>
       <summary>+ Meer details (optioneel)</summary>
-      <div class="fg" style="margin-top:12px"><label>Soort</label>
-        ${/* MATCH_KINDS en geen eigen lijstje — zie de uitleg bij hetzelfde veld in wizard-prep.js. */ ''}
-        ${(()=>{ const std=MATCH_KINDS; const cur=match.competition||''; const isCustom=cur&&!std.includes(cur);
-          return `<select id="ei-comp" onchange="document.getElementById('ei-comp-custom').style.display=this.value==='__other__'?'':'none'">${std.map(c=>`<option ${cur===c?'selected':''}>${c}</option>`).join('')}<option value="__other__" ${isCustom?'selected':''}>Andere…</option></select>
-          <input id="ei-comp-custom" type="text" placeholder="Eigen soort" value="${esc(isCustom?cur:'')}" style="margin-top:6px;${isCustom?'':'display:none'};width:100%;padding:10px;border:2px solid var(--bdr);border-radius:8px;font-size:16px;background:var(--card)">`;
-        })()}</div>
+      ${/* MATCH_KINDS en geen eigen lijstje — zie de uitleg bij hetzelfde veld in wizard-prep.js. */ ''}
+      ${match.tournamentId ? '<div style="height:12px"></div>' : (()=>{ const std=MATCH_KINDS; const cur=match.competition||''; const isCustom=cur&&!std.includes(cur);
+          return `<div class="fg" style="margin-top:12px"><label>Soort</label><select id="ei-comp" onchange="document.getElementById('ei-comp-custom').style.display=this.value==='__other__'?'':'none'">${std.map(c=>`<option ${cur===c?'selected':''}>${c}</option>`).join('')}<option value="__other__" ${isCustom?'selected':''}>Andere…</option></select>
+          <input id="ei-comp-custom" type="text" placeholder="Eigen soort" value="${esc(isCustom?cur:'')}" style="margin-top:6px;${isCustom?'':'display:none'};width:100%;padding:10px;border:2px solid var(--bdr);border-radius:8px;font-size:16px;background:var(--card)"></div>`;
+        })()}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div class="fg"><label>Speeldag</label><input id="ei-md" type="text" value="${esc(match.matchday||'')}" placeholder="bv. 5" autocomplete="off"></div>
         <div class="fg"><label>Truikleur</label><input id="ei-jersey" type="text" value="${esc(match.jersey||'')}" placeholder="bv. zwart-groen" autocomplete="off"></div>
@@ -1863,17 +1856,7 @@ function modalEditMatchInfo() {
       <div class="fg"><label>Scheidsrechter</label><input id="ei-ref" type="text" value="${esc(match.referee||'')}" placeholder="Naam" autocomplete="off"></div>
       ${/* Terrein: het detail voor ter plaatse. Het adres staat boven, bij thuis/uit. */ ''}
     ${match.tournamentId ? '' : `<div class="fg"><label>Terrein</label><input id="ei-terrein" type="text" value="${esc(match.terrein||'')}" placeholder="bv. terrein 2, kunstgras B" autocomplete="off"></div>`}
-      ${match.tournamentId
-        // Op een tornooidag zijn trainer en afgevaardigde voor alle wedstrijden dezelfde:
-        // die geef je één keer bij het tornooi in. Kon je ze hier per wedstrijd overschrijven, dan
-        // liep de wedstrijd stil uit de pas met het tornooi (en omgekeerd: een wijziging bij het
-        // tornooi kwam nooit in de wedstrijd terecht). Zelfde aanpak als bij de locatie hierboven.
-        ? `<div class="fg"><label>${trainerLabel(matchTrainer(match))}</label>
-            <div style="font-size:15px;font-weight:600;padding:6px 0">${esc(matchTrainer(match) || '—')}</div></div>
-          <div class="fg" style="margin-bottom:0"><label>${responsibleLabel(matchResponsible(match))}</label>
-            <div style="font-size:15px;font-weight:600;padding:6px 0">${esc(matchResponsible(match) || '—')}</div>
-            <div style="font-size:11px;color:var(--txt2)">Trainer(s) en afgevaardigde(n) komen van het tornooi en gelden voor elke wedstrijd ervan. Pas je ze aan, dan doe je dat bij het tornooi zelf.</div>
-          </div>`
+      ${match.tournamentId ? ''
         : `${staffPickerHtml('ei', 'trn', teamTrainerNames(teamById(match.teamId)), match.trainer, gastTrainerKeuzes(teamTrainerNames(teamById(match.teamId))))}
           ${staffPickerHtml('ei', 'resp', teamResponsibleNames(teamById(match.teamId)), match.responsible)}`}
     </details>
@@ -1925,10 +1908,11 @@ async function saveMatchInfo() {
   match.responsible = readStaffPicker('ei', 'resp', match.responsible);
   syncTournamentStaff(match);
   match.referee = v('ei-ref').trim();
-  const compSel = v('ei-comp'); match.competition = compSel === '__other__' ? v('ei-comp-custom').trim() : compSel;
+  const compSel = v('ei-comp'); if (document.getElementById('ei-comp')) match.competition = compSel === '__other__' ? v('ei-comp-custom').trim() : compSel;
   match.matchday = v('ei-md').trim();
   match.jersey = v('ei-jersey').trim();
-  match.venue = v('ei-venue').trim(); match.terrein = v('ei-terrein').trim();
+  if (document.getElementById('ei-venue')) match.venue = v('ei-venue').trim();
+  match.terrein = v('ei-terrein').trim();
   if (document.getElementById('ei-fase')) {
     const aan = trnTeltPunten(match), p = document.getElementById('ei-punten');
     trnFaseZet(match, v('ei-fase'));

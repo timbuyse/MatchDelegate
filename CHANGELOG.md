@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.141 — Vroeger weg op een tornooi, en een korter infovenster
+
+- Wie tijdens een tornooi wegging en voor de rest van de dag afgemeld werd, stond in het verslag als niet beschikbaar. Die blijft nu bij Geselecteerd, met erbij tijdens of na welke wedstrijd. Geldt voor de tornooipagina, het tornooiverslag en de PDF's, ook bij bestaande tornooien. Wie nooit kwam, blijft bij Niet beschikbaar.
+- Zo'n tornooi telt nu ook mee op de spelerspagina.
+- Info bewerken bij een tornooiwedstrijd toont geen soort, adres, locatie, trainer en afgevaardigde meer: die komen van het tornooi. Soort en adres staan ook niet meer op het wedstrijdscherm, in het verslag en in de PDF van een tornooiwedstrijd. Bewaarde gegevens blijven staan.
+- Datum en startuur in Info bewerken staken op een smal scherm uit het kader.
+
 ## v3.0.140 — Recentste tornooiwedstrijd bovenaan
 
 - Op de tornooipagina staat de recentste wedstrijd bovenaan, en Eindronde boven Poulewedstrijden, zowel bij Nog te spelen als bij Gespeeld. Een wedstrijd zonder uur komt achteraan haar dag.

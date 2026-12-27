@@ -935,7 +935,9 @@ async function loadPlayerDetail() {
   // die seizoenen mee in de dropdown moeten: bouwden we de lijst enkel uit gespeelde wedstrijden,
   // dan was een tornooi vóór de eerste wedstrijd van het seizoen onbereikbaar — het seizoen bestond
   // dan simpelweg niet in de kiezer, en het tornooiblok hieronder kwam nooit in beeld.
-  const inTournamentSquad = t => tournamentSquadMee(t).some(s => rosterId ? s.srcId === rosterId : (s.name || '').trim() === name);
+  // Of hij speelde er een wedstrijd: wie halfweg de dag wegging staat in de dagselectie op NB, maar was er wel (zie trnWegTekst).
+  const inTournamentSquad = t => tournamentSquadMee(t).some(s => rosterId ? s.srcId === rosterId : (s.name || '').trim() === name)
+    || all.some(m => { if (m.tournamentId !== t.id || m.status !== 'done') return false; const p = findPlayer(m); return !!p && !p.absent; });
   const tInTeam = t => { if (!playerDetailTeamName) return true; const tm = teamById(t.teamId); return (tm && tm.name === playerDetailTeamName) || t.teamName === playerDetailTeamName; };
   // `trnIsConcept` erbij en niet `trnZichtbaar`: een tornooi in concept telt VOOR NIEMAND mee in de
   // cijfers, ook niet voor wie het ziet (Tims keuze — zie core.js). Anders zou het spelerdetail een

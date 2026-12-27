@@ -816,7 +816,7 @@ const HANDLEIDING_PAGINAS = [
         de <b>rest van het tornooi</b>. Waar je hem ook van het veld haalt (<b>Speler weghalen</b>, <b>Meer</b> of <b>Event toevoegen</b>), er staat telkens een vinkje
         <b>'Ook niet beschikbaar voor de rest van het tornooi'</b>. Zonder dat vinkje geldt de
         afmelding enkel voor die ene wedstrijd en staat hij bij de volgende gewoon weer in de
-        selectie.</p>
+        selectie. In het tornooiverslag blijft hij bij de dagselectie staan, met erbij tijdens welke wedstrijd hij wegging.</p>
       <div class="sec">Overzicht</div>
       <p>Bovenaan het tornooi zie je de info en het aantal geselecteerde spelers; zodra er wedstrijden gespeeld zijn, komt daar de balans (gewonnen, gelijk, verloren, doelpunten) bij. Onderaan kan je het hele tornooi verwijderen; het blijft bewaard in de <b>Prullenmand</b> op het ploegscherm.</p>
       <p class="hdl-tip">Tornooiwedstrijden staan apart: ze verschijnen niet in de gewone wedstrijdenlijst en tellen niet mee in de seizoensstatistieken. Wel wordt bijgehouden in hoeveel tornooien een speler in de selectie zat.</p>
