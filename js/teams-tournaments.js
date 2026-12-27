@@ -1595,10 +1595,12 @@ async function loadTournamentDetail() {
 // WIE HALFWEG DE DAG WEGGING, WAS ER WEL (Tim, 27-12-2026). Het vinkje "ook niet beschikbaar voor de rest van het tornooi" zet
 // een speler in de dagselectie op NB, en dan las het verslag alsof hij nooit gekomen was. De wedstrijden zelf weten beter:
 // zat hij in een begonnen wedstrijd zonder 'niet aanwezig', dan hoort hij bij wie meeging, met erbij wanneer hij wegging.
-// Afgeleid en niet bewaard, dus ook tornooien van vroeger kloppen meteen. Geeft null als hij nergens in meedeed.
-function trnWegTekst(wedstrijden, srcId, naam) {
+// Afgeleid en niet bewaard, dus ook tornooien van vroeger kloppen meteen. Geeft null als hij nergens in meedeed, anders
+// { tekst, ploeg }: ploeg = het label van zijn laatste wedstrijd, voor wie in de dagselectie geen ploeg meer heeft.
+// `reden` = de sleutel uit de dagselectie (ABSENT_REASONS); een reden bij het vertrek zelf gaat voor.
+function trnWegInfo(wedstrijden, srcId, naam, reden) {
   const n = (naam || '').trim();
-  let tekst = null;
+  let uit = null;
   for (const m of sorteerTornooiWedstrijden((wedstrijden || []).filter(x => x.status !== 'planned' && !matchCancelled(x)))) {
     const p = (m.players || []).find(x => (srcId && x.rosterId) ? x.rosterId === srcId : (x.name || '').trim() === n);
     if (!p || p.absent) continue;
@@ -1606,9 +1608,12 @@ function trnWegTekst(wedstrijden, srcId, naam) {
     // Een blessure waarna hij gewoon weer inviel, was niet het moment dat hij wegging.
     const e = evs.find((x, i) => x.type === 'injury' && x.playerId === p.id && (x.injuryType === 'vertrokken' || x.notReturning
       || (x.leavesField && !evs.slice(i + 1).some(y => y.type === 'substitution' && y.playerInId === p.id))));
-    tekst = `${e && e.injuryType !== 'vertrokken' ? 'geblesseerd' : 'vertrokken'} ${e ? 'tijdens' : 'na'} de wedstrijd tegen ${m.opponent || 'de tegenstander'}`;
+    const woord = e && e.injuryType !== 'vertrokken' ? 'geblesseerd' : 'vertrokken';
+    // De reden uit de dagselectie is voor de beheerder, tenzij die dat deel openzette voor kijkers.
+    const waarom = (e && e.reason) || (statSectionVisible('selected') ? absentReasonLabel(reden).toLowerCase() : '');
+    uit = { ploeg: m.subteam || '', tekst: `${woord} ${e ? 'tijdens' : 'na'} de wedstrijd tegen ${m.opponent || 'de tegenstander'}${waarom && waarom !== woord ? ': ' + waarom : ''}` };
   }
-  return tekst;
+  return uit;
 }
 // `wedstrijden` = de wedstrijden van dit tornooi (alle, ook geplande).
 function tournamentSelectionGroups(t, wedstrijden) {
@@ -1618,9 +1623,9 @@ function tournamentSelectionGroups(t, wedstrijden) {
   // nummers, die je daar leeg kan laten of wissen.
   const num = p => p.number || '';
   const weg = new Map();
-  all.filter(s => s.sel === 'absent').forEach(s => { const w = trnWegTekst(wedstrijden, s.srcId, s.name); if (w) weg.set(s, w); });
+  all.filter(s => s.sel === 'absent').forEach(s => { const w = trnWegInfo(wedstrijden, s.srcId, s.name, s.absentReason); if (w) weg.set(s, w); });
   const mee = all.filter(s => s.sel !== 'absent' || weg.has(s))
-    .map(s => ({ name: s.name || '', number: num(s), guest: !!s.guest, fromName: s.fromName || '', ploeg: s.ploeg || '', weg: weg.get(s) || '' }));
+    .map(s => ({ name: s.name || '', number: num(s), guest: !!s.guest, fromName: s.fromName || '', ploeg: s.ploeg || (weg.get(s) || {}).ploeg || '', weg: (weg.get(s) || {}).tekst || '' }));
   // Een kijker krijgt NB'ers niet uit de cloud (splitTournamentSquad), en zou zo iemand dus nergens zien staan. Zijn vertrek
   // staat wel in de wedstrijd, dus daaruit vullen we aan.
   for (const m of (wedstrijden || [])) {
@@ -1628,8 +1633,8 @@ function tournamentSelectionGroups(t, wedstrijden) {
     for (const p of (m.players || [])) {
       const n = (p.name || '').trim();
       if (!ids.has(p.id) || p.absent || mee.some(x => x.name.trim() === n) || all.some(s => (s.srcId && s.srcId === p.rosterId) || (s.name || '').trim() === n)) continue;
-      const w = trnWegTekst(wedstrijden, p.rosterId, p.name);
-      if (w) mee.push({ name: n, number: num(p), guest: !!p.guest, fromName: p.fromName || '', ploeg: m.subteam || '', weg: w });
+      const w = trnWegInfo(wedstrijden, p.rosterId, p.name);
+      if (w) mee.push({ name: n, number: num(p), guest: !!p.guest, fromName: p.fromName || '', ploeg: w.ploeg, weg: w.tekst });
     }
   }
   mee.sort(byLast);
@@ -2869,7 +2874,8 @@ async function saveTournamentWiz() {
         guest: !!p.guest, fromName: p.guest ? (p.fromName || '') : '',
         // Bij twee ploegen: voor welke ploeg de speler bedoeld is; leeg = voor beide. Een label dat
         // niet (meer) bestaat — bv. na het uitvinken van "twee ploegen" — valt weg naar leeg.
-        ploeg: (p.sel === 'mee' && (trnWiz.subteams || []).includes(p.ploeg)) ? p.ploeg : '' })),
+        // Ook bij wie niet beschikbaar is bewaren: wie halfweg de dag wegging, hoorde wel bij die ploeg.
+        ploeg: ((trnWiz.subteams || []).includes(p.ploeg)) ? p.ploeg : '' })),
   };
   const team = teamById(trnWiz.teamId);
   const obj = {

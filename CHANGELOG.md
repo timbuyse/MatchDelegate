@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.142 — Vroeger weg op een tornooi: juiste ploeg en reden
+
+- Bij een tornooi met twee ploegen stond wie vroeger wegging onder "Niet toegekend aan een ploeg", omdat het opslaan van de tornooiselectie de ploeg wiste van wie niet beschikbaar is. De ploeg blijft nu bewaard, en waar ze al gewist is komt ze uit de laatste wedstrijd van die speler.
+- De reden staat erbij, bv. "vertrokken tijdens de wedstrijd tegen Gent: ziek". Een reden uit de tornooiselectie zien kijkers enkel als dat deel voor hen openstaat.
+
 ## v3.0.141 — Vroeger weg op een tornooi, en een korter infovenster
 
 - Wie tijdens een tornooi wegging en voor de rest van de dag afgemeld werd, stond in het verslag als niet beschikbaar. Die blijft nu bij Geselecteerd, met erbij tijdens of na welke wedstrijd. Geldt voor de tornooipagina, het tornooiverslag en de PDF's, ook bij bestaande tornooien. Wie nooit kwam, blijft bij Niet beschikbaar.

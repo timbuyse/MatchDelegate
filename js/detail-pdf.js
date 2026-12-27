@@ -1569,7 +1569,7 @@ function nameWithNum(p) {
   // Spiegelbeeld van 'bijgekomen', om dezelfde reden: anders leest zijn lagere speeltijd als een
   // keuze van de trainer terwijl hij de wedstrijd verliet.
   if (p.left) bits.push('vertrokken' + (p.leftReason ? ': ' + p.leftReason : ''));
-  if (p.weg) bits.push(p.weg);   // vroeger weg op een tornooidag, zie trnWegTekst
+  if (p.weg) bits.push(p.weg);   // vroeger weg op een tornooidag, zie trnWegInfo
   if (p.reason) bits.push(absentReasonLabel(p.reason).toLowerCase());
   return (p.number ? p.number + ' ' : '') + p.name + (bits.length ? ` (${bits.join(', ')})` : '');
 }
