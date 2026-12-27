@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.143 — Iemand aanstellen: kiezen uit de accounts
+
+- De eigenaar kiest bij het aanstellen van een kijker, ploegbeheerder of clubbeheerder nu gewoon een account uit de lijst, met zoeken op naam of e-mail. Een e-mailadres intikken hoeft niet meer. Wie er al bij hoort, is aangeduid.
+- De knop heet nu "Iemand aanstellen". Wie mag aanstellen en wie een bevestigd adres nodig heeft, blijft gelijk.
+
 ## v3.0.142 — Vroeger weg op een tornooi: juiste ploeg en reden
 
 - Bij een tornooi met twee ploegen stond wie vroeger wegging onder "Niet toegekend aan een ploeg", omdat het opslaan van de tornooiselectie de ploeg wiste van wie niet beschikbaar is. De ploeg blijft nu bewaard, en waar ze al gewist is komt ze uit de laatste wedstrijd van die speler.

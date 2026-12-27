@@ -277,7 +277,7 @@ async function loadClubBeheerView() {
 // handelingen als vroeger de losse knoppen, met dezelfde voorwaarden:
 //   · in of uit Mijn ploegen (jezelf als beheerder bij die ploeg zetten of weghalen);
 //   · archiveren (de ploeg verdwijnt uit de lijsten, alles blijft bewaard);
-//   · een kijker of ploegbeheerder aanstellen — enkel de eigenaar: dat gaat op e-mailadres en dat leest de gebruikersindex,
+//   · een kijker of ploegbeheerder aanstellen — enkel de eigenaar: dat kiest uit de accountlijst en die leest de gebruikersindex,
 //     die enkel hij mag lezen;
 //   · verwijderen — enkel de eigenaar. Voor een clubbeheerder staat de knop er grijs, mét uitleg bij het aantikken,
 //     want de databankregels laten enkel de maker van de app een ploeg hard verwijderen. Een dode knop zonder
@@ -287,7 +287,7 @@ function clubPloegMenu(tid, naam) {
   openModal(`<h3>${icI(IC.players)} ${esc(naam)}</h3>
     <button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();toggleClubTeamMembership('${tid}')">${inMijn ? 'Uit mijn ploegen halen' : 'Bij mijn ploegen zetten'}</button>
     <button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();archiveTeam('${tid}','${jsq(naam)}')">${icI(IC.archive)} Archiveren</button>
-    ${isOwner ? `<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();showAppointTeamAdmin('${tid}','${jsq(naam)}')">${icI(IC.shield)} Aanstellen op e-mailadres</button>` : ''}
+    ${isOwner ? `<button class="btn btn-pale" style="margin-top:8px" onclick="closeModal();showAppointTeamAdmin('${tid}','${jsq(naam)}')">${icI(IC.shield)} Iemand aanstellen</button>` : ''}
     ${isOwner
       ? `<button class="btn btn-red" style="margin-top:8px" onclick="closeModal();ownerDeleteTeam('${tid}','${jsq(naam)}')">${icI(IC.trash)} Verwijderen</button>`
       : `<button class="btn" style="margin-top:8px;background:#f1f1f1;color:var(--txt2);opacity:.7;cursor:not-allowed" onclick="showToast('Definitief verwijderen kan enkel de maker van de app. Gebruik Archiveren: de ploeg verdwijnt uit de lijsten en alle gegevens blijven bewaard.','err')">${icI(IC.trash)} Verwijderen</button>`}
@@ -605,13 +605,67 @@ async function vulClubLogoKaart(cid, reloadCall) {
   vers.innerHTML = clubLogoCardHtml(cid, logo, reloadCall, true);
   if (vers.firstElementChild) kaart.replaceWith(vers.firstElementChild);
 }
+// ---- Een account kiezen uit de lijst (Tim, 27-12-2026) ----
+// Aanstellen vroeg een volledig e-mailadres, terwijl de eigenaar de accountlijst (`usersByEmail`) sowieso mag lezen en die ook
+// al opgehaald werd om het adres op te zoeken. Nu kies je gewoon iemand uit die lijst. Enkel voor de eigenaar: de regels laten
+// niemand anders die lijst lezen. Gedeeld door de ploeg- en de clubaanstelling.
+let _kiesAcc = null;   // { lijst: [{uid, naam, email, bevestigd, rol}], idx, uid }
+function accountKiezerHtml() {
+  return `<div class="fg" id="acc-zoek-rij" style="margin-bottom:8px"><input id="acc-zoek" type="search" placeholder="Zoek op naam of e-mail..." autocomplete="off" autocapitalize="off" oninput="accountKiezerTeken()"></div>
+    <div id="acc-lijst" style="margin-bottom:12px"><p style="text-align:center;color:var(--txt2);font-size:13px">Laden...</p></div>`;
+}
+// `rollen` = belofte met { uid: rol } van wie er al bij hoort, zodat dat in de lijst staat. Mislukt die, dan enkel zonder dat label.
+async function accountKiezerLaad(rollen) {
+  const mijn = _kiesAcc = { lijst: null, idx: {}, uid: null };
+  try {
+    const [idx, namen, al] = await Promise.all([
+      fbOnce(fbdb.ref('usersByEmail')).then(x => x.val() || {}),
+      fbOnce(fbdb.ref('userNames')).then(x => x.val() || {}).catch(() => ({})),
+      Promise.resolve(rollen).then(x => x || {}).catch(() => ({})),
+    ]);
+    if (_kiesAcc !== mijn) return;   // intussen een ander venster geopend
+    mijn.idx = idx;
+    mijn.lijst = Object.keys(idx).filter(u => idx[u]).map(u => ({ uid: u, naam: String(namen[u] || idx[u].name || '').trim(), email: String(idx[u].email || ''),
+      bevestigd: emailBevestigd(idx[u]), rol: al[u] || '' }))
+      .sort((a, b) => (a.naam || a.email).localeCompare(b.naam || b.email, 'nl'));
+  } catch (e) {
+    const el = document.getElementById('acc-lijst');
+    if (_kiesAcc === mijn && el) el.innerHTML = '<p style="text-align:center;color:var(--red);font-size:13px">De accounts konden niet geladen worden. Controleer je verbinding en open dit venster opnieuw.</p>';
+    return;
+  }
+  accountKiezerTeken();
+}
+function accountKies(uid) {
+  if (!_kiesAcc) return;
+  _kiesAcc.uid = uid || null;
+  ['ap-err', 'apt-err'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = ''; });
+  accountKiezerTeken();
+}
+function accountKiezerTeken() {
+  const el = document.getElementById('acc-lijst'), rij = document.getElementById('acc-zoek-rij');
+  if (!el || !_kiesAcc || !_kiesAcc.lijst) return;
+  const regel = a => `<span style="flex:1;min-width:0;text-align:left;overflow-wrap:anywhere"><b>${esc(a.naam || a.email || 'Zonder naam')}</b>${a.naam && a.email ? `<br><small style="color:var(--txt2)">${esc(a.email)}</small>` : ''}${a.bevestigd ? '' : '<br><small style="color:var(--org2)">e-mailadres niet bevestigd</small>'}</span>${a.rol ? `<small style="color:var(--txt2);white-space:nowrap">al ${esc(a.rol)}</small>` : ''}`;
+  const stijl = 'display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;font-size:14px;color:var(--txt);';
+  const gekozen = _kiesAcc.uid && _kiesAcc.lijst.find(a => a.uid === _kiesAcc.uid);
+  if (rij) rij.style.display = gekozen ? 'none' : '';
+  if (gekozen) {
+    el.innerHTML = `<div style="${stijl}border:2px solid var(--grn);border-radius:10px;background:var(--card)">${regel(gekozen)}<button type="button" class="btn btn-gray btn-sm" style="width:auto;margin:0" onclick="accountKies('')">Wijzig</button></div>`;
+    return;
+  }
+  const plat = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const woorden = plat((document.getElementById('acc-zoek') || {}).value || '').split(/\s+/).filter(Boolean);
+  const hits = _kiesAcc.lijst.filter(a => { const h = plat(a.naam + ' ' + a.email); return woorden.every(w => h.includes(w)); });
+  el.innerHTML = hits.length
+    ? `<div style="max-height:38vh;overflow-y:auto;border:1px solid var(--bdr);border-radius:10px">${hits.map((a, i) => `<button type="button" style="${stijl}background:var(--card);border:0;${i ? 'border-top:1px solid var(--bdr);' : ''}cursor:pointer" onclick="accountKies('${jsq(a.uid)}')">${regel(a)}</button>`).join('')}</div>`
+    : '<p style="text-align:center;color:var(--txt2);font-size:13px">Geen account gevonden. De persoon moet zich eerst één keer registreren.</p>';
+}
 function showAppointClubAdmin(cid) {
   openModal(`<h3>${icI(IC.shield)} Clubbeheerder aanstellen</h3>
-    <p style="font-size:13px;color:var(--txt2);margin-bottom:10px">Vul het e-mailadres in van de persoon. Die moet zich al minstens één keer aangemeld hebben in MatchDelegate met dat e-mailadres, zodat we het account kennen.</p>
-    <div class="fg"><label>E-mailadres</label><input id="appoint-email" type="email" placeholder="naam@voorbeeld.be" autocomplete="off" autofocus></div>
+    ${accountKiezerHtml()}
     <div class="auth-err" id="ap-err"></div>
     <button class="btn btn-green" onclick="doAppointClubAdmin('${cid}')">Aanstellen</button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+  accountKiezerLaad(fbOnce(fbdb.ref('clubs/' + cid + '/admins')).then(x => { const v = x.val() || {}, uit = {}; Object.keys(v).forEach(u => { uit[u] = 'clubbeheerder'; }); return uit; }));
 }
 // Een aanstelling op e-mailadres mag enkel naar iemand die dat adres bewezen heeft. Zonder deze
 // controle kon iemand zich registreren met het adres van de TVJO en de aanstelling opvangen die
@@ -669,15 +723,11 @@ function mailNudgeHtml() {
 
 async function doAppointClubAdmin(cid) {
   if (!isOwner || !fbdb) return;
-  const email = ((document.getElementById('appoint-email') || {}).value || '').trim().toLowerCase();
+  const uid = (_kiesAcc || {}).uid, idx = (_kiesAcc || {}).idx || {};
   const err = document.getElementById('ap-err');
-  if (!email) { if (err) err.textContent = 'Vul een e-mailadres in.'; return; }
+  if (!uid || !idx[uid]) { if (err) err.textContent = 'Kies eerst een account.'; return; }
   if (err) err.textContent = 'Bezig...';
   try {
-    // E-mail -> uid opzoeken via de owner-leesbare index.
-    const idx = (await fbOnce(fbdb.ref('usersByEmail'))).val() || {};
-    const uid = Object.keys(idx).find(u => ((idx[u] && idx[u].email) || '').toLowerCase() === email);
-    if (!uid) { if (err) err.textContent = 'Geen account met dat e-mailadres gevonden. Vraag de persoon eerst één keer in te loggen.'; return; }
     if (!emailBevestigd(idx[uid])) { if (err) err.innerHTML = NIET_BEVESTIGD_MSG; return; }
     await fbdb.ref('clubs/' + cid + '/admins/' + uid).set(true);
     await fbdb.ref('users/' + uid + '/clubs/' + cid).set('admin');
@@ -723,7 +773,7 @@ function deleteClub(cid, naam) {
     } catch (e) { showToast('Verwijderen mislukt, probeer opnieuw.', 'err'); }
   }, 'Verwijderen');
 }
-// Iemand rechtstreeks aanstellen op e-mailadres (enkel app-eigenaar), als KIJKER of als PLOEGBEHEERDER (Tim,
+// Iemand rechtstreeks aanstellen, gekozen uit de accountlijst (enkel app-eigenaar), als KIJKER of als PLOEGBEHEERDER (Tim,
 // 25-12-2026). Zet de persoon als lid van de ploeg + de omgekeerde index, zodat de ploeg meteen bij hem verschijnt.
 // Kijker staat voorgekozen: de rol met de minste rechten hoort de standaard te zijn.
 let _aptRol = 'viewer';
@@ -738,9 +788,9 @@ function aptZetRol(rol) {
   if (btn) btn.textContent = beheer ? 'Aanstellen als ploegbeheerder' : 'Toevoegen als kijker';
 }
 function showAppointTeamAdmin(tid, teamNaam) {
-  openModal(`<h3>${icI(IC.shield)} Aanstellen op e-mailadres</h3>
-    <p style="font-size:13px;color:var(--txt2);margin-bottom:10px">Voor <b>${esc(teamNaam || 'deze ploeg')}</b>. Vul het e-mailadres in van de persoon; die moet zich al minstens één keer aangemeld hebben in MatchDelegate.</p>
-    <div class="fg"><label>E-mailadres</label><input id="appoint-team-email" type="email" placeholder="naam@voorbeeld.be" autocomplete="off" autofocus></div>
+  openModal(`<h3>${icI(IC.shield)} Iemand aanstellen</h3>
+    <p style="font-size:13px;color:var(--txt2);margin-bottom:10px">Voor <b>${esc(teamNaam || 'deze ploeg')}</b>.</p>
+    ${accountKiezerHtml()}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="start-chip" id="apt-viewer" onclick="aptZetRol('viewer')">${icI(IC.eye)} Kijker</button>
       <button type="button" class="start-chip" id="apt-admin" onclick="aptZetRol('admin')">${icI(IC.shield)} Ploegbeheerder</button>
@@ -750,18 +800,16 @@ function showAppointTeamAdmin(tid, teamNaam) {
     <button class="btn btn-green" id="apt-btn" onclick="doAppointTeamAdmin('${tid}')"></button>
     <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
   aptZetRol('viewer');
+  accountKiezerLaad(fbOnce(fbdb.ref('teams/' + tid + '/members')).then(x => { const v = x.val() || {}, uit = {}; Object.keys(v).forEach(u => { uit[u] = v[u] === 'admin' ? 'ploegbeheerder' : 'kijker'; }); return uit; }));
 }
 async function doAppointTeamAdmin(tid) {
   if (!isOwner || !fbdb) return;
   const rol = _aptRol;   // nu vastleggen: tijdens het opzoeken kan er nog op de andere keuze getikt worden
-  const email = ((document.getElementById('appoint-team-email') || {}).value || '').trim().toLowerCase();
+  const uid = (_kiesAcc || {}).uid, idx = (_kiesAcc || {}).idx || {};   // vastleggen, zoals de rol
   const err = document.getElementById('apt-err');
-  if (!email) { if (err) err.textContent = 'Vul een e-mailadres in.'; return; }
+  if (!uid || !idx[uid]) { if (err) err.textContent = 'Kies eerst een account.'; return; }
   if (err) err.textContent = 'Bezig...';
   try {
-    const idx = (await fbOnce(fbdb.ref('usersByEmail'))).val() || {};
-    const uid = Object.keys(idx).find(u => ((idx[u] && idx[u].email) || '').toLowerCase() === email);
-    if (!uid) { if (err) err.textContent = 'Geen account met dat e-mailadres gevonden. Vraag de persoon eerst één keer in te loggen.'; return; }
     // Een KIJKER mag ook met een onbevestigd adres (Tim, 25-12-2026); een ploegbeheerder niet, want die kan wijzigen.
     // De ledenlijst toont bij zo'n kijker gewoon "e-mailadres niet bevestigd".
     if (rol === 'admin' && !emailBevestigd(idx[uid])) { if (err) err.innerHTML = NIET_BEVESTIGD_MSG; return; }
