@@ -2914,6 +2914,12 @@ async function ptUndo() {
       fbdb.ref('teams/' + u.dstId + '/roster').set(u.dst),
     ]);
     try { localStorage.removeItem(PT_UNDO_KEY); } catch (e) {}
+    // Ook de kijkers die er door het doorschuiven bijkwamen weer weg, en de koppelingen terug naar de oude ploeg.
+    for (const u2 of new Set(u.volgers || [])) { try { await stopVolgenPloeg(u.dstId, u2); } catch (e) {} }
+    if ((u.gids || []).length) {
+      const oud = (normalizeRosterArray(u.src)[0] || {}).players || [];
+      await kinderenMeeVolgen(u.srcId, u.gids.map(gid => { const p = oud.find(x => x.globalId === gid); return p ? { gid, rid: p.id, naam: p.name || '' } : null; }).filter(Boolean));
+    }
     showToast('Teruggezet.', 'ok');
     loadPlayerTransferView();
   } catch (e) { showToast('Terugzetten mislukt, probeer opnieuw.', 'err'); }
@@ -3022,8 +3028,16 @@ async function doTransferPlayer() {
         }
       } catch (e) {}
     }
-    const n = mee.length;
-    showToast(`${n} ${n === 1 ? 'speler' : 'spelers'} overgezet.`, 'ok');
+    // Wie aan een van deze spelers gekoppeld is, volgt ook de nieuwe ploeg (kinderenMeeVolgen in speler-object.js). Een fout hier
+    // breekt het doorschuiven niet. Wie erbij kwam, onthouden we voor "Ongedaan maken".
+    const inDoelNu = dstRoster[0].players || [];
+    const gids = mee.map(p => p.globalId || (zonderGlobalId.find(z => z.oudId === p.id) || {}).globalId).filter(Boolean);
+    const spelersMee = gids.map(gid => { const p = inDoelNu.find(x => x.globalId === gid) || {}; return { gid, rid: p.id, naam: p.name || '' }; });
+    const volg = await kinderenMeeVolgen(s.dstTeamId, spelersMee, s.srcTeamId);
+    undo.volgers = volg.nieuw; undo.gids = gids;
+    try { localStorage.setItem(PT_UNDO_KEY, JSON.stringify(undo)); } catch (e) {}
+    const n = mee.length, nv = new Set(volg.nieuw).size;
+    showToast(`${n} ${n === 1 ? 'speler' : 'spelers'} overgezet.${nv ? ` ${nv} ${nv === 1 ? 'gekoppeld account volgt' : 'gekoppelde accounts volgen'} nu ook ${undo.dstNaam || 'de nieuwe ploeg'}.` : ''}${volg.fouten ? ' Niet elk gekoppeld account kon toegevoegd worden; kijk na bij Spelers koppelen.' : ''}`, volg.fouten ? 'err' : 'ok');
     // Op het scherm blijven: de knop "Ongedaan maken" staat hier, en bij een seizoensovergang
     // schuif je meestal meteen de volgende ploeg door.
     loadPlayerTransferView();

@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.143'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.144'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -4376,6 +4376,39 @@ function setStartScherm(v) { try { if (v === 'ploeg') localStorage.setItem(START
 // DE SPELERS WAARAAN IK GEKOPPELD BEN, ONAFHANKELIJK VAN EEN PLOEG (v2.40.0). globalId -> { t: ploegId, n: naam },
 // uit playerLinks/<eigen uid>. Zie database.rules.json. Stil leeg bij een fout of zolang de regels niet live zijn.
 let mijnSpelerLinks = {};
+// DE PLOEG VAN MIJN KIND IN MIJN LIJST ZETTEN (Tim, 27-12-2026). Koppelt een clubbeheerder een ouder aan een kind, dan wordt die ouder
+// ook kijker van de ploeg (volgPloegVanKind in speler-object.js). De ploegenlijst van de ouder zelf (users/<uid>/teams) mag die
+// clubbeheerder niet schrijven, dus dat doet de ouder hier bij het openen. We nemen ENKEL een bestaand lidmaatschap over en
+// voegen nooit zelf iemand toe: wie wegging of geblokkeerd is, heeft er geen en komt dus niet terug.
+// Kandidaten: de ploeg uit de koppeling, en één keer per dag de ploegen uit de carrière (een kind in twee ploegen).
+async function kindPloegenBijzetten(user) {
+  try {
+    const gids = Object.keys(mijnSpelerLinks || {});
+    if (!gids.length || !user || user.isAnonymous || !fbdb) return;
+    const ids = new Set(gids.map(g => (mijnSpelerLinks[g] || {}).t).filter(Boolean));
+    const dagKey = 'voetbal_kindploegen_' + user.uid, vandaag = new Date().toDateString();
+    let gedaan = false; try { gedaan = localStorage.getItem(dagKey) === vandaag; } catch (e) {}
+    if (!gedaan) {
+      for (const g of gids) Object.keys((await fbOnce(fbdb.ref('playerCareer/' + g + '/rows'))).val() || {}).forEach(t => ids.add(t));
+      try { localStorage.setItem(dagKey, vandaag); } catch (e) {}
+    }
+    let erbij = false;
+    for (const tid of ids) {
+      if (userTeams[tid]) continue;
+      try {
+        const rol = (await fbOnce(fbdb.ref('teams/' + tid + '/members/' + user.uid))).val();
+        if (!rol || !currentUser || currentUser.uid !== user.uid || userTeams[tid]) continue;
+        const naam = (await fbOnce(fbdb.ref('teams/' + tid + '/info/name'))).val(); if (!naam) continue;
+        if (!currentUser || currentUser.uid !== user.uid) return;
+        userTeams[tid] = rol; teamNames[tid] = naam; erbij = true;
+        fbdb.ref('users/' + user.uid + '/teams/' + tid).set(rol).catch(() => {});
+      } catch (e) {}
+    }
+    if (!erbij) return;
+    cacheUserTeams(user.uid, userTeams);
+    if (view === 'teamselect') render();
+  } catch (e) { /* bijkomend: mag het opstarten nooit storen */ }
+}
 async function laadMijnSpelerLinks(user) {
   mijnSpelerLinks = {};
   if (!user || !fbdb) return;
@@ -4389,6 +4422,7 @@ async function laadMijnSpelerLinks(user) {
   } catch (e) {
     try { mijnSpelerLinks = JSON.parse(localStorage.getItem(cacheSleutel) || '{}') || {}; } catch (e2) { mijnSpelerLinks = {}; }
   }
+  kindPloegenBijzetten(user);   // niet awaiten
   // Enkel hertekenen als er echt iets is om te tonen (anders flitst het startscherm voor niets).
   const afgeleidVeranderd = mijnSpelersHerbereken();   // de speler(s) in de actieve ploeg volgen uit deze koppeling
   if ((Object.keys(mijnSpelerLinks).length || afgeleidVeranderd) && (view === 'home' || view === 'teamselect' || view === 'stats' || view === 'playerDetail')) render();

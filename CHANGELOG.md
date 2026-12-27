@@ -9,6 +9,14 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.144 — Gekoppeld aan een kind = ook kijker van de ploeg
+
+- Een account dat aan een kind gekoppeld wordt, wordt ook kijker van elke actieve ploeg waar dat kind in de kern staat. Wie al beheerder is, blijft dat.
+- Bij het doorschuiven volgt wie de oude ploeg volgde ook de nieuwe. "Ongedaan maken" draait dat mee terug.
+- Bij het ontkoppelen vraagt de app of het account kijker blijft of uit de ploeg moet.
+- Bovenaan Spelers koppelen staat wie gekoppeld is maar de ploeg nog niet volgt, met een lijst om ze in één keer toe te voegen.
+- Wie geblokkeerd is of een ploeg zelf verliet, komt er niet vanzelf weer bij. Bij het verlaten blijft daarvoor enkel het tijdstip bewaard, zonder naam of e-mailadres.
+
 ## v3.0.143 — Iemand aanstellen: kiezen uit de accounts
 
 - De eigenaar kiest bij het aanstellen van een kijker, ploegbeheerder of clubbeheerder nu gewoon een account uit de lijst, met zoeken op naam of e-mail. Een e-mailadres intikken hoeft niet meer. Wie er al bij hoort, is aangeduid.

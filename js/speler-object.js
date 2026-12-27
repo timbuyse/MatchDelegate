@@ -220,7 +220,9 @@ async function doPloegVerlaten(tid) {
   if (!currentUser || !fbdb || userTeams[tid] === 'admin') return;
   const uid = currentUser.uid;
   try {
-    try { await fbdb.ref('memberInfo/' + tid + '/' + uid).remove(); } catch (e) {}
+    // Naam en e-mail gaan weg, enkel het tijdstip van vertrek blijft: zo zet een koppeling aan zijn kind hem niet vanzelf terug
+    // (zie volgPloegVanKind). Bij opnieuw volgen overschrijft writeMemberInfo dit.
+    try { await fbdb.ref('memberInfo/' + tid + '/' + uid).set({ left: Date.now() }); } catch (e) {}
     await fbdb.ref('teams/' + tid + '/members/' + uid).remove();
     fbdb.ref('users/' + uid + '/teams/' + tid).remove().catch(() => {});
     delete userTeams[tid];
@@ -345,7 +347,7 @@ function renderSpelerKoppel() {
   if (!clubId || !(isOwner || myClubs[clubId])) return `<div class="hdr"><button class="back" onclick="terug('clubbeheer')">‹</button><h1>Spelers koppelen</h1></div><div class="content"><p style="text-align:center;color:var(--txt2)">Geen toegang.</p></div>`;
   setTimeout(() => loadSpelerKoppel(clubId), 0);
   return `<div class="hdr"><button class="back" onclick="terug('clubbeheer')">‹</button><h1>${icI(IC.idCard)} Spelers koppelen</h1></div>
-  <div class="content"><p style="font-size:13px;color:var(--txt2);margin:0 0 12px">Koppel een account aan een speler, onafhankelijk van de ploeg. Het account ziet dan de carrière van die speler bij <b>Mijn spelers</b>, ook als hij doorschuift. Je kiest uit de mensen die een ploeg van de club volgen.</p>
+  <div class="content"><p style="font-size:13px;color:var(--txt2);margin:0 0 12px">Koppel een account aan een speler, onafhankelijk van de ploeg. Het account ziet dan de carrière van die speler bij <b>Mijn spelers</b> en wordt <b>kijker van zijn ploeg</b>, ook als hij doorschuift. Je kiest uit de mensen die een ploeg van de club volgen.</p>
   <div id="spelerkoppel-content"><div class="empty"><div class="ei">${IC.timer}</div><p>Laden...</p></div></div></div>`;
 }
 async function loadSpelerKoppel(clubId) {
@@ -359,11 +361,13 @@ async function loadSpelerKoppel(clubId) {
     const clubTeams = (await g('clubs/' + clubId + '/teams')) || {};
     const koppelingen = (await g('clubs/' + clubId + '/spelerKoppelingen')) || {};
     const uitnodigingen = (await g('clubs/' + clubId + '/spelerUitnodigingen').catch(() => null)) || {};
-    const spelers = {}, accounts = {};
+    // Enkel de eigenaar mag deze lijst lezen; ze dient om verwijderde accounts niet meer voor te stellen (skNietVolgend).
+    const bestaand = isOwner ? await g('usersByEmail').catch(() => null) : null;
+    const spelers = {}, accounts = {}, geweerd = {}, weg = {};
     for (const tid of Object.keys(clubTeams)) {
-      const [info, rv, members, mi] = await Promise.all([
+      const [info, rv, members, mi, rem] = await Promise.all([
         g('teams/' + tid + '/info').catch(() => null), g('teams/' + tid + '/roster').catch(() => null),
-        g('teams/' + tid + '/members').catch(() => null), g('memberInfo/' + tid).catch(() => null),
+        g('teams/' + tid + '/members').catch(() => null), g('memberInfo/' + tid).catch(() => null), g('teams/' + tid + '/removed').catch(() => null),
       ]);
       if (info && info.archived) continue;   // een gearchiveerde ploeg telt hier niet mee
       const kern = (Array.isArray(rv) ? rv : Object.values(rv || {}))[0];
@@ -374,20 +378,141 @@ async function loadSpelerKoppel(clubId) {
         const s = spelers[p.globalId] || (spelers[p.globalId] = { gid: p.globalId, naam: p.name || '', ploegen: [] });
         s.ploegen.push({ tid, tnaam, rid: p.id });
       });
+      geweerd[tid] = rem || {};
+      weg[tid] = {}; Object.keys(mi || {}).forEach(u => { if ((mi[u] || {}).left) weg[tid][u] = true; });
       Object.keys(members || {}).forEach(uid => {
-        const a = accounts[uid] || (accounts[uid] = { uid, naam: '', email: '', ploegen: [] });
+        const a = accounts[uid] || (accounts[uid] = { uid, naam: '', email: '', ploegen: [], rollen: {} });
         const i = (mi || {})[uid] || {};
         if (i.name && !a.naam) a.naam = i.name;
         if (i.email && !a.email) a.email = i.email;
-        a.ploegen.push(tid);
+        if (i.verified) a.bevestigd = true;
+        a.ploegen.push(tid); a.rollen[tid] = members[uid];
       });
     }
     // Op FAMILIENAAM gesorteerd, zoals elke spelerslijst in de app (byLastNameNl); voornaam als tiebreaker.
-    _sk = { clubId, spelers: Object.values(spelers).sort((a, b) => byLastNameNl({ name: a.naam }, { name: b.naam })), accounts, koppelingen, uitnodigingen };
+    _sk = { clubId, spelers: Object.values(spelers).sort((a, b) => byLastNameNl({ name: a.naam }, { name: b.naam })), accounts, koppelingen, uitnodigingen, geweerd, weg, bestaand };
     tekenSpelerKoppel();
   } catch (e) {
     if (el) el.innerHTML = `<div class="card"><p style="margin:0;font-size:13px;color:var(--txt2)">Kon de spelers en accounts niet laden. Probeer opnieuw.</p></div>`;
   }
+}
+// ===================== GEKOPPELD = OOK KIJKER VAN DE PLOEG (Tim, 27-12-2026) =====================
+// Een account dat aan een kind hangt, volgt voortaan ook de ploeg(en) waar dat kind in de kern staat. Tot dan zag een ouder
+// enkel de carrière, tenzij hij via een uitnodigingslink binnenkwam. Schrijven mag enkel de clubbeheerder of de eigenaar
+// (regels bij teams/<id>/members), dus dit blijft binnen de club. Wie al lid is, houdt zijn rol.
+// NIET VANZELF TERUG: wie geblokkeerd is (removed) nooit, en wie zelf wegging (memberInfo.left) enkel met `ookWeggegaan`.
+// Geeft 'al' | 'nieuw' | 'geblokkeerd' | 'weggegaan' | 'fout'.
+async function volgPloegVanKind(tid, uid, wie, ookWeggegaan) {
+  try {
+    if ((await fbOnce(fbdb.ref('teams/' + tid + '/members/' + uid))).exists()) return 'al';
+    if ((await fbOnce(fbdb.ref('teams/' + tid + '/removed/' + uid))).exists()) return 'geblokkeerd';
+    const mi = (await fbOnce(fbdb.ref('memberInfo/' + tid + '/' + uid))).val() || {};
+    if (mi.left && !ookWeggegaan) return 'weggegaan';
+    await fbdb.ref('teams/' + tid + '/members/' + uid).set('viewer');
+    try {
+      await fbdb.ref('memberInfo/' + tid + '/' + uid).update({ name: (wie && wie.naam) || '', email: (wie && wie.email) || '',
+        role: 'viewer', verified: !!(wie && wie.bevestigd), joinedAt: Date.now(), left: null });
+    } catch (e) { /* enkel de naam in de ledenlijst; die vult de app van de ouder zelf aan */ }
+    // De eigen ploegenlijst van de ouder: enkel de eigenaar mag die schrijven. Koppelt een clubbeheerder, dan vult de app van de
+    // ouder ze zelf aan bij het openen (kindPloegenBijzetten in core.js).
+    if (isOwner) { try { await fbdb.ref('users/' + uid + '/teams/' + tid).set('viewer'); } catch (e) {} }
+    return 'nieuw';
+  } catch (e) { return 'fout'; }
+}
+function volgStatusTekst(st, tnaam) {
+  return st === 'nieuw' ? ` Volgt nu ook ${tnaam}.` : st === 'geblokkeerd' ? ` Let op: geblokkeerd bij ${tnaam}, dus volgt die ploeg niet.`
+    : st === 'weggegaan' ? ` Verliet ${tnaam} zelf, dus niet opnieuw toegevoegd.` : st === 'fout' ? ` Toevoegen aan ${tnaam} lukte niet.` : '';
+}
+// Een kijker weer uit de ploeg halen, zonder blokkade. Raakt nooit een beheerder aan.
+async function stopVolgenPloeg(tid, uid) {
+  const ref = fbdb.ref('teams/' + tid + '/members/' + uid);
+  if ((await fbOnce(ref)).val() !== 'viewer') return false;
+  await ref.remove();
+  try { await fbdb.ref('memberInfo/' + tid + '/' + uid).remove(); } catch (e) {}
+  if (isOwner) { try { await fbdb.ref('users/' + uid + '/teams/' + tid).remove(); } catch (e) {} }
+  return true;
+}
+// NA HET DOORSCHUIVEN: wie aan een van deze spelers gekoppeld is, volgt ook de nieuwe ploeg; de oude blijft staan. De koppeling
+// wijst daarna naar de nieuwe ploeg, zodat de app van de ouder ze vindt. `spelers` = [{ gid, rid, naam }].
+// `vanTid` = de oude ploeg: enkel wie die volgde gaat mee. Wie daar geblokkeerd werd of wegging, komt zo niet langs de nieuwe
+// ploeg weer binnen. Zonder `vanTid` (bij ongedaan maken): enkel de koppeling terugwijzen, niemand toevoegen.
+async function kinderenMeeVolgen(tid, spelers, vanTid) {
+  const uit = { nieuw: [], fouten: 0 };
+  try {
+    const cid = (await fbOnce(fbdb.ref('teams/' + tid + '/info/clubId'))).val(); if (!cid) return uit;
+    const volgden = vanTid ? ((await fbOnce(fbdb.ref('teams/' + vanTid + '/members'))).val() || {}) : {};
+    for (const s of spelers) {
+      const kop = (await fbOnce(fbdb.ref('clubs/' + cid + '/spelerKoppelingen/' + s.gid))).val() || {};
+      for (const uid of Object.keys(kop)) {
+        const st = !volgden[uid] ? '' : await volgPloegVanKind(tid, uid, { naam: (kop[uid] || {}).a || '' });
+        if (st === 'nieuw') uit.nieuw.push(uid); else if (st === 'fout') uit.fouten++;
+        try {
+          await fbdb.ref('playerLinks/' + uid + '/' + s.gid).update({ t: tid, n: s.naam || '' });
+          await fbdb.ref('clubs/' + cid + '/spelerKoppelingen/' + s.gid + '/' + uid + '/t').set(tid);
+          if (s.rid && (st === 'nieuw' || st === 'al')) await fbdb.ref('teams/' + tid + '/memberPlayers/' + uid + '/' + s.rid).set(true);
+        } catch (e) {}
+      }
+    }
+  } catch (e) { uit.fouten++; }
+  return uit;
+}
+// WIE IS GEKOPPELD MAAR VOLGT DE PLOEG NOG NIET? Voor de koppelingen van vóór v3.0.144. Eén regel per account en ploeg.
+function skNietVolgend() {
+  const per = new Map();
+  for (const s of _sk.spelers) {
+    const kop = _sk.koppelingen[s.gid] || {};
+    for (const uid of Object.keys(kop)) {
+      if (_sk.bestaand && !_sk.bestaand[uid]) continue;   // account bestaat niet meer (enkel de eigenaar kan dat zien)
+      const a = _sk.accounts[uid] || {}, b = (_sk.bestaand || {})[uid] || {};
+      for (const p of s.ploegen) {
+        if ((a.ploegen || []).includes(p.tid)) continue;
+        const k = uid + '/' + p.tid;
+        const r = per.get(k) || { uid, tid: p.tid, tnaam: p.tnaam, naam: a.naam || (kop[uid] || {}).a || b.name || b.email || _skAccountNaam(uid, kop[uid]),
+          email: a.email || b.email || '', bevestigd: !!(a.bevestigd || b.verified), kinderen: [], rids: [],
+          blok: !!((_sk.geweerd[p.tid] || {})[uid]), weg: !!((_sk.weg[p.tid] || {})[uid]) };
+        r.kinderen.push(s.naam); r.rids.push(p.rid); per.set(k, r);
+      }
+    }
+  }
+  return [...per.values()].sort((x, y) => x.naam.localeCompare(y.naam, 'nl'));
+}
+function skNietVolgendKaart() {
+  const n = new Set(skNietVolgend().filter(r => !r.blok && !r.weg).map(r => r.uid)).size;
+  return n ? `<div class="nudge" style="margin-bottom:12px"><b>${n} ${n === 1 ? 'gekoppeld account volgt' : 'gekoppelde accounts volgen'}</b> de ploeg van het kind nog niet.
+    <button class="btn btn-orgpale btn-sm" style="margin-top:8px;width:100%" onclick="skNietVolgendVenster()">Bekijken en toevoegen</button></div>` : '';
+}
+let _skNV = [];
+function skNietVolgendVenster() {
+  _skNV = skNietVolgend();
+  openModal(`<h3>${icI(IC.players)} Volgen de ploeg nog niet</h3>
+    <p style="font-size:13px;color:var(--txt2);margin-bottom:10px">Wie je aangevinkt laat, wordt kijker van de ploeg van het kind.</p>
+    <div style="max-height:46vh;overflow-y:auto">${_skNV.map((r, i) => `<label class="stat-row" style="cursor:pointer;gap:10px;align-items:center${r.blok ? ';opacity:.6' : ''}"><input type="checkbox" class="sk-nv" data-i="${i}" ${r.blok ? 'disabled' : r.weg ? '' : 'checked'} onchange="skNietVolgendTel()" style="width:18px;height:18px;flex:none;accent-color:var(--grn)"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(r.naam)}</b><small style="display:block;color:var(--txt2)">${esc(r.kinderen.join(', '))} · ${esc(r.tnaam)}</small>${r.blok ? '<small style="display:block;color:var(--org2)">geblokkeerd bij deze ploeg</small>' : r.weg ? '<small style="display:block;color:var(--org2)">verliet deze ploeg zelf</small>' : ''}</span></label>`).join('')}</div>
+    <button class="btn btn-green" id="sk-nv-btn" style="margin-top:12px" onclick="skNietVolgendDoe()"></button>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="closeModal()">Annuleren</button>`);
+  skNietVolgendTel();
+}
+function skNietVolgendTel() {
+  const n = document.querySelectorAll('.sk-nv:checked').length, b = document.getElementById('sk-nv-btn');
+  if (b) { b.textContent = n ? `${n} toevoegen als kijker` : 'Niemand aangevinkt'; b.disabled = !n; }
+}
+async function skNietVolgendDoe() {
+  const b = document.getElementById('sk-nv-btn'); if (!_sk || !fbdb || !b || b.disabled) return;
+  const lijst = [...document.querySelectorAll('.sk-nv:checked')].map(x => _skNV[Number(x.dataset.i)]).filter(Boolean);
+  b.disabled = true; b.textContent = 'Bezig...';
+  let ok = 0, mis = 0;
+  for (const r of lijst) {
+    const st = await volgPloegVanKind(r.tid, r.uid, r, true);
+    if (st !== 'nieuw' && st !== 'al') { mis++; continue; }
+    ok++; skAccountVolgt(r.uid, r.tid, r);
+    for (const rid of r.rids) { try { await fbdb.ref('teams/' + r.tid + '/memberPlayers/' + r.uid + '/' + rid).set(true); } catch (e) {} }
+  }
+  closeModal(); tekenSpelerKoppel();
+  showToast(mis ? `${ok} toegevoegd, ${mis} niet gelukt.` : `${ok} toegevoegd als kijker.`, mis ? 'err' : 'ok');
+}
+// Het scherm bijhouden zonder alles opnieuw te laden.
+function skAccountVolgt(uid, tid, wie) {
+  const a = _sk.accounts[uid] || (_sk.accounts[uid] = { uid, naam: (wie && wie.naam) || '', email: (wie && wie.email) || '', ploegen: [], rollen: {} });
+  if (!a.ploegen.includes(tid)) { a.ploegen.push(tid); a.rollen[tid] = 'viewer'; }
 }
 function _skAccountNaam(uid, k) {
   const a = (_sk && _sk.accounts[uid]) || {};
@@ -462,7 +587,7 @@ function skToonKinderen(uid) {
 }
 function tekenSpelerKoppel() {
   const el = document.getElementById('spelerkoppel-content'); if (!el || !_sk) return;
-  const schakelaar = `<div class="tgl" style="margin:0 0 10px"><button type="button" class="${_skModus === 'speler' ? 'act' : ''}" onclick="skZetModus('speler')">Per speler</button><button type="button" class="${_skModus === 'account' ? 'act' : ''}" onclick="skZetModus('account')">Per account</button></div>`;
+  const schakelaar = skNietVolgendKaart() + `<div class="tgl" style="margin:0 0 10px"><button type="button" class="${_skModus === 'speler' ? 'act' : ''}" onclick="skZetModus('speler')">Per speler</button><button type="button" class="${_skModus === 'account' ? 'act' : ''}" onclick="skZetModus('account')">Per account</button></div>`;
   if (_skModus === 'account') {
     el.innerHTML = schakelaar + `<div class="fg" style="margin-bottom:8px"><input type="text" placeholder="Zoek een account op naam of e-mail…" value="${esc(_skAccZoek)}" oninput="_skAccZoek=this.value;tekenAccountLijst()"></div>
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--txt2);cursor:pointer;margin-bottom:10px"><input type="checkbox" ${_skAccZonder ? 'checked' : ''} onchange="_skAccZonder=this.checked;tekenAccountLijst()" style="width:17px;height:17px;accent-color:var(--grn)"> Nog zonder kind</label>
@@ -544,19 +669,27 @@ async function skKoppel(gid, uid) {
     await fbdb.ref('clubs/' + _sk.clubId + '/spelerKoppelingen/' + gid + '/' + uid).set(rec);
     (_sk.koppelingen[gid] = _sk.koppelingen[gid] || {})[uid] = rec;
   } catch (e) { showToast('De koppeling is gelegd, maar staat nog niet in het overzicht. Staan de nieuwe regels live?', 'err'); }
+  // Gekoppeld = ook kijker van de ploeg(en) van het kind. Lukt dat niet, dan zegt de melding waarom.
+  let volgt = '', letOp = false;
+  for (const p of s.ploegen) {
+    if (a.ploegen.includes(p.tid)) continue;
+    const st = await volgPloegVanKind(p.tid, uid, a);
+    if (st === 'nieuw' || st === 'al') skAccountVolgt(uid, p.tid, a); else letOp = true;
+    volgt += volgStatusTekst(st, p.tnaam);
+  }
   // Binnen de ploeg(en) waar dit account lid is en de speler staat: ook daar koppelen, zodat de tegel en de
   // spelerspagina in die ploeg werken zoals voordien. Best effort, de koppeling hierboven is de bron.
   for (const p of s.ploegen) {
     if (!a.ploegen.includes(p.tid)) continue;
     try { await fbdb.ref('teams/' + p.tid + '/memberPlayers/' + uid + '/' + p.rid).set(true); } catch (e) {}
   }
-  showToast(`${accNaam || 'Account'} is gekoppeld aan ${s.naam}.`, 'ok');
+  showToast(`${accNaam || 'Account'} is gekoppeld aan ${s.naam}.${volgt}`, letOp ? 'err' : 'ok');
   skNaKoppelen(gid, uid);
 }
 // Na koppelen of ontkoppelen: het venster en de lijst van de weg waarlangs je kwam opnieuw tekenen.
 function skNaKoppelen(gid, uid) {
-  if (_skModus === 'account') { skOpenAccount(uid); tekenAccountLijst(); }
-  else { skOpenSpeler(gid); tekenSpelerKoppelLijst(); }
+  tekenSpelerKoppel();   // ook de kaart bovenaan (wie volgt de ploeg nog niet) en de lijst
+  if (_skModus === 'account') skOpenAccount(uid); else skOpenSpeler(gid);
 }
 // EEN UITNODIGINGSLINK PER SPELER (Tim, 28-11-2026). Dezelfde link en QR als de uitnodiging voor een ploeg
 // (invites/<code>, ?join=<code>, 60 dagen geldig), met er de speler bij: wie ze opent volgt de ploeg van die speler
@@ -632,7 +765,31 @@ async function skOntkoppel(gid, uid) {
   if (_sk.koppelingen[gid]) delete _sk.koppelingen[gid][uid];
   for (const p of s.ploegen) { try { await fbdb.ref('teams/' + p.tid + '/memberPlayers/' + uid + '/' + p.rid).remove(); } catch (e) {} }
   showToast('Ontkoppeld.', 'ok');
-  skNaKoppelen(gid, uid);
+  // De kijker blijft standaard kijker: hij kan de ploeg ook om een andere reden volgen. We vragen het wel meteen. Niet voor een
+  // beheerder, en niet voor een ploeg waar nog een ander kind van hem in de kern staat.
+  const a = _sk.accounts[uid] || { ploegen: [], rollen: {} };
+  const kan = s.ploegen.filter(p => a.ploegen.includes(p.tid) && (a.rollen || {})[p.tid] === 'viewer'
+    && !skKinderenVan(uid).some(k => k.ploegen.some(x => x.tid === p.tid)));
+  if (!kan.length) { skNaKoppelen(gid, uid); return; }
+  _skWeg = { gid, uid, tids: kan.map(p => p.tid) };
+  openModal(`<h3>${icI(IC.players)} Ook uit de ploeg halen?</h3>
+    <p style="text-align:center;color:var(--txt2);font-size:14px;margin-bottom:16px"><b>${esc(_skAccountNaam(uid))}</b> is niet meer gekoppeld aan ${esc(s.naam)}, maar is nog kijker van <b>${esc(kan.map(p => p.tnaam).join(' en '))}</b>.</p>
+    <button class="btn btn-green" onclick="skNaKoppelen(_skWeg.gid,_skWeg.uid)">Blijft kijker</button>
+    <button class="btn btn-orgpale" style="margin-top:8px" onclick="skUitPloegHalen()">Uit de ploeg halen</button>`);
+}
+let _skWeg = null;
+async function skUitPloegHalen() {
+  const w = _skWeg; if (!w || !_sk || !fbdb) return;
+  _skWeg = null;   // dubbele tik
+  const a = _sk.accounts[w.uid];
+  try {
+    for (const tid of w.tids) {
+      if (!(await stopVolgenPloeg(tid, w.uid))) continue;
+      if (a) { a.ploegen = a.ploegen.filter(t => t !== tid); delete a.rollen[tid]; }
+    }
+    showToast('Uit de ploeg gehaald.', 'ok');
+  } catch (e) { showToast('Uit de ploeg halen mislukt, probeer opnieuw.', 'err'); }
+  skNaKoppelen(w.gid, w.uid);
 }
 
 // SPELERS, naast TRAINERS (Tim, 28-11-2026: "kan je niet twee keer iets gelijkaardigs doen?"). Zelfde inklapbare
@@ -704,6 +861,8 @@ async function koppelSpelerAanAccount(clubId, tid, uid, gid, naam, accNaam, rid)
   catch (e) { showToast('Koppelen lukt nog niet. Waarschijnlijk staan de nieuwe regels nog niet live.', 'err'); return false; }
   try { const rec = { p: naam || '', t: tid }; if (accNaam) rec.a = accNaam; await fbdb.ref('clubs/' + clubId + '/spelerKoppelingen/' + gid + '/' + uid).set(rec); }
   catch (e) { showToast('De koppeling is gelegd, maar staat nog niet in het overzicht. Staan de nieuwe regels live?', 'err'); }
+  // Normaal is dit account al lid; ging het intussen weg of is het geblokkeerd, dan blijft dat zo.
+  await volgPloegVanKind(tid, uid, { naam: accNaam || '' });
   // Binnen de ploeg zelf ook koppelen, zodat de tegel en de spelerspagina daar meteen werken (best effort, zoals skKoppel).
   try {
     let id = rid;
