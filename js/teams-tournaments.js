@@ -1548,7 +1548,7 @@ async function loadTournamentDetail() {
   const rij = m => `<div>${matchItemHtml(m, { zonderStatus: true, zonderSoort: true, zonderLocatie: true, faseTerrein: true })}</div>`;
   // KOPJES PER FASE (Tim, 27-12-2026) zodra er minstens één wedstrijd een fase heeft; anders blijft de lijst zoals ze was.
   const metFase = matches.some(m => trnFaseGroep(m));
-  const lijst = arr => !metFase ? arr.map(rij).join('') : trnFaseGroepen(arr).map((g, i, alle) => (alle.length === 1 && !g.sleutel ? '' : `<div class="trn-fase-kop" style="font-size:13px;font-weight:800;color:var(--txt);margin:10px 2px 6px">${g.lab}</div>`) + g.items.map(rij).join('')).join('');
+  const lijst = arr0 => { const arr = tornooiLijstNieuwsteEerst(arr0); return !metFase ? arr.map(rij).join('') : trnFaseGroepen(arr, null, true).map((g, i, alle) => (alle.length === 1 && !g.sleutel ? '' : `<div class="trn-fase-kop" style="font-size:13px;font-weight:800;color:var(--txt);margin:10px 2px 6px">${g.lab}</div>`) + g.items.map(rij).join('')).join(''); };
   const kop = (tekst, n) => `<div class="sec">${tekst} (${n})</div>`;
   // FILTER OP PLOEG (Tim, 15-12-2026): bij een tornooi met twee ploegen staan hun wedstrijden door elkaar.
   // Drie chips boven de lijst; enkel de lijst wordt gefilterd, de cijfers van het tornooi blijven die van de hele dag.

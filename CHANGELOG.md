@@ -9,6 +9,11 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.140 — Recentste tornooiwedstrijd bovenaan
+
+- Op de tornooipagina staat de recentste wedstrijd bovenaan, en Eindronde boven Poulewedstrijden, zowel bij Nog te spelen als bij Gespeeld. Een wedstrijd zonder uur komt achteraan haar dag.
+- Het tornooiverslag, de PDF's en de nummering van de wedstrijden blijven op speelvolgorde.
+
 ## v3.0.139 — Fase, terrein en punten bij een tornooiwedstrijd
 
 - Bij een tornooiwedstrijd kies je de fase (poulewedstrijd, 1/8, kwart- of halve finale, troostfinale, finale, plaatsingswedstrijd) en vul je het terrein in, bij het toevoegen en via Info bewerken. Nieuw optioneel veld `trnFase` op de wedstrijd; `terrein` bestond al.

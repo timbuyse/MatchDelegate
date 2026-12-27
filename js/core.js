@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.139'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.140'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -580,9 +580,11 @@ function trnFaseGewijzigd(pre) {
 // Vulde iemand enkel "2" of "B" in, dan zegt dat op een kaartje niets: zet er "Terrein" voor.
 function terreinTxt(m) { const t = String((m && m.terrein) || '').trim(); return /^(\d{1,3}\s?[a-z]?|[a-z]\s?\d{0,2})$/i.test(t) ? 'Terrein ' + t : t; }
 // Verdeelt een lijst over poule, eindronde en de rest, in die volgorde; lege groepen vallen weg. `van` haalt de wedstrijd uit een item.
-function trnFaseGroepen(items, van) {
+function trnFaseGroepen(items, van, eindEerst) {
   const g = x => trnFaseGroep(van ? van(x) : x);
-  return [['poule', 'Poulewedstrijden'], ['eind', 'Eindronde'], ['', 'Zonder fase']]
+  const volgorde = [['poule', 'Poulewedstrijden'], ['eind', 'Eindronde'], ['', 'Zonder fase']];
+  if (eindEerst) volgorde.splice(0, 2, volgorde[1], volgorde[0]);
+  return volgorde
     .map(([sleutel, lab]) => ({ sleutel, lab, items: (items || []).filter(x => g(x) === sleutel) })).filter(x => x.items.length);
 }
 function matchTitle(m) {
@@ -1826,6 +1828,13 @@ function sorteerTornooiWedstrijden(arr) {
     }
     return (a.createdAt || 0) - (b.createdAt || 0);
   });
+}
+// DE LIJST OP DE TORNOOIPAGINA STAAT ANDERSOM: nieuwste bovenaan (Tim, 27-12-2026). Enkel die lijst; nummering, verslag en
+// PDF's blijven op speelvolgorde. Een wedstrijd zonder uur blijft achteraan haar dag, want die is niet "de nieuwste".
+function tornooiLijstNieuwsteEerst(arr) {
+  const om = sorteerTornooiWedstrijden(arr).reverse();
+  const dagen = [...new Set(om.map(m => m.date || ''))];
+  return dagen.flatMap(d => { const l = om.filter(m => (m.date || '') === d); return l.filter(m => m.time).concat(l.filter(m => !m.time).reverse()); });
 }
 // Trainer en ploegverantwoordelijke van een tornooiwedstrijd komen van het TORNOOI, niet van de
 // wedstrijd: op een tornooidag zijn ze voor alle wedstrijden dezelfde. Ze werden bij het aanmaken
