@@ -9,6 +9,13 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.146 — Een wedstrijd opent vlot, ook terwijl de ploeg nog laadt
+
+- Bij het openen van een ploeg kwam elke wedstrijd apart uit de cloud binnen, en bij elk daarvan werd de hele lijst opnieuw ingelezen en opgebouwd. Een tik op een wedstrijd bleef dan seconden hangen. Die verversingen worden nu gebundeld.
+- Verandert er niets, dan blijft de lijst staan zoals ze staat.
+- Lijsten verversen niet meer terwijl er een vinger op het scherm staat (hoogstens anderhalve seconde).
+- Een wedstrijd die openstaat, ververst nog altijd meteen.
+
 ## v3.0.145 — Een afgesloten tornooi blijft afgesloten na bewerken
 
 - Een afgesloten tornooi bewerken en bewaren zette het stil weer open. Daardoor telde het niet meer mee bij "Geselecteerd voor" en in de carrière. Afgesloten blijft nu afgesloten.

@@ -2566,7 +2566,7 @@ async function clubWachtOpWedstrijd(id, ms) {
   const eind = Date.now() + (ms || 10000);
   while (Date.now() < eind) {
     try { if (await dbGet(id)) return true; } catch (e) {}
-    await new Promise(r => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 80));
   }
   return false;
 }

@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.145'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.146'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -4894,7 +4894,7 @@ async function applyCloudMatch(id, m) {
     if (typeof match !== 'undefined' && match && match.id === id && ['prep', 'live', 'detail'].includes(view)) {
       match = null;
       go('matches', undefined, true);
-    } else cloudRefreshUI();
+    } else cloudRefreshUI(id);
     return;
   }
   const existing = await dbGet(id);
@@ -4973,7 +4973,7 @@ async function applyCloudMatch(id, m) {
     if (herstelKlokUitEvents(existing)) gewijzigd = true;
     // Lokaal ook echt bewaren: anders leeft de vereniging enkel in de push en weet dít toestel
     // nog steeds van niets — precies het gat dat we hier dichten.
-    if (gewijzigd) { await dbPutLocal(existing); cloudRefreshUI(); }
+    if (gewijzigd) { await dbPutLocal(existing); cloudRefreshUI(id); }
     cloudOnLocalMatchSave(existing);
     return;
   }
@@ -5056,7 +5056,7 @@ async function applyCloudMatch(id, m) {
     // Enkel een beheerder kan terugduwen; bij een kijker blijft het bij "hou lokaal wat je hebt",
     // en dat is precies genoeg om te vermijden dat zijn scherm leegloopt.
     cloudOnLocalMatchSave(existing);
-    cloudRefreshUI();
+    cloudRefreshUI(id);
     return;
   }
   // Merge: lokale events die nog niet in de cloud zitten bewaren (co-admin conflict-fix)
@@ -5188,7 +5188,7 @@ async function applyCloudMatch(id, m) {
     else if (newThem > prev.them) notifyGoal(m, false, newUs, newThem);
     knownScores[id] = { us: newUs, them: newThem };
   }
-  cloudRefreshUI();
+  cloudRefreshUI(id);
 }
 // Eén wedstrijd is uit de cloud verwijderd (bv. door een beheerder) — lokaal meenemen.
 async function applyCloudMatchRemoved(id) {
@@ -5514,7 +5514,34 @@ function applyCloudTournaments(val) {
   cloudRefreshUI();
 }
 
-function cloudRefreshUI() {
+// NIET HERTEKENEN ONDER EEN VINGER (Tim, 01-01-2027: "soms opent hij niet na de eerste klik"). Vervangt een verversing de lijst
+// tussen het neerzetten en het loslaten van je vinger, dan is het kaartje weg en komt er geen klik. Een verversing uit de cloud
+// wacht dus tot de vinger weg is, hoogstens anderhalve seconde (scrollen houdt de vinger soms lang op het scherm).
+let _vingerSinds = 0, _vingerLos = 0;
+if (typeof document !== 'undefined') {
+  document.addEventListener('touchstart', () => { _vingerSinds = Date.now(); }, { passive: true, capture: true });
+  ['touchend', 'touchcancel'].forEach(t => document.addEventListener(t, () => { _vingerSinds = 0; _vingerLos = Date.now(); }, { passive: true, capture: true }));
+}
+// Ook kort na het loslaten nog: de klik zelf komt pas daarna.
+function vingerBezig() { const nu = Date.now(); return (!!_vingerSinds && nu - _vingerSinds < 1500) || nu - _vingerLos < 120; }
+// BUNDELEN. Bij het openen van een ploeg komt elke wedstrijd apart binnen, en elk daarvan las alle wedstrijden opnieuw in en tekende
+// de lijst opnieuw: bij 60 wedstrijden seconden gehaper, en net dan tik je. Nu hoogstens één verversing per kwart seconde.
+// `id` = de wedstrijd die binnenkwam. Staat precies DIE open, dan verversen we meteen zoals altijd: een tweede beheerder mag nooit
+// verder werken op een verouderd object (zie cloudRefreshNu).
+let _verversTimer = null, _verversLaatst = 0;
+function cloudRefreshUI(id) {
+  const inWedstrijd = (view === 'detail' || view === 'live' || view === 'prep') && match;
+  if (inWedstrijd && (!id || id === match.id)) { cloudRefreshNu(); return; }
+  if (_verversTimer) return;
+  const wacht = Math.max(vingerBezig() ? 120 : 0, 250 - (Date.now() - _verversLaatst));
+  if (wacht <= 0) { _verversLaatst = Date.now(); cloudRefreshNu(); return; }
+  const loop = () => {
+    if (vingerBezig()) { _verversTimer = setTimeout(loop, 120); return; }
+    _verversTimer = null; _verversLaatst = Date.now(); cloudRefreshNu();
+  };
+  _verversTimer = setTimeout(loop, wacht);
+}
+function cloudRefreshNu() {
   if (view === 'home') loadHome();
   else if (view === 'matches') loadMatches();
   else if (view === 'stats' && typeof loadStats === 'function') loadStats();

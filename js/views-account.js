@@ -5200,7 +5200,7 @@ async function speeldagOphalen(stil) {
   } finally {
     _speeldagBezig = false;
   }
-  speeldagTeken();
+  speeldagTekenRustig();
   speeldagTimerBij();
 }
 // Zelf verversen zolang je op dit scherm staat. Loopt er iets, dan elke halve minuut — dat is een
@@ -5636,10 +5636,17 @@ function speeldagHtml(cid) {
   const rest = (nBezig && tekst === STIL_TEKST) ? '' : doorRegel(tekst, g.komt.length > 0);
   return kader(nBezig > 0, bezigKaart + rest);
 }
+// Voor gegevens die uit de cloud binnenkomen: staat er een vinger op een kaartje, dan even wachten (zie vingerBezig in core.js).
+let _speeldagTekenTimer = null;
+function speeldagTekenRustig() {
+  if (_speeldagTekenTimer) return;
+  if (!vingerBezig()) { speeldagTeken(); return; }
+  _speeldagTekenTimer = setTimeout(() => { _speeldagTekenTimer = null; speeldagTekenRustig(); }, 120);
+}
 function speeldagTeken() {
-  document.querySelectorAll('.speeldag-blok').forEach(el => { el.innerHTML = speeldagHtml(el.dataset.cid || null); });
+  document.querySelectorAll('.speeldag-blok').forEach(el => zetInhoud(el, speeldagHtml(el.dataset.cid || null)));
   const vol = document.getElementById('livespeeldag-content');
-  if (vol) vol.innerHTML = speeldagVolledigHtml();
+  if (vol) zetInhoud(vol, speeldagVolledigHtml());
   // De regel onder de titel staat buiten het blok dat hierboven hertekend wordt, en het aantal
   // verandert bij elke verversing — dus hier mee bijwerken.
   const dat = document.getElementById('speeldag-datum');
@@ -9400,6 +9407,10 @@ async function loadMatches() {
   const all = (await dbAll()).filter(m => !m.tournamentId && matchZichtbaarVoorMij(m));
   const el = document.getElementById('matches-content');
   if (!el) return;
+  // Dezelfde inhoud laten we staan (zetInhoud). Behalve als het zoekveld niet meer klopt met de zoekterm, en in de keuzemodus: daar
+  // past een tik het scherm rechtstreeks aan.
+  const zoekEl = document.getElementById('home-search');
+  if (bulkMode || (zoekEl && zoekEl.value !== (homeSearch || ''))) el.__html = null;
   // Ook zonder één wedstrijd horen de twee aanmaakknoppen hier te staan: wie met een lege app
   // begint, is net degene die zijn hele kalender in één keer wil inlezen.
   // "Nieuwe wedstrijd" is de hoofdhandeling en houdt de volle breedte; importeren en meerdere
@@ -9419,9 +9430,9 @@ async function loadMatches() {
   if (!all.length) {
     // Ook hier stond "tik dan +" terwijl die knop (met de andere twee) enkel voor een beheerder
     // getekend wordt: een kijker kreeg drie handelingen aangeraden die voor hem niet bestaan.
-    el.innerHTML = maakBtns + `<div class="empty"><div class="ei">${IC.ball}</div><p>${canManage()
+    zetInhoud(el, maakBtns + `<div class="empty"><div class="ei">${IC.ball}</div><p>${canManage()
       ? 'Nog geen wedstrijden.<br>Maak er een aan met <b>+ Nieuwe wedstrijd</b> — of lees de kalender van je reeks in via <b>⋯</b>.'
-      : 'Nog geen wedstrijden voor deze ploeg.'}</p></div>`;
+      : 'Nog geen wedstrijden voor deze ploeg.'}</p></div>`);
     return;
   }
   const teams = [...new Set(all.map(m => m.teamName).filter(Boolean))].sort();
@@ -9473,7 +9484,8 @@ async function loadMatches() {
       ? sec(`${icI(IC.live)} Live`, live, bulkItemHtml) + sec(`${icI(IC.calendar)} Geplande wedstrijden`, planned, bulkItemHtml)
         + sec(`${icI(IC.done)} Gespeelde wedstrijden`, done, bulkItemHtml) + sec(`${icI(IC.close)} Geannuleerde wedstrijden`, afgelast, bulkItemHtml)
       : `<div class="empty"><div class="ei">${IC.search}</div><p>Geen wedstrijden voor deze ploeg.</p></div>`;
-    el.innerHTML = bulkBarHtml() + searchBar + `<div id="match-list">${bulkItems}</div>`;
+    zetInhoud(el, bulkBarHtml() + searchBar + `<div id="match-list">${bulkItems}</div>`);
+    el.__html = null;
     if (homeSearch) filterHomeItems(homeSearch);
     bulkBarVerversen();
     return;
@@ -9491,7 +9503,7 @@ async function loadMatches() {
     ? `<button class="btn btn-orgpale btn-sm" style="margin:0 0 12px" onclick="vvScanStart()">${icI(IC.link)} Bij de bond nakijken</button>` : '';
   if (matchesWeergave === 'kalender') {
     const trnsKal = kalenderTornooien();
-    el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + agendaKnopHtml(list, trnsKal) + renderKalender(list, trnsKal);
+    zetInhoud(el, bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + agendaKnopHtml(list, trnsKal) + renderKalender(list, trnsKal));
     return;
   }
   // Het filterteken met de actieve filters ernaast als kaartjes. Zonder filter staat het woord
@@ -9518,7 +9530,7 @@ async function loadMatches() {
         ${n ? `<span style="font-size:12px;color:var(--txt2)">${list.length} van ${perPloeg.length}</span>` : ''}
       </div>` : '';
   const zoekRij = (searchBar || filterKnop) ? `<div class="ml-rij">${searchBar}${filterKnop}</div>` : '';
-  el.innerHTML = bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + zoekRij + filterBtn + `<div id="match-list">${items}</div>`;
+  zetInhoud(el, bulkUndoBannerHtml() + impUndoBannerHtml() + schakelaar + nieuwBtn + scanBtn + filterBar + zoekRij + filterBtn + `<div id="match-list">${items}</div>`);
   if (homeSearch) filterHomeItems(homeSearch);
 }
 let homeSearch = '';
