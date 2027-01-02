@@ -773,6 +773,16 @@
        breedte. Eén cel = 122,1 beeldpixels, en dat is dus 18,17% van de schermhoogte óf 10,23% van
        de breedte — welke van de twee het grootst is, net zoals `cover` zelf kiest. Vandaar deze
        maat; alles eronder rekent ermee verder. */
+    /* Nieuwjaarsvuurwerk 2027, zie toonVuurwerk in core.js. Boven alles behalve het opstartscherm. */
+    #vuurwerk{position:fixed;inset:0;z-index:9000;background:linear-gradient(#050914,#101b3b);display:flex;align-items:center;justify-content:center;cursor:pointer;animation:splashFade .4s ease both;transition:opacity .5s;-webkit-tap-highlight-color:transparent}
+    #vuurwerk.uit{opacity:0;pointer-events:none}
+    #vuurwerk canvas{position:absolute;inset:0;width:100%;height:100%}
+    .vw-tekst{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;padding:0 24px;margin-top:20vh;text-shadow:0 2px 18px rgba(6,11,26,.9);animation:splashLogo .7s ease-out .3s both}
+    .vw-tekst span{font-size:38px;font-weight:700;line-height:1}
+    .vw-tekst b{font-size:96px;font-weight:800;line-height:1.05;color:#ffd76a}
+    .vw-tekst em{font-style:normal;font-size:24px;font-weight:800;letter-spacing:2px;font-variant:small-caps;margin-top:28px}
+    @media(max-height:560px){.vw-tekst{margin-top:0}.vw-tekst b{font-size:72px}.vw-tekst em{margin-top:14px}}
+    .vw-tekst small{font-size:16px;font-weight:600;color:rgba(255,255,255,.85);margin-top:8px}
     #splash{--splash-cel:max(10.23vw,18.17vh);position:fixed;inset:0;background:url('background_logo.jpg') center/cover no-repeat;z-index:9999;pointer-events:none}
     #splash::before{content:'';position:absolute;inset:0;background:rgba(10,18,35,0.55)}
     #splash img{position:absolute;left:50%;top:calc(50% - var(--splash-cel) / 2);transform:translate(-50%,-50%);width:170px;height:170px;object-fit:contain}

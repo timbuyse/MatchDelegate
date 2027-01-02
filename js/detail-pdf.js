@@ -2861,6 +2861,7 @@ async function init() {
     _splashGone = true;
     const s = document.getElementById('splash');
     if (s) { s.style.transition = 'opacity .4s ease'; s.style.opacity = '0'; setTimeout(() => s && s.remove(), 420); }
+    setTimeout(vuurwerkAlsNodig, 300);   // nieuwjaar 2027, zie core.js
   };
   window._hideSplash = function() { _authReady = true; _doHideSplash(); };
   setTimeout(() => { _minTimeDone = true; _doHideSplash(); }, SPLASH_MIN_MS);

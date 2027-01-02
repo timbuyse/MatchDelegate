@@ -9,6 +9,12 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.147 — Nieuwjaarsvuurwerk: Happy 2027
+
+- De eerste keer dat iemand de app opent, verschijnt er vuurwerk met "Happy 2027" en de naam MatchDelegate. Eén keer per toestel, tot en met 31 januari 2027.
+- Sluit met een tik of vanzelf na negen seconden. Niet terwijl er een wedstrijd loopt.
+- Wie bewegende beelden uitgezet heeft op zijn toestel, krijgt enkel de tekst.
+
 ## v3.0.146 — Een wedstrijd opent vlot, ook terwijl de ploeg nog laadt
 
 - Bij het openen van een ploeg kwam elke wedstrijd apart uit de cloud binnen, en bij elk daarvan werd de hele lijst opnieuw ingelezen en opgebouwd. Een tik op een wedstrijd bleef dan seconden hangen. Die verversingen worden nu gebundeld.

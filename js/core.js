@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.146'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.147'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -1194,6 +1194,79 @@ async function nieuwsMeerUitleg(titel) {
   const i = handleidingIndexVoor(titel);
   await go('handleiding');
   if (i > 0 && typeof hdlGo === 'function') hdlGo(i);
+}
+// ===================== NIEUWJAARSVUURWERK (Tim, 02-01-2027) =====================
+// Eén keer per toestel, de eerste keer dat iemand de app opent, tot en met 31 januari 2027. Start zodra het opstartscherm weg is
+// (hideSplash in detail-pdf.js), sluit met een tik of vanzelf na negen seconden. Niet terwijl er een wedstrijd loopt: dan wil je
+// meteen kunnen ingeven, en komt het de volgende keer. Onthouden gebeurt pas na twee seconden, want de app kan zich bij een nieuwe
+// versie meteen herladen. Enkel lokaal; er gaat niets naar de cloud.
+const VUURWERK_KEY = 'voetbal_vuurwerk_2027';
+async function vuurwerkAlsNodig() {
+  try {
+    const d = isoVandaag();
+    if (d < '2027-01-01' || d > '2027-01-31' || localStorage.getItem(VUURWERK_KEY)) return;
+    if (db && (await dbAll()).some(m => m.status === 'live')) return;
+    toonVuurwerk();
+  } catch (e) { /* een feestje mag het opstarten nooit storen */ }
+}
+function toonVuurwerk() {
+  if (document.getElementById('vuurwerk')) return;
+  const doos = document.createElement('div');
+  doos.id = 'vuurwerk';
+  doos.innerHTML = '<canvas aria-hidden="true"></canvas><div class="vw-tekst" role="status"><span>Happy</span><b>2027</b><small>Een sportief en gezond jaar gewenst!</small><em>MatchDelegate</em></div>';
+  document.body.appendChild(doos);
+  const cv = doos.querySelector('canvas'), g = cv.getContext('2d');
+  const rustig = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let w = 0, h = 0, raf = 0, weg = false, vorige = performance.now(), volgende = 0;
+  const maat = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  maat(); window.addEventListener('resize', maat);
+  const onthoud = setTimeout(() => { try { localStorage.setItem(VUURWERK_KEY, '1'); } catch (e) {} }, 2000);
+  const stop = () => {
+    if (weg) return;
+    weg = true; clearTimeout(einde); clearTimeout(onthoud);
+    try { localStorage.setItem(VUURWERK_KEY, '1'); } catch (e) {}
+    doos.classList.add('uit');
+    setTimeout(() => { cancelAnimationFrame(raf); window.removeEventListener('resize', maat); doos.remove(); }, 600);
+  };
+  const einde = setTimeout(stop, rustig ? 5000 : 9000);
+  doos.addEventListener('click', stop);
+  if (rustig) return;   // wie bewegende beelden uitzet, krijgt enkel de wens
+  const kleuren = [45, 140, 200, 330, 15, 280], pijlen = [], vonken = [];
+  const knal = (x, y) => {
+    const kleur = kleuren[Math.floor(Math.random() * kleuren.length)], n = 90, kracht = Math.min(w, h) * (0.55 + Math.random() * 0.35);
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * 2 * i / n + Math.random() * 0.1, v = kracht * (i % 3 ? 1 : 0.55) * (0.85 + Math.random() * 0.3);
+      vonken.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, duur: 1.2 + Math.random() * 0.7, kleur: i % 3 ? kleur : 45 });
+    }
+  };
+  const beeld = nu => {
+    const dt = Math.min((nu - vorige) / 1000, 0.05); vorige = nu;
+    // Het vorige beeld uitvegen in plaats van wissen: zo krijgt elke vonk een staart.
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    if (nu >= volgende && !weg) {
+      const doelY = h * (0.12 + Math.random() * 0.3);
+      pijlen.push({ x: w * (0.15 + Math.random() * 0.7), y: h, doelY, v: (h - doelY) / 0.75 });
+      volgende = nu + 260 + Math.random() * 380;
+    }
+    for (let i = pijlen.length - 1; i >= 0; i--) {
+      const p = pijlen[i], oud = p.y; p.y -= p.v * dt;
+      g.strokeStyle = 'hsl(45,100%,80%)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(p.x, oud); g.lineTo(p.x, p.y); g.stroke();
+      if (p.y <= p.doelY) { pijlen.splice(i, 1); knal(p.x, p.y); }
+    }
+    const rem = Math.pow(0.18, dt);
+    for (let i = vonken.length - 1; i >= 0; i--) {
+      const s = vonken[i]; s.t += dt;
+      if (s.t >= s.duur) { vonken.splice(i, 1); continue; }
+      s.px = s.x; s.py = s.y; s.vx *= rem; s.vy = s.vy * rem + h * 0.12 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      const rest = 1 - s.t / s.duur;
+      g.strokeStyle = `hsla(${s.kleur},100%,${60 + rest * 20}%,${rest})`; g.lineWidth = 1 + rest * 1.8;
+      g.beginPath(); g.moveTo(s.px, s.py); g.lineTo(s.x, s.y); g.stroke();
+    }
+    raf = requestAnimationFrame(beeld);
+  };
+  raf = requestAnimationFrame(beeld);
 }
 async function toonNieuwAlsNodig() {
   try {
