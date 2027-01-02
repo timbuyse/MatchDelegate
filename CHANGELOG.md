@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.148 — Vuurwerk ook als er nog een oude wedstrijd openstaat
+
+- Een wedstrijd die nooit afgesloten werd, hield het nieuwjaarsvuurwerk voorgoed tegen. Nu wacht het enkel nog op een wedstrijd die echt bezig is.
+
 ## v3.0.147 — Nieuwjaarsvuurwerk: Happy 2027
 
 - De eerste keer dat iemand de app opent, verschijnt er vuurwerk met "Happy 2027" en de naam MatchDelegate. Eén keer per toestel, tot en met 31 januari 2027.

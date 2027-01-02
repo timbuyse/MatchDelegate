@@ -1,5 +1,5 @@
 // ===================== CONFIG =====================
-const APP_VERSION = '3.0.147'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
+const APP_VERSION = '3.0.148'; // MAJOR.MINOR.PATCH — 1.0 = uit de testfase, officieel live (23-08-2026)
 const FEEDBACK_EMAIL = 'info@matchdelegate.be';
 const MATCH_TYPES = {
   '3v3':  { field: 3,  lines: ['Doel','Verdediging','Aanval'] },
@@ -1205,7 +1205,8 @@ async function vuurwerkAlsNodig() {
   try {
     const d = isoVandaag();
     if (d < '2027-01-01' || d > '2027-01-31' || localStorage.getItem(VUURWERK_KEY)) return;
-    if (db && (await dbAll()).some(m => m.status === 'live')) return;
+    // Enkel een wedstrijd die NU bezig is: een oude die nooit afgesloten werd (van welke ploeg ook) hield het anders voorgoed tegen.
+    if (db && (await dbAll()).some(m => m.status === 'live' && m.date === d && !looksForgotten(m) && !looksUnfinished(m))) return;
     toonVuurwerk();
   } catch (e) { /* een feestje mag het opstarten nooit storen */ }
 }
