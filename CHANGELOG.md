@@ -9,6 +9,10 @@ clubmodel (rollen: eigenaar → clubbeheerder → ploegbeheerder → kijker → 
 
 ---
 
+## v3.0.149 — Nieuwskaartjes weg
+
+- De twee kaartjes op het homescherm (wissels per deel, kalender tweede seizoenshelft) zijn verwijderd.
+
 ## v3.0.148 — Vuurwerk ook als er nog een oude wedstrijd openstaat
 
 - Een wedstrijd die nooit afgesloten werd, hield het nieuwjaarsvuurwerk voorgoed tegen. Nu wacht het enkel nog op een wedstrijd die echt bezig is.
